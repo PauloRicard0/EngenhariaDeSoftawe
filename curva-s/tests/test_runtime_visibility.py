@@ -2,6 +2,7 @@
 import json
 import tempfile
 import unittest
+import datetime as dt
 from pathlib import Path
 from unittest.mock import patch
 
@@ -38,6 +39,46 @@ class RuntimeVisibility(unittest.TestCase):
         self.assertEqual(result['state'],'Parado');self.assertFalse(result['ready'])
         self.assertEqual(result['active_database'],'');self.assertEqual(result['running_version'],'')
         self.assertEqual(result['configured_database'],str(self.db.resolve()))
+
+    def test_uptime_requires_current_binding_and_plausible_start(self):
+        self.state['started']=40
+        self.assertEqual(self.summary()['uptime'],'00h 16min')
+        self.state['heartbeat']=1030
+        self.assertEqual(self.summary(now=1060)['uptime'],'00h 17min')
+        self.state['heartbeat']=950
+        self.assertEqual(self.summary(running=False)['uptime'],'—')
+        for invalid in (True,'40',0,1200,float('inf'),float('nan')):
+            with self.subTest(invalid=invalid):
+                self.state['started']=invalid
+                result=self.summary()
+                self.assertEqual(result['uptime'],'—')
+                self.assertIsNone(result['started_at'])
+        self.state.update(started=40,heartbeat=900)
+        self.assertEqual(self.summary()['uptime'],'—')
+
+    def test_http_has_web_status_without_requiring_https(self):
+        self.config.update(mode='http',origin='http://192.168.0.27:8082')
+        result=self.summary()
+        self.assertEqual(result['web']['state'],'available')
+        self.assertIn('HTTP privado respondeu',result['web']['detail'])
+        self.assertIn('Serviço web HTTP – Disponível',dashboard.support_summary(result,[]))
+        self.state['status']='Verificar'
+        self.assertEqual(self.summary()['web']['state'],'unavailable')
+        self.assertEqual(self.summary(running=False)['web']['state'],'stopped')
+
+    def test_iis_and_direct_publish_separate_application_and_web_health(self):
+        stamp=dt.datetime.fromtimestamp(975,dt.timezone.utc).isoformat()
+        for mode in ('direct','iis'):
+            with self.subTest(mode=mode):
+                self.config['mode']=mode
+                self.state['corporate_https']=dict(state='unavailable',code='tls',checked_at=stamp)
+                result=self.summary()
+                self.assertEqual(result['application']['state'],'available')
+                self.assertEqual(result['web']['state'],'unavailable')
+                self.assertEqual(result['web']['code'],'tls')
+                self.state['corporate_https']=dict(state='available',checked_at=stamp)
+                self.assertEqual(self.summary()['web']['state'],'available')
+                self.assertEqual(self.summary(running=False)['web']['state'],'stopped')
 
     def test_stale_future_or_different_generation_is_not_ready(self):
         for updates in ({'heartbeat':800},{'heartbeat':1001},{'database_id':'old-generation'},{'database':str(self.root/'different.sqlite3')}):

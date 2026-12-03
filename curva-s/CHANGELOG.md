@@ -1,5 +1,12 @@
 # Histórico de versões
 
+## 16.4.1 — Controle do PCM Server e fila lateral
+
+- PCM Server e PCM_Parar reconhecem a instância vinculada à inicialização agendada do Windows. A parada cooperativa aguarda a cópia de encerramento e confirma a saída do supervisor.
+- A visão geral mostra o tempo online e o estado do serviço web. O diagnóstico distingue a identificação da instância do teste de disponibilidade da porta.
+- A fila por box pode ser recolhida e reaberta na lateral da Planta 3D, na web e na TV.
+- Esquema SQLite 22 e protocolo de atualização 1.
+
 ## 16.4.0 — Consolidação operacional e entrega final
 
 - Corrige a programação que reativava o atendimento sem reativar sua fila. Suspensão permanece explícita; reativação reconcilia estados legados inconsistentes.

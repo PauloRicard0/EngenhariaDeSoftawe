@@ -76,7 +76,7 @@ import {applyLayout,cachedLayout,progressState,rememberLayout,STATE_NAMES,status
 import {layoutFromForm,layoutPage} from '/layout-page.js';
 import {boardInsight,toneOrder} from '/office-board.js';
 import {TONES,TONE_NAMES,plantSvg} from '/plant2d.js';
-import {plantQueuePanel} from './plant-queue.js';
+import {plantQueueList} from './plant-queue.js';
 import {plantEditorBind,plantEditorDirty,plantEditorDispose,plantEditorHtml,plantEditorReset} from '/plant-editor.js';
 import {openOutboxDatabase} from "/outbox-db.js";
 import {VERDICTS,collection,deviationTone,flushOutbox,isNetworkFailure,newRequestId,pareto,pendingPatches,precedenceInfo,scheduleReason,targetsOf,toleranceLevel,verdict} from '/follow-up.js';
@@ -161,6 +161,11 @@ let layoutDraft=null,layoutEditBase=null,layoutStatus='',layoutSaving=false,layo
 function resetLayoutEdit(){layoutDraft=null;layoutEditBase=null;layoutStatus='';layoutSaving=false;layoutConflict=false;}
 let officeArchitecture=readPreference('curva-oficina-estrutura')!=='simplificada';
 let officeMode=readPreference('curva-oficina-vista')==='2d'||(!readPreference('curva-oficina-vista')&&window.matchMedia('(max-width:700px)').matches)?'2d':'3d';     // 3d ou 2d
+const plantQueuePreference={web:'curva-oficina-fila-recolhida',tv:'curva-tv-oficina-fila-recolhida'};
+const plantQueueCollapsed={
+ web:readPreference(plantQueuePreference.web)==='1',
+ tv:readPreference(plantQueuePreference.tv)==='1'
+};
 let officeWorkspaceView='boxes',officeSearch='',officeBoxFilter='';
 const officeWorkspaceViews=[['boxes','Boxes','box'],['2d','Planta 2D','map','office-plant-2d'],['3d','Planta 3D','cube','office-plant-3d'],['movements','Movimentações','swap','office-movements']];
 const officeAvailableViews=()=>officeWorkspaceViews.filter(([id,,,block])=>!block||
@@ -935,6 +940,7 @@ function render(officeView){
   window.history.replaceState(null,'','#'+page());
  const prevContent=root.querySelector('#content');
  const tvDeckFocused=tvMode&&prevContent?.classList.contains('tv-deck')&&prevContent.contains(document.activeElement);
+ const tvQueueFocused=tvDeckFocused&&document.activeElement.matches('[data-action="tv-plant-queue-toggle"]');
  const officeFocused=page()==='office'&&!tvMode?captureOfficeFocus(prevContent):null;
  const agendaScroll=page()==='week'&&!tvMode?captureAgendaScroll(prevContent?.querySelector('#routine-view')):null;
  const officeFolds=page()==='office'&&!tvMode&&prevContent?.querySelector('#office-digital-inspector')?{id:selectedBox+'|'+selected,open:[...prevContent.querySelectorAll('.office-inspector-fold')].map(d=>d.open)}:null;
@@ -994,7 +1000,7 @@ function render(officeView){
   }
   const title=menus.flatMap(group=>group.slice(1)).find(([id])=>id===page())?.[1]||'';
   prepareTvDeck(content,title,tvMode.restore||keepFrame);
-  if(tvDeckFocused)content.focus({preventScroll:true});
+  if(tvDeckFocused)(tvQueueFocused&&content.querySelector('[data-action="tv-plant-queue-toggle"]')||content).focus({preventScroll:true});
   for(const el of content.querySelectorAll(scrollSelector))if(savedScroll.has(scrollKey(el)))el.scrollTop=savedScroll.get(scrollKey(el));
   delete tvMode.restore;
  }
@@ -8650,7 +8656,28 @@ function officeMatchingBoxes(items){
 function officePlantQueue(model){
  const flows=tvMode?[...model.workspaceFlows]:officeMatchingBoxes(model.workspaceFlows);
  flows.sort((a,b)=>b.press.oldest-a.press.oldest||b.waiting.length-a.waiting.length||natural.compare(a.box.id,b.box.id));
- return plantQueuePanel(flows,{selectedBox,television:Boolean(tvMode),boxName});
+ return plantQueueList(flows,{selectedBox,television:Boolean(tvMode),boxName});
+}
+const plantQueueButtonTitle=collapsed=>(collapsed?'Expandir':'Recolher')+' fila por box';
+function plantQueueSidebar(model,inspector){
+ const collapsed=plantQueueCollapsed[tvMode?'tv':'web'];
+ return `<div class="digital-map-sidebar"><section class="plant-queue" aria-label="Fila por box">
+  <h3><button type="button" class="plant-queue-toggle" data-action="${tvMode?'tv-':''}plant-queue-toggle"
+   data-office-focus="plant-queue-toggle" aria-controls="office-plant-queue" aria-expanded="${!collapsed}"
+   title="${plantQueueButtonTitle(collapsed)}"><span>Fila por box</span>${icon('chevron')}</button></h3>
+  <div id="office-plant-queue"${collapsed?' hidden':''}>${officePlantQueue(model)}</div>
+ </section>${inspector}</div>`;
+}
+function togglePlantQueue(button){
+ const list=document.getElementById('office-plant-queue');
+ if(!list)return;
+ const mode=tvMode?'tv':'web',collapsed=!list.hidden;
+ plantQueueCollapsed[mode]=collapsed;
+ try{localStorage.setItem(plantQueuePreference[mode],collapsed?'1':'0');}catch{}
+ button.setAttribute('aria-expanded',String(!collapsed));
+ button.title=plantQueueButtonTitle(collapsed);
+ list.hidden=collapsed;
+ if(tvMode)tvHold();
 }
 function paintPlantQueue(){
  const host=document.querySelector('#office-plant-queue');
@@ -8838,7 +8865,7 @@ function office(){
  const plant3d=plantView==='3d';
  const plantHasQueue=plant3d&&showPlantQueue();
  const inspector=tvMode?'':`<aside id="office-digital-inspector" class="digital-inspector" aria-label="Inspeção da oficina" ${plant3d&&!model.lookup.has(selectedBox)?'hidden':''}>${digitalInspector(model)}</aside>`;
- const sidebar=plantHasQueue?`<div class="digital-map-sidebar"><div id="office-plant-queue">${officePlantQueue(model)}</div>${inspector}</div>`:inspector;
+ const sidebar=plantHasQueue?plantQueueSidebar(model,inspector):inspector;
  const cameraButtons=[['Girar à esquerda','scene-left','rotateLeft'],['Girar à direita','scene-right','rotateRight'],
   ['Aproximar','scene-in','zoomIn'],['Afastar','scene-out','zoomOut']];
  const toolbar=`<div class="office-map-toolbar no-print" id="office-camera-controls" role="group" aria-label="Controles da planta" ${plantView==='3d'?'':'hidden'}>
@@ -9356,7 +9383,7 @@ function clearOfficeSelection(){
  paintOfficeSelection();
  if(inside)[...document.querySelectorAll('[data-office-focus]')].find(node=>node.dataset.officeFocus==='box-'+previous)?.focus();
  if(plantInspector){
-  const box=[...document.querySelectorAll('#office-plant-queue [data-action="plant-queue-box"]')].find(node=>node.dataset.id===previous);
+  const box=[...document.querySelectorAll('#office-plant-queue:not([hidden]) [data-action="plant-queue-box"]')].find(node=>node.dataset.id===previous);
   (box||document.querySelector('.office-scene-scroll'))?.focus({preventScroll:true});
  }
 }
@@ -11683,6 +11710,7 @@ document.addEventListener('click',async e=>{
    },
    'tv-next':()=>{tvHold();tvAdvance(1,'tv-next');},
    'tv-prev':()=>{tvHold();tvAdvance(-1,'tv-prev');},
+   'tv-plant-queue-toggle':()=>togglePlantQueue(target),
    'tv-slide':()=>{
     const frame=tvFrames.find(item=>item.page===target.dataset.tvPage);
     if(frame){tvHold();restartTvTimer(frame);tvDeck()?.scrollTo({top:frame.top,behavior:reduceMotion.matches?'instant':'smooth'});}
@@ -12119,6 +12147,7 @@ document.addEventListener('click',async e=>{
    'office-plant-connect':()=>connectPlantBox(id),
    'office-clear':clearOfficeSelection,
    'office-view':()=>setOfficeMode(id),
+   'plant-queue-toggle':()=>togglePlantQueue(target),
    'plant-queue-box':()=>showPlantQueueBox(id),
    'office-decision-box':()=>showOfficeBox(id),
    'office-decide-entry':()=>officeConferEntry(id,target.dataset.box),

@@ -7,6 +7,7 @@ import pcm_parar as stop
 import storage
 import backup_engine
 import onedrive_support
+import windows_startup
 from support import real_clock_only
 
 class StopTests(unittest.TestCase):
@@ -33,6 +34,53 @@ class StopTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError,'Porta não confirmada'): stop.stop_and_backup(stop.configuration(),lambda _:None)
             with socket.create_connection(('127.0.0.1',self.c['port']),timeout=1): pass
         self.assertFalse((self.db.parent/'backups').exists())
+
+    def test_stop_binds_to_generation_and_repeats_idempotently(self):
+        folder=s.runtime(self.c)
+        state=dict(database=str(self.db),database_id='0'*32,status='Online',token='a'*32,
+                   heartbeat=time.time()-120,detail='Finalização')
+        with s.exclusive(folder/'server.lock'):
+            s.atomic_json(folder/'state.json',state)
+            with self.assertRaisesRegex(ValueError,'não confirmado'):
+                s.request_stop(self.c)
+            self.assertFalse((folder/'stop.json').exists())
+            # A busy supervisor may miss heartbeats. Its generation can still
+            # consume the same authorized stop request after the busy operation.
+            state['database_id']=backup_engine.snapshot_metadata(self.db)['database_id']
+            s.atomic_json(folder/'state.json',state)
+            with patch.object(s,'atomic_json',wraps=s.atomic_json) as publish:
+                s.request_stop(self.c)
+                s.request_stop(self.c)
+                publish.assert_called_once_with(folder/'stop.json',{'token':'a'*32})
+        with self.assertRaisesRegex(ValueError,'não confirmado'):
+            s.request_stop(self.c)
+
+    def test_authorized_task_can_be_found_when_local_lock_cannot_be_opened(self):
+        scheduled=self.root/'Agendado'/'config'/'corporate.json'
+        scheduled.parent.mkdir(parents=True)
+        db=scheduled.parent.parent/'dados'/'operacional.sqlite3'
+        db.parent.mkdir()
+        storage.Store(db)
+        conf={**self.c,'db':str(db)}
+        scheduled.write_text(json.dumps(conf),encoding='utf-8-sig')
+        rt=s.runtime(conf)
+        s.atomic_json(rt/'state.json',dict(database=str(db),database_id=backup_engine.snapshot_metadata(db)['database_id'],
+                      status='Online',token='b'*32,heartbeat=time.time()))
+        local_rt=s.runtime(self.c)
+        (local_rt/'server.lock').touch()
+        original=s.exclusive
+        def exclusive(path):
+            if path==local_rt/'server.lock':
+                raise PermissionError('Sem acesso ao arquivo')
+            return original(path)
+        with s.exclusive(rt/'server.lock'), patch.object(s,'exclusive',side_effect=exclusive), \
+                patch.object(windows_startup,'registered_config',return_value=scheduled):
+            found,config=stop.configuration(with_path=True)
+            self.assertEqual(found,scheduled)
+            self.assertEqual(config['db'],str(db))
+            with patch.dict(os.environ,{'PCM_DATA_HOME':str(self.cfg.parent.parent)}):
+                self.assertEqual(stop.configuration(with_path=True)[0],self.cfg)
+        self.assertEqual(s.active_config_path(self.cfg,scheduled),None)
 
     def test_stop_reports_backup_progress_and_keeps_a_finite_deadline(self):
         folder=s.runtime(self.c)

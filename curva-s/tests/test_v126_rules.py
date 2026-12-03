@@ -173,8 +173,14 @@ class Preflight(unittest.TestCase):
             self.assertEqual(previous_probe.read_text(encoding='utf-8'),'arquivo existente')
             self.assertEqual(list(previous_probe.parent.glob('.pcm-preflight-*')),[])
             store.user('admin', 'senha-forte-2026', 'administrador')
-            checks = preflight.run(config, port_probe=lambda host, port: False)
-            self.assertEqual([c['label'] for c in preflight.blocking(checks)], ['Porta 8099 livre'])
+            checks = preflight.run(config, port_probe=lambda host, port: (host, port) != ('127.0.0.1', 8099))
+            port_issue, = preflight.blocking(checks)
+            self.assertEqual(port_issue['label'], 'Porta interna 8099 do PCM')
+            self.assertIn('não identificou o serviço', port_issue['detail'])
+            self.assertIn('Inicialização com Windows', port_issue['fix'])
+            self.assertNotIn('PCM_Parar', port_issue['fix'])
+            checks = preflight.run(config, running=True, port_probe=lambda *_: self.fail('Servidor ativo já identificado'))
+            self.assertFalse(preflight.blocking(checks))
             invalid=_json.loads(config.read_text())
             config.write_text(_json.dumps({**invalid,'port':'8099','origin':'http://pcm.office.test'}))
             checks=preflight.run(config)
@@ -186,6 +192,15 @@ class Preflight(unittest.TestCase):
         import preflight
         checks = preflight.run('/nao/existe/corporate.json')
         self.assertEqual(checks[-1]['state'], 'fail')
+
+    def test_windows_json_encoding_and_invalid_config_shape(self):
+        import preflight
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / 'corporate.json'
+            path.write_text('{"approved_by_it": true}', encoding='utf-8-sig')
+            self.assertEqual(preflight._read_json(path), {'approved_by_it': True})
+            path.write_text('[]', encoding='utf-8')
+            self.assertEqual(preflight.run(path)[-1]['label'], 'Configuração da instalação')
 
 
 class FleetLabels(unittest.TestCase):

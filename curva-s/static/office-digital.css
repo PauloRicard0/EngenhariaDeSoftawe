@@ -98,12 +98,15 @@
 
 .digital-map-layout.has-plant-queue{display:grid;grid-template-columns:minmax(0,1fr) clamp(180px,26vw,280px);align-items:start}
 .digital-map-sidebar{display:flex;flex-direction:column;gap:var(--space-2);min-inline-size:0;min-block-size:0}
-.digital-map-sidebar #office-plant-queue{display:flex;min-inline-size:0;min-block-size:0}
+.digital-map-sidebar #office-plant-queue{display:flex;flex:1 1 auto;flex-direction:column;min-inline-size:0;min-block-size:0}
 .plant-queue{display:flex;flex-direction:column;gap:var(--space-2);min-inline-size:0;min-block-size:0;width:100%;max-block-size:clamp(9rem,42dvh,21rem);padding:var(--space-3);border:1px solid var(--line);border-radius:var(--r);background:var(--subtle);overflow-wrap:anywhere}
 .plant-queue h3{margin:0;font-size:var(--fs-base);line-height:1.2}
+.plant-queue-toggle{display:flex;justify-content:space-between;align-items:center;gap:var(--space-1);width:100%;min-block-size:32px;padding:var(--space-1);border-color:transparent;background:transparent;color:var(--text);white-space:normal;text-align:start;font:inherit}
+.plant-queue-toggle .icon{flex:none}
+.plant-queue-toggle[aria-expanded=true] .icon{transform:rotate(180deg)}
 .plant-queue-empty{margin:0;color:var(--muted)}
 .plant-queue-scroll{min-block-size:0;overflow:auto;overscroll-behavior:contain;scroll-padding:var(--space-1)}
-.plant-queue :is(.plant-queue-scroll,.plant-queue-box-name):focus-visible{outline:2px solid var(--blue);outline-offset:-2px}
+.plant-queue :is(.plant-queue-toggle,.plant-queue-scroll,.plant-queue-box-name):focus-visible{outline:2px solid var(--blue);outline-offset:-2px}
 .plant-queue :is(ul,ol){list-style:none;margin:0;padding:0}
 .plant-queue-box{padding-block:var(--space-1);border-block-start:1px solid var(--line)}
 .plant-queue-box-head{display:flex;align-items:center;justify-content:space-between;gap:var(--space-1);font-size:var(--fs-sm)}
@@ -120,7 +123,6 @@ button.plant-queue-box-name[aria-pressed=true]{border-color:var(--blue);backgrou
 .digital-map-layout.has-plant-queue:fullscreen .digital-map-sidebar{overflow:auto}
 .tv-plant-slide .digital-map-layout.has-plant-queue{grid-template-rows:minmax(0,1fr);align-items:stretch;min-block-size:0}
 .tv-plant-slide .digital-map-layout.has-plant-queue .digital-map-main{min-block-size:0}
-.tv-plant-slide .digital-map-sidebar #office-plant-queue{flex:1 1 auto}
 .tv-plant-slide .plant-queue{flex:1 1 auto;max-block-size:100%;padding:var(--space-2)}
 .tv-plant-slide .plant-queue-box-head,.tv-plant-slide .plant-queue-fleets li{font-size:clamp(.8rem,1.05vw,1.1rem)}
 
@@ -129,7 +131,7 @@ button.plant-queue-box-name[aria-pressed=true]{border-color:var(--blue);backgrou
  .digital-map-layout.has-plant-queue:fullscreen{grid-template-rows:minmax(0,1fr) auto}
  .digital-map-layout.has-plant-queue:fullscreen .digital-map-sidebar{max-block-size:35dvh}
  .plant-queue{max-block-size:clamp(7rem,32dvh,14rem)}
- button.plant-queue-box-name{min-block-size:var(--control-h-touch)}
+ button:is(.plant-queue-box-name,.plant-queue-toggle){min-block-size:var(--control-h-touch)}
  .tv-plant-slide .digital-map-layout.has-plant-queue{grid-template-rows:minmax(0,1fr) auto}
  .tv-plant-slide .plant-queue{max-block-size:clamp(4rem,18dvh,7rem)}
 }
@@ -161,4 +163,23 @@ button.plant-queue-box-name[aria-pressed=true]{border-color:var(--blue);backgrou
 
 @media(max-width:380px){
  #shell.tv-mode .tv-plant-slide .tv-plant-camera .btn{flex-direction:column;gap:2px;padding-inline:2px;font-size:var(--fs-xs)}
+}
+
+.digital-map-layout.has-plant-queue:has(#office-plant-queue[hidden]):not(:has(.digital-inspector:not([hidden]))){
+ grid-template-columns:minmax(0,1fr) auto;grid-template-rows:minmax(0,1fr)
+}
+.digital-map-sidebar:has(#office-plant-queue[hidden]):not(:has(.digital-inspector:not([hidden]))){
+ align-self:start
+}
+.digital-map-sidebar:has(#office-plant-queue[hidden]):not(:has(.digital-inspector:not([hidden]))) .plant-queue{
+ padding:0;max-block-size:none
+}
+.digital-map-sidebar:has(#office-plant-queue[hidden]):not(:has(.digital-inspector:not([hidden]))) .plant-queue-toggle{
+ flex-direction:column;min-inline-size:var(--control-h-touch);padding-block:var(--space-2)
+}
+.digital-map-sidebar:has(#office-plant-queue[hidden]):not(:has(.digital-inspector:not([hidden]))) .plant-queue-toggle span{
+ writing-mode:vertical-rl;white-space:nowrap
+}
+.digital-map-sidebar:has(#office-plant-queue[hidden]):not(:has(.digital-inspector:not([hidden]))) .plant-queue-toggle .icon{
+ transform:rotate(90deg)
 }

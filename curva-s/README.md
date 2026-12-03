@@ -1,26 +1,27 @@
 # PCM Maity — Planejamento e Controle da Manutenção
 
-**Versão 16.4.0 (comercial 0.9.0) · SQLite esquema 22 · entrega final.**
+**Versão 16.4.1 (comercial 0.9.0) · SQLite esquema 22.**
 
 Sistema de planejamento e operação da oficina: reformas, corretivas/preventivas, centros de custo, fila, presença nos boxes, execução, Curvas S, confiabilidade, programação, TV, Oficina 3D e auditoria. O núcleo usa Python e SQLite; a interface usa módulos JavaScript sem etapa de build.
 
-**Testes não executados nesta revisão, por solicitação do usuário.** O pacote não possui certificação de produção nem assinatura Ed25519 corporativa. Resultados de versões anteriores não validam este código.
+Esta revisão tem validação automatizada e funcional em Linux, com testes da interface web no Chromium. A homologação nativa no Windows e a assinatura Ed25519 corporativa seguem o procedimento da TI.
 
 ## Comece por estes documentos
 
 | Documento | Conteúdo |
 | --- | --- |
-| [Manual de atualização pelo PCM SERVER](docs/ATUALIZACAO_PCM_SERVER_V16.4.0.html) | Caminho correto para ativar 16.4.0 e migrar o banco em cópia, com preservação da instalação anterior. |
-| [Notas da entrega final](docs/V16.4.0-ENTREGA-FINAL.md) | Correções aplicadas, definições dos indicadores, mudanças de comportamento e limites. |
+| [Correções desta entrega](LEIA-ME-CORRECOES.md) | Controle da instância iniciada pelo Windows, status web, tempo online e fila lateral. |
+| [Inicialização automática](docs/INICIALIZACAO_WINDOWS.md) | Configuração da tarefa do Windows, diagnóstico e teste de encerramento. |
+| [Manual de atualização pelo PCM SERVER](docs/ATUALIZACAO_PCM_SERVER_V16.4.0.html) | Procedimento do gerenciador de versões. A migração de esquema descrita se aplica às instalações anteriores ao esquema 22. |
 | [Manual geral](MANUAL_GERAL_PCM.html) | Operação atual e referências históricas identificadas. |
 | [LEIA-PRIMEIRO-V16.4.0.txt](LEIA-PRIMEIRO-V16.4.0.txt) | Instrução inicial curta, inclusive assinatura e migração. |
 | [CHANGELOG](CHANGELOG.md) | Alterações por versão. |
 
 ## Atualizar uma instalação existente
 
-Receba `PCM_MAITY_V16.4.0_Final.zip` e `PCM_MAITY_V16.4.0_Final.zip.sha256`. Extraia o ZIP completo em uma pasta local nova e permanente. A raiz é `curva-s/`; use o **PCM_Server.exe dessa nova pasta**, na mesma conta Windows da instalação atual.
+Extraia o ZIP completo em uma pasta local nova e permanente. A raiz é `curva-s/`. Na conta Windows da instalação, abra o **PCM_Server.exe da nova pasta**. Se precisar encerrar a instância que já está rodando, use também o **PCM_Parar.exe da nova pasta**, junto dos scripts do pacote.
 
-No **Gerenciador de versões**, confira versão, esquema e banco e escolha **Atualizar usando o banco operacional atual**. O passo a passo inclui backup, parada, migração de uma cópia e início explícito. **Não execute `app.py` diretamente para substituir a partida corporativa.**
+No **Gerenciador de versões**, confira versão, esquema e banco e escolha **Atualizar usando o banco operacional atual**. De 16.4.0 para 16.4.1, o banco usa o mesmo esquema. O procedimento verifica uma cópia de segurança antes da troca.
 
 A **Central de atualizações → Atualizar por ZIP** aceita apenas pacote assinado e o mesmo esquema de banco; não executa a passagem 21 → 22. O `.sha256` verifica integridade e não substitui assinatura. Uma instalação com política `release-signing-public.pem` ativa também bloqueia a ativação direta; mantenha a chave/política e encaminhe à TI para procedimento autorizado.
 
@@ -39,15 +40,15 @@ Preservados: funções, temas, navegações, exportações, baselines, dados e h
 
 ## Código, arquivos históricos e ferramentas
 
-`release.json` identifica versão 16.4.0, esquema 22, canal e condição de testes; `VERSION` conserva o número comercial 0.9.0. `ENTREGA-V16.4.0.json` registra o escopo e os limites, sem substituir o hash do ZIP.
+`release.json` identifica a versão técnica, o esquema e o estado da homologação. `VERSION` registra a versão comercial 0.9.0. `ENTREGA-V16.4.0.json` descreve a entrega anterior.
 
-As ferramentas e os testes existentes permanecem no código para manutenção futura, mas não foram executados na preparação desta entrega. Os executáveis Windows fornecidos permanecem sem recompilação. A documentação antiga abaixo é preservada como histórico: seus iniciadores locais, números, resultados de testes e condições de homologação pertencem às versões citadas.
+Os executáveis Windows usam os scripts Python da pasta do pacote. A documentação histórica abaixo registra os números, resultados e condições de homologação das versões citadas.
 
 ---
 
 ## Registro histórico do README até V16.3.5
 
-> As orientações desta seção foram escritas para versões anteriores. Para instalar/atualizar a entrega atual, use os documentos 16.4.0 acima. Relatórios antigos não comprovam validação desta entrega.
+> As orientações desta seção foram escritas para versões anteriores. Use os documentos acima para a instalação atual.
 
 Sistema web da Oficina Agrícola Maity para planejar e acompanhar a reforma de frotas (Reforma Safra 26/27): cronograma semanal, Curva S,
 fila e fluxo por box, apontamentos em campo, Modo TV, Oficina 3D, custos e auditoria. O servidor é Python só com a biblioteca padrão e

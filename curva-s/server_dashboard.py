@@ -106,6 +106,23 @@ def update_summary(root):
                     action='Abra o histórico da Central de atualizações para conferir.')
 
 
+def web_status(mode, https, application):
+    """For private HTTP, the application and web endpoint use the same direct probe."""
+    if mode in ('iis','direct'):
+        if application['state']=='stopped':
+            detail='Aplicação do PCM parada. O serviço do IIS é administrado separadamente.' if mode=='iis' else 'Aplicação do PCM parada.'
+            return dict(state='stopped',detail=detail,action='')
+        return https
+    if mode=='http':
+        state=application['state']
+        return dict(state=state,checked_at=application.get('checked_at'),
+                    detail={'available':'HTTP privado respondeu no endereço configurado.',
+                            'unavailable':'O endereço HTTP privado não respondeu corretamente.',
+                            'stopped':'Aplicação do PCM parada.'}.get(state,'Aguardando resposta do endereço HTTP privado.'),
+                    action='Confira a rede e o endereço em Acesso e rede.' if state=='unavailable' else '')
+    return dict(state='not_configured',detail='Endereço do PCM por configurar.',action='')
+
+
 def runtime_summary(config,state,*,root,version,running,database_id,backup=None,drill=None,update=None,now=None):
     """One contract for configured vs running installation; a stale signal never means ready."""
     import runtime_health
@@ -118,39 +135,45 @@ def runtime_summary(config,state,*,root,version,running,database_id,backup=None,
     published=Path(state['database']).resolve() if state.get('database') else None
     binding=bool(configured and published==configured)
     fresh=bool(running and generation and binding and 0<=age<90)
+    phase=None
     status='Parado'
     if running:
         transitions=('Iniciando','Reiniciando','Renovando TLS','Reiniciando TLS','Encerrando','Encerramento pendente','Finalizando cópia','Backup final')
         phase=state.get('status') if fresh else None
         status='Pronto' if phase=='Online' else phase if phase in transitions else 'Verificar'
-    if update.get('state')=='pending':status='Atualização pendente'
     observed=dt.datetime.fromtimestamp(now,dt.timezone.utc)
-    application=dict(state=('available' if status=='Pronto' else 'unavailable' if fresh and state.get('status')=='Verificar'
+    application=dict(state=('available' if phase=='Online' else 'unavailable' if phase=='Verificar'
                             else 'unverified' if running else 'stopped'),
                      checked_at=runtime_health.utc_stamp(observed-dt.timedelta(seconds=age)) if fresh else None)
     probe=state.get('corporate_https')
     https=runtime_health.corporate_status(config.get('mode'),probe if fresh and isinstance(probe,dict) else {},observed)
+    web=web_status(config.get('mode'),https,application)
+    started=state.get('started')
+    started_at=started if fresh and type(started) in (float,int) and 0<started<=now else None
+    uptime=elapsed(now-started_at) if started_at is not None else '—'
     local_backup=(runtime_health.backup_status(configured,database_id,observed)['local_backup']
                   if configured and database_id else dict(state='unverified'))
     action='Inicie o servidor após conferir a base e o destino das cópias.'
     if running and published is None:action='Caminho do banco não publicado pelo supervisor. Confira a instalação e teste a comunicação antes de tratar a base configurada como ativa.'
     elif running and not fresh:action='Confira a instalação e teste a comunicação. O sinal disponível não confirma esta base em execução.'
-    elif status=='Pronto' and https['state']=='unavailable':
-        action='Aplicação Python disponível. '+https['detail']+' '+https['action']
+    elif status=='Pronto' and web['state']=='unavailable':
+        action='Aplicação Python disponível. '+web['detail']+' '+web['action']
     elif status=='Pronto':action='Servidor respondendo. Use Testar de novo no diagnóstico para conferir o acesso deste computador.'
     elif running:action='Consulte a mensagem de estado e os logs antes de retomar a operação.'
-    if update.get('state')=='pending':action=update.get('action','Conclua ou recupere a atualização pendente.')
+    if update.get('state')=='pending':
+        status='Atualização pendente'
+        action=update.get('action','Conclua ou recupere a atualização pendente.')
     return dict(state=status,ready=status=='Pronto',fresh=fresh,next_action=action,
                 panel_version=str(version),running_version=str(state.get('version','')) if fresh else '',
                 installation=str(Path(root).resolve()),code_root=str(state.get('code_root','')) if fresh else '',
                 configured_database=str(configured or ''),active_database=str(configured) if fresh else '',
-                active_database_id=database_id if fresh else '',started_at=state.get('started') if fresh else None,
+                active_database_id=database_id if fresh else '',started_at=started_at,uptime=uptime,
                 supervisor_detail=str(state.get('detail') or '') if fresh else '',
                 active_schema=state.get('schema') if fresh and type(state.get('schema')) is int else None,
                 observed_at=runtime_health.utc_stamp(observed),
                 address=str(state.get('origin') if fresh else config.get('origin') or ''),
                 port=config.get('port'),mode={'direct':'HTTPS direto','iis':'IIS','http':'HTTP privado'}.get(config.get('mode'),'Não configurado'),
-                application=application,https=https,local_backup=local_backup,backup=backup_caption(backup,config.get('replica',''),database_id),
+                application=application,https=https,web=web,local_backup=local_backup,backup=backup_caption(backup,config.get('replica',''),database_id),
                 recovery=drill_caption(drill,database_id),update=update.get('label','Sem atualização registrada'),
                 update_stamp=update.get('stamp',''),update_state=update.get('state',''))
 
@@ -170,7 +193,8 @@ def support_summary(summary, checks, checked_at=None):
     """Clipboard report for sharing, using only known categories and bounded versions."""
     import re
     import runtime_health
-    fields={'application':'Aplicação Python','https':'HTTPS corporativo','local_backup':'Backup local'}
+    web_label={'HTTP privado':'Serviço web HTTP','HTTPS direto':'HTTPS corporativo','IIS':'HTTPS corporativo'}.get(summary.get('mode'),'Serviço web')
+    fields={'application':'Aplicação Python','web' if 'web' in summary else 'https':web_label,'local_backup':'Backup local'}
     states={'available':'Disponível','unavailable':'Indisponível','verified':'Cópia verificada',
             'unverified':'A confirmar','not_configured':'Não configurado','stopped':'Parado'}
     lines=['PCM Server | Resumo para a TI']
@@ -183,7 +207,7 @@ def support_summary(summary, checks, checked_at=None):
     if mode in ('HTTPS direto','IIS','HTTP privado'): lines.append('Hospedagem – '+mode)
     for key,label in fields.items():
         lines.append(label+' – '+states.get(summary.get(key,{}).get('state'),'A confirmar'))
-    cause=summary.get('https',{}).get('code')
+    cause=summary.get('web',summary.get('https',{})).get('code')
     if isinstance(cause,str) and cause in runtime_health.HTTPS_CAUSES:
         lines.append(runtime_health.HTTPS_CAUSES[cause][0])
     stamp=runtime_health.parse_stamp(checked_at)
@@ -203,8 +227,9 @@ def runtime_text(summary):
     """Complete, copyable local context; the compact panel can wrap this without truncating values."""
     lines=[f"Estado: {summary['state']}",
            f"Aplicação Python: {health_caption(summary['application'])}",
-           f"HTTPS corporativo: {health_caption(summary['https'])} — {summary['https']['detail']}",
+           f"Serviço web: {health_caption(summary['web'])} — {summary['web']['detail']}",
            f"Painel: {summary['panel_version']} · Em execução: {summary['running_version'] or 'não confirmado'}",
+           f"Tempo online: {summary['uptime']}",
            f"Instalação aberta: {summary['installation']}",
            f"Código em execução: {summary['code_root'] or 'não confirmado'}",
            f"Base configurada: {summary['configured_database'] or 'nenhuma'}",

@@ -209,10 +209,13 @@ def show(root, info):
     import queue, threading
     win=tk.Tk(); win.title('PCM Maity | Gerenciador de versões'); win.geometry('780x650'); win.minsize(680,550)
     import corporate_server as s
+    import server_dashboard as dashboard
     win.after_idle(lambda:s.present_window(win))
     frame=ttk.Frame(win,padding=22); frame.pack(fill='both',expand=True)
     ttk.Label(frame,text='Gerenciador de versões',font=('Segoe UI',20,'bold')).pack(anchor='w')
-    ttk.Label(frame,text=f"Pacote aberto: {info['version']}  |  Esquema necessário: {info['target_schema']}\nVersão registrada/anterior: {info['old_version'] or 'não identificada'}  |  Esquema do banco: {info['schema']}\nSupervisor: {info['running_version'] or ('ativo (versão desconhecida)' if info['running'] else 'parado')}",wraplength=710).pack(anchor='w',pady=12)
+    ttk.Label(frame,text=f"Pacote aberto: {info['version']}  |  Esquema necessário: {info['target_schema']}\nVersão registrada/anterior: {info['old_version'] or 'não identificada'}  |  Esquema do banco: {info['schema']}",wraplength=710).pack(anchor='w',pady=(12,4))
+    live_caption=tk.StringVar(value='Consultando o servidor…')
+    ttk.Label(frame,textvariable=live_caption,wraplength=630,justify='left').pack(anchor='w')
     ttk.Label(frame,text=f"Código aberto: {info['root']}\nCódigo anterior: {info['old_root'] or 'não identificado'}\nBanco atual: {info['db'] or 'não configurado'}",wraplength=710).pack(anchor='w',pady=8)
     if info['pending']:
         recommendation='Troca interrompida. Confira a recuperação antes de iniciar outra atualização.'
@@ -230,11 +233,19 @@ def show(root, info):
     status=ttk.Label(frame,textvariable=msg,wraplength=710); status.pack(anchor='w',pady=10)
     progress=ttk.Progressbar(frame,mode='indeterminate')
     result=[False]; busy=[False]; buttons=[]
+    live=None
+    checked_live=False
+    scheduled_database=None
+    stop_control=None
+    def enable_stop():
+        if stop_control:
+            stop_control.configure(state='normal' if live and live[1]['started_at'] is not None
+                                   and not busy[0] and not u.pending().exists() else 'disabled')
     def close():
         if busy[0]: messagebox.showwarning('PCM','A operação ainda está em andamento.\n\n'+msg.get(),parent=win)
         else: win.destroy()
     win.protocol('WM_DELETE_WINDOW',close)
-    def job(fn, recovery=False):
+    def job(fn, recovery=False, *, shutdown=False):
         if busy[0]: return
         busy[0]=True
         for b in buttons: b.configure(state='disabled')
@@ -245,12 +256,20 @@ def show(root, info):
             try: q.put(('ok',fn(lambda text:q.put(('progress',text)))))
             except Exception as exc: q.put(('error',str(exc)))
         def poll():
+            nonlocal live
             try: kind,value=q.get_nowait()
             except queue.Empty: win.after(150,poll); return
             if kind=='progress': msg.set(value); win.after(10,poll); return
             busy[0]=False
             progress.stop(); progress.pack_forget()
             if kind=='ok':
+                if shutdown:
+                    live=None
+                    live_caption.set('Conferindo o encerramento do servidor…')
+                    msg.set('Servidor encerrado e backup verificado.')
+                    for b in buttons:b.configure(state='normal')
+                    enable_stop()
+                    return
                 if recovery:
                     messagebox.showinfo('Recuperação',str(value),parent=win); win.destroy(); return
                 messagebox.showinfo('Versão selecionada',f"Versão {value['version']}\nBanco: {value['db']}\nBackup anterior: {value['backup']}\n\nServidor parado. Confira os dados e clique Iniciar no novo painel.",parent=win)
@@ -261,17 +280,74 @@ def show(root, info):
                     except Exception as exc: messagebox.showwarning('Inicialização Windows','Versão ativada, mas tarefa não atualizada: '+str(exc),parent=win)
                 result[0]=True; win.destroy()
             else:
-                msg.set(value); messagebox.showerror('Troca não concluída',value,parent=win)
+                msg.set(value); messagebox.showerror('Encerramento não concluído' if shutdown else 'Troca não concluída',value,parent=win)
                 for b in buttons: b.configure(state='normal')
+                enable_stop()
         msg.set('Conferindo instalação…'); threading.Thread(target=worker,daemon=True).start(); win.after(150,poll)
+    def refresh_live():
+        output=queue.Queue()
+        cached=live[0] if live else None
+        def read():
+            try:
+                cfg=s.active_config_path(p.config_path(),cached) or s.control_config_path()
+                running=s.active_config_path(cfg) is not None
+                current=dashboard.read_runtime_summary(cfg,root,info['version'],running)
+                output.put((cfg,current) if running else None)
+            except (OSError,ValueError,RuntimeError):
+                output.put(None)
+        def poll():
+            nonlocal live, checked_live, scheduled_database
+            try:live=output.get_nowait()
+            except queue.Empty:win.after(150,poll);return
+            checked_live=True
+            if live:
+                summary=live[1]
+                version=summary['running_version'] or 'a confirmar'
+                web=dashboard.health_caption(summary['web'])
+                message=f"Servidor: {summary['state']} · versão {version}  ·  Serviço web: {web}  ·  Tempo online: {summary['uptime']}"
+                if live[0].resolve()!=p.config_path().resolve():
+                    scheduled_database=summary['active_database'] or scheduled_database or ''
+                    message+='\nInstância da tarefa do Windows, vinculada a outra configuração.'
+                live_caption.set(message)
+            else:
+                live_caption.set('Nenhuma instância ativa do PCM confirmada.')
+            enable_stop()
+            win.after(3000,refresh_live)
+        threading.Thread(target=read,daemon=True).start();win.after(150,poll)
+    def stop_current():
+        if not live or live[1]['started_at'] is None or u.pending().exists():return
+        cfg,summary=live
+        database=summary['active_database']
+        started=summary['started_at']
+        if not messagebox.askyesno('Encerrar servidor atual','Desconectar usuários e verificar o backup desta base?\n\n'+database,parent=win,default='no'):
+            return
+        def stop(output):
+            import pcm_parar
+            path,config=pcm_parar.configuration(with_path=True)
+            state=s.supervisor_state(config)
+            if path.resolve()!=cfg.resolve() or config['db']!=database or state.get('started')!=started:
+                raise ValueError('A instância mudou desde a verificação. Confira o servidor atual antes de encerrar.')
+            pcm_parar.stop_and_backup(config,report=output,config_path=path)
+        job(stop,shutdown=True)
+    def check_local_context():
+        if not checked_live:
+            messagebox.showinfo('PCM','Aguarde a confirmação da instância ativa.',parent=win)
+            return False
+        if scheduled_database is not None:
+            database='\n\nBase da tarefa: '+scheduled_database if scheduled_database else ''
+            messagebox.showwarning('PCM','A instalação da tarefa do Windows usa outra configuração. Para alterá-la, use a conta que configurou a tarefa.'+database,parent=win)
+            return False
+        return True
     network_choice=[None]
     def choose_network():
+        if not check_local_context():return
         import network_portability as net
         selected=net.ask(win,info['config'])
         if selected:
             network_choice[0]=selected
             msg.set(f"Rede selecionada: {selected['bind']}:{selected['port']} | Será aplicada somente na troca confirmada.")
     def switch(other=False):
+        if not check_local_context():return
         import network_portability as net
         if network_choice[0] is None and net.needs_attention(info['config']):
             choose_network()
@@ -297,6 +373,7 @@ def show(root, info):
         if not messagebox.askyesno('Confirmar troca',explanation,parent=win,default='no'): return
         job(lambda output:activate(root,confirmed=True,source=source,expected_sha=expected,output=output,network_choice=network_choice[0],expected_config=info['config']))
     def previous():
+        if not check_local_context():return
         old=Path(info['old_root'] or '')
         if not old.is_dir() or not (old/'corporate_server.py').is_file() or old.resolve()==Path(root).resolve():
             messagebox.showwarning('PCM','Pasta anterior não localizada. Nenhuma alteração feita.',parent=win); return
@@ -308,10 +385,16 @@ def show(root, info):
             if dialog is not None: present(dialog); return
             fn()
         b=ttk.Button(frame,text=text,command=run); b.pack(fill='x',pady=4); buttons.append(b)
+        return b
     rebind=tk.BooleanVar(value=False)
     if info['pending']:
-        add('Recuperar troca interrompida (preservar bancos)',lambda:job(lambda _output:recover(True),True) if messagebox.askyesno('Recuperar','Restaurar configuração anterior? Encerre serviços externos.',parent=win) else None)
+        def recover_switch():
+            if check_local_context() and messagebox.askyesno('Recuperar','Restaurar configuração anterior? Encerre serviços externos.',parent=win):
+                job(lambda _output:recover(True),True)
+        add('Recuperar troca interrompida (preservar bancos)',recover_switch)
     else:
+        stop_control=add('Encerrar servidor atual',stop_current)
+        enable_stop()
         if not info['downgrade'] and info['db'] and not info['config_error']:
             add('Configurar rede nesta atualização (IP, porta e backup)',choose_network)
             add('Atualizar usando o banco operacional atual',lambda:switch())
@@ -320,4 +403,5 @@ def show(root, info):
         add('Continuar na versão anterior (sem alterações)',previous)
         add('Orientação para homologação independente',lambda:messagebox.showinfo('Homologação','Não compartilhe o banco de produção. Use Iniciar_Homologacao_PCM.exe com uma cópia e porta independente, em ambiente autorizado pela TI. Nenhuma configuração foi alterada.',parent=win))
     add('Cancelar / fechar',close)
+    refresh_live()
     win.mainloop(); return result[0]

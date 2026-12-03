@@ -1,5 +1,6 @@
 """Actual Tk dashboard with long diagnostic paths; no real server/config writes."""
 import json, sys, tempfile, threading, time
+import os
 from pathlib import Path
 from unittest.mock import patch
 import tkinter as tk
@@ -11,6 +12,9 @@ import update_center
 import installation_lifecycle
 import storage
 import preflight
+import pcm_parar
+import version_manager
+import windows_startup
 from recoverable_dialog import active
 
 
@@ -79,7 +83,12 @@ with tempfile.TemporaryDirectory() as tmp:
         menu=next(child for child in descendants(win) if isinstance(child,ttk.Menubutton) and child.cget('text')=='Mais ações')
         entries=win.nametowidget(menu.cget('menu'))
         assert [entries.entrycget(i,'label') for i in range(3)]==['Copiar URL','Reiniciar','Parar']
-        button=find_button('Ver diagnóstico HTTPS');button.invoke();win.update()
+        online=next(child for child in descendants(win) if isinstance(child,ttk.Label) and child.cget('textvariable')
+                    and str(win.getvar(child.cget('textvariable'))).startswith('Tempo online: '))
+        assert win.getvar(online.cget('textvariable'))=='Tempo online: 00h 01min'
+        assert any(isinstance(child,ttk.Label) and child.cget('text')=='Serviço web'
+                   and child.winfo_viewable() for child in descendants(win))
+        button=find_button('Ver diagnóstico web');button.invoke();win.update()
         find_button('Certificados HTTPS')
         find_button('Selecionar ZIP assinado')
         find_button('Ver requisitos de migração')
@@ -99,7 +108,6 @@ with tempfile.TemporaryDirectory() as tmp:
         assert 'HTTPS corporativo – Indisponível' in support and 'Banco íntegro e na versão certa – OK' in support, support
         assert not any(value in support for value in (long_db,long_code,long_message,'pcm.office.test')),support
         nav['Visão geral'].invoke();win.update()
-        import os
         if os.environ.get('PCM_GUI_CAPTURE'):
             from PIL import ImageGrab
             ImageGrab.grab(bbox=(win.winfo_rootx(),win.winfo_rooty(),win.winfo_rootx()+win.winfo_width(),win.winfo_rooty()+win.winfo_height())).save(os.environ['PCM_GUI_CAPTURE'])
@@ -135,4 +143,51 @@ with tempfile.TemporaryDirectory() as tmp:
         close_test_window(win)
     with patch.object(server,'CONFIG',config),patch.object(server.pcm_install,'config_path',return_value=config),patch.object(update_center,'pending',return_value=root/'pending.json'),patch.object(installation_lifecycle,'marker',return_value=root/'marker.json'),patch.object(tk.Tk,'mainloop',start_blocked),patch.object(preflight,'run',side_effect=slow_start),patch.object(tk.messagebox,'showwarning') as warning,patch.object(server.pcm_install,'ensure') as ensure:
         server.gui(suppress_auto=True)
+    registered=root/'agendado'/'config'/'corporate.json'
+    registered.parent.mkdir(parents=True)
+    registered.write_text(config.read_text())
+    state=json.loads((runtime/'state.json').read_text())
+    state.update(heartbeat=time.time(),started=time.time()-85,token='c'*32)
+    server.atomic_json(runtime/'state.json',state)
+    local=root/'perfil-local'/'config'/'corporate.json'
+    info=dict(root=str(root),version='16.4.1',old_version='16.4.0',old_root=str(root/'versao-anterior'),
+              schema=storage.SCHEMA_VERSION,target_schema=storage.SCHEMA_VERSION,
+              db=str(db),config_error=None,downgrade=False,pending=False)
+
+    def wizard_running(win):
+        def wait_for(predicate):
+            deadline=time.monotonic()+5
+            while time.monotonic()<deadline:
+                win.update()
+                if predicate():return
+                time.sleep(0.02)
+            raise AssertionError('O Gerenciador de versões não confirmou a transição esperada.')
+
+        def texts():
+            return [str(win.getvar(child.cget('textvariable'))) for child in descendants(win)
+                    if isinstance(child,ttk.Label) and child.cget('textvariable')]
+        win.geometry('680x550+0+0')
+        stop=next(child for child in descendants(win) if isinstance(child,ttk.Button)
+                  and child.cget('text')=='Encerrar servidor atual')
+        assert stop.instate(['disabled'])
+        wait_for(lambda:stop.instate(['!disabled']))
+        assert any('Tempo online: 00h 01min' in text and 'Serviço web:' in text
+                   and 'outra configuração' in text for text in texts())
+        update=next(child for child in descendants(win) if isinstance(child,ttk.Button)
+                    and child.cget('text')=='Atualizar usando o banco operacional atual')
+        update.invoke()
+        assert warning.called and not activation.called
+        assert str(db) in warning.call_args.args[1]
+        stop.invoke()
+        wait_for(lambda:'Servidor encerrado e backup verificado.' in texts())
+        assert confirmed.call_args.args[0]=='Encerrar servidor atual'
+        assert stop_worker.call_args.args[0]['db']==str(db)
+        assert stop_worker.call_args.kwargs['config_path']==registered
+        update.invoke()
+        assert warning.call_count==2 and not activation.called
+        close_test_window(win)
+
+    with server.exclusive(runtime/'server.lock'),patch.dict(os.environ),patch.object(server.pcm_install,'config_path',return_value=local),patch.object(update_center,'pending',return_value=root/'pending.json'),patch.object(windows_startup,'registered_config',return_value=registered),patch.object(tk.Tk,'mainloop',wizard_running),patch.object(tk.messagebox,'askyesno',return_value=True) as confirmed,patch.object(tk.messagebox,'showwarning') as warning,patch.object(pcm_parar,'stop_and_backup') as stop_worker,patch.object(version_manager,'activate') as activation:
+        os.environ.pop('PCM_DATA_HOME',None)
+        assert version_manager.show(root,info) is False
     print('Tk: rolagem e ações acessíveis em três resoluções; diagnóstico assíncrono e resumos conferidos. Dimensões da área de abas:',results)

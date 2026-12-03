@@ -326,9 +326,9 @@ def mount(parent, config_path, *, backup, recovery, configure, actions):
     reading = False
     previous = None
 
-    def load():
+    def load(path):
         try:
-            results.put(read_overview(config_path))
+            results.put(read_overview(path))
         except Exception:
             results.put((None, 'Não foi possível consultar as evidências de backup.'))
 
@@ -348,7 +348,8 @@ def mount(parent, config_path, *, backup, recovery, configure, actions):
             return
         if frame.winfo_ismapped():
             reading = True
-            threading.Thread(target=load, daemon=True).start()
+            path = config_path() if callable(config_path) else config_path
+            threading.Thread(target=load, args=(path,), daemon=True).start()
             frame.after(200, refresh)
         else:
             frame.after(1000, refresh)

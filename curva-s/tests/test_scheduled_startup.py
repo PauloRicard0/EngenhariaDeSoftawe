@@ -24,6 +24,21 @@ class ScheduledStartup(unittest.TestCase):
         r=ET.fromstring(xml); self.assertEqual(r.findtext(f'.//{{{w.NS}}}RunLevel'),'LeastPrivilege'); self.assertEqual(r.findtext(f'.//{{{w.NS}}}WorkingDirectory'),str(self.home/'startup')); self.assertIsNone(r.find(f'.//{{{w.NS}}}LogonTrigger'))
     def test_login_xml(self):
         t=w.parse_task(w.task_definition(ROOT,self.home,r'MAITY\pcm',mode='login',delay=0,restarts=0,fallback=False)); self.assertEqual(t['mode'],'login'); self.assertEqual(t['logon_type'],'InteractiveToken'); self.assertEqual(t['delay'],'PT0S'); self.assertEqual(t['restarts'],'0'); self.assertNotIn('--local-contingency',t['arguments'])
+    def test_discovery_requires_exact_managed_runner_and_home(self):
+        python=self.base/'python.exe'; python.touch()
+        task=w.parse_task(w.task_definition(ROOT,self.home,'pcm',python=python))
+        registered=self.home/'startup'/'startup_runner.py'
+        registered.parent.mkdir()
+        registered.touch()
+        args=['-B',str(registered),'--home',str(self.home),'--root',str(ROOT),'--local-contingency']
+        self.assertEqual(w.config_from_task(task,args),self.cfg)
+        self.assertEqual(w.config_from_task(task,args[:-1]),self.cfg)
+        self.assertIsNone(w.config_from_task(task,[*args,'--other']))
+        self.assertIsNone(w.config_from_task({**task,'command':str(self.base/'powershell.exe')},args))
+        self.assertIsNone(w.config_from_task(task,[*args[:3],str(self.base),*args[4:]]))
+        self.assertIsNone(w.config_from_task(task,[*args[:4],'--fake',*args[5:]]))
+        registered.unlink()
+        self.assertIsNone(w.config_from_task(task,args))
     def test_invalid_arguments(self):
         for kwargs in [dict(mode='service'),dict(delay=-1),dict(restarts=6)]:
             with self.assertRaises(ValueError): w.task_xml(sys.executable,'u',**kwargs)

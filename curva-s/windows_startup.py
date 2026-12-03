@@ -2,6 +2,7 @@
 No auto-login, service account elevation, password storage or firewall changes.
 """
 import os
+import re
 import subprocess
 import sys
 import uuid
@@ -81,6 +82,56 @@ def parse_task(data):
 def query():
     # Do not interpret access denied or a failed query as absence.
     return parse_task(_cmd([str(_system()/'schtasks.exe'),'/Query','/TN',NAME,'/XML']))
+
+
+def config_from_task(task, arguments):
+    """Use only the fixed startup runner registered by PCM."""
+    command=Path(task.get('command') or '')
+    if (not command.is_absolute() or
+            not re.fullmatch(r'python(?:w|[0-9]+(?:\.[0-9]+)?)?\.exe',command.name,re.I)):
+        return None
+    if len(arguments) not in (6,7) or arguments[0]!='-B' or arguments[2]!='--home' or arguments[4]!='--root':
+        return None
+    if len(arguments)==7 and arguments[6]!='--local-contingency':
+        return None
+    runner,home,root=map(Path,(arguments[1],arguments[3],arguments[5]))
+    if not all(path.is_absolute() and not path.drive.startswith('\\\\') for path in (runner,home,root)):
+        return None
+    if runner!=home/'startup'/'startup_runner.py':
+        return None
+    config=home/'config'/'corporate.json'
+    return config if runner.is_file() and config.is_file() else None
+
+
+def _windows_arguments(arguments):
+    import ctypes
+    from ctypes import wintypes
+    shell=ctypes.WinDLL('shell32',use_last_error=True)
+    kernel=ctypes.WinDLL('kernel32',use_last_error=True)
+    parse=shell.CommandLineToArgvW
+    parse.argtypes=(wintypes.LPCWSTR,ctypes.POINTER(ctypes.c_int))
+    parse.restype=ctypes.POINTER(wintypes.LPWSTR)
+    free=kernel.LocalFree
+    free.argtypes=(wintypes.HLOCAL,)
+    free.restype=wintypes.HLOCAL
+    count=ctypes.c_int()
+    parsed=parse('pcm '+arguments,ctypes.byref(count))
+    if not parsed:
+        raise ctypes.WinError(ctypes.get_last_error())
+    try:
+        return [parsed[i] for i in range(1,count.value)]
+    finally:
+        free(ctypes.cast(parsed,wintypes.HLOCAL))
+
+
+def registered_config():
+    if os.name!='nt':
+        return None
+    try:
+        task=query()
+        return config_from_task(task,_windows_arguments(task['arguments']))
+    except (OSError,ValueError,ET.ParseError,subprocess.TimeoutExpired,KeyError):
+        return None
 
 
 def describe(t):

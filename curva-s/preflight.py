@@ -22,7 +22,8 @@ def item(state, label, detail='', fix=''):
 
 def _read_json(path):
     try:
-        return json.loads(Path(path).read_text(encoding='utf-8'))
+        value = json.loads(Path(path).read_text(encoding='utf-8-sig'))
+        return value if isinstance(value, dict) else None
     except (OSError, ValueError):
         return None
 
@@ -165,9 +166,12 @@ def run(config_path, *, running=False, now=None, port_probe=None):
         checks.append(item('ok' if present else 'fail', 'Endereço IP desta máquina', bind,
                            '' if present else 'O IP mudou. Acesso e rede → Trocar rede / IP e porta (o certificado e o QR acompanham).'))
     if type(port) is int and 1<=port<=65535 and not running:
-        free = (port_probe or _port_free)(bind if mode != 'iis' else '127.0.0.1', port)
-        checks.append(item('ok' if free else 'fail', f'Porta {port} livre', '' if free else 'Outro programa já usa a porta.',
-                           '' if free else 'Feche a outra instância (PCM_Parar) ou escolha outra porta.'))
+        host = '127.0.0.1' if mode == 'iis' else bind
+        free = (port_probe or _port_free)(host, port)
+        label = f'Porta interna {port} do PCM' if mode == 'iis' else f'Porta {port} do PCM'
+        checks.append(item('ok' if free else 'fail', label,
+                           f'{host}:{port} disponível.' if free else f'{host}:{port} indisponível. A checagem da porta não identificou o serviço.',
+                           '' if free else 'Confira Inicialização com Windows e a instalação vinculada. Se a porta for de outro serviço, consulte a TI em Acesso e rede.'))
     if mode == 'direct':
         try:
             import certificate_lifecycle as lifecycle
@@ -182,6 +186,8 @@ def run(config_path, *, running=False, now=None, port_probe=None):
 def _port_free(host, port):
     with socket.socket() as probe:
         try:
+            if sys.platform == 'win32':
+                probe.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
             probe.bind((host if host != '0.0.0.0' else '', port))
             return True
         except OSError:

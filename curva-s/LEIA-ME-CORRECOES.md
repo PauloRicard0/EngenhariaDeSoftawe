@@ -1,8 +1,6 @@
-# PCM Maity V16.4.0 · Projeto completo com correções reconstruídas
+# PCM Maity V16.4.1 · Projeto completo
 
-Este ZIP reúne todos os arquivos do pacote original e as correções de usabilidade reconstruídas a partir do anexo desta conversa. Extraia a pasta `curva-s` em um diretório novo. Para homologação, use dados fictícios ou uma cópia independente do banco e consulte `LEIA-ME-HOMOLOGACAO.txt` e `docs/ATUALIZACAO_PCM_SERVER_V16.4.0.md`.
-
-A cópia integrada da primeira rodada ficou indisponível. As mudanças abaixo descrevem o conteúdo deste pacote reconstruído. As verificações usam dados fictícios em Linux. A execução nativa no Windows e a publicação corporativa seguem pendentes.
+Este ZIP reúne a última entrega do PCM e as correções de inicialização, status do servidor e fila lateral. Extraia a pasta `curva-s` em um diretório novo. Para homologação, use dados fictícios ou uma cópia independente do banco.
 
 ## Correções incluídas
 
@@ -27,9 +25,9 @@ No **Painel de custos**, a Curva S informa quando falta orçamento aprovado ou q
 
 No **Modo TV**, os gráficos e as tabelas de Confiabilidade e do Resumo avançam em páginas próprias. Disponibilidade por grupo e Disponibilidade mensal por grupo aparecem em sequência. O Painel de custos mostra **Curva S financeira**, **Grupos e desvios** e **Equipamentos mais caros**, com valores realizados até o mesmo corte. Use **Próxima tela** e **Tela anterior** para acessar relatórios longos com o cabeçalho repetido. A ordem e a duração continuam definidas na programação do perfil.
 
-Em **Oficina digital → Planta 3D**, a fila lateral lista os boxes com espera e as frotas na ordem operacional. As estimativas são identificadas. Selecione um box vinculado ao mapa para enquadrá-lo e abrir os detalhes da fila.
+Em **Oficina digital → Planta 3D**, a fila lateral lista os boxes com espera e as frotas na ordem operacional. Clique em **Fila por box** para recolher a lista e liberar espaço para o mapa. Clique na faixa lateral para reabrir. A opção funciona também no Modo TV e cada modo lembra sua escolha no navegador. Com a fila expandida, selecione um box vinculado ao mapa para enquadrá-lo.
 
-Na tela **Fila por box** do Modo TV, cada cartão mostra frota, etapa, tempo de espera e motivo. Para exibir a Planta 3D em toda a largura na TV, desmarque **Mostrar fila na Planta 3D** em **Administração → Layout e Modo TV** e salve. Para tirar a tela dedicada da apresentação, retire **Fila por box** da sequência usada pela TV.
+Na tela dedicada **Fila por box** do Modo TV, cada cartão mostra frota, etapa, tempo de espera e motivo. A apresentação controla essa tela em **Telas da apresentação**. A opção **Mostrar fila na Planta 3D** controla a disponibilidade do painel lateral na TV.
 
 ## Painel de custos, Planejamento e Reformas finalizadas
 
@@ -43,15 +41,17 @@ No Modo TV, a Curva S financeira e a Planta 3D se ajustam ao espaço abaixo dos 
 
 ## PCM Server
 
-- **Visão geral.** Confira o estado da aplicação Python, do HTTPS corporativo e da proteção dos dados. Use os detalhes da instalação para distinguir a versão em execução da janela aberta. A verificação mostra o progresso antes da partida.
+- **Visão geral.** Confira o estado da aplicação Python, o **Tempo online**, o **Serviço web** e a proteção dos dados. O serviço web corresponde ao HTTP privado, HTTPS direto ou IIS configurado. Use os detalhes da instalação para conferir a versão e a pasta da instância ativa.
 - **Dados e backups.** Consulte a cópia local, os resultados por destino, a próxima verificação estimada e o último ensaio. Para uma réplica em pasta OneDrive, confira o envio no próprio OneDrive. A política de frequência e retenção pode ser revisada na seção de backups.
 - **Diagnóstico e atualização.** Confira a próxima ação para cada impedimento e copie o resumo para a TI quando necessário. **Atualizar ou migrar** direciona a operação conforme a política de assinatura e o esquema do banco.
+
+Para gerenciar um PCM que já iniciou com o Windows, abra os iniciadores do pacote novo na conta autorizada. Use **Mais ações → Parar** no PCM Server ou **Parar servidor e fazer backup** no PCM_Parar. Se o **Gerenciador de versões** abrir primeiro, use **Encerrar servidor atual**. Aguarde a confirmação da parada e da cópia. Se a tela informar porta indisponível e a instância continuar sem identificação, confira a instalação vinculada em **Inicialização com Windows** com a TI. Em modo IIS, a parada encerra o backend do PCM. O IIS continua sob a administração da TI.
 
 ## Integridade e homologação
 
 O arquivo `MANIFESTO-INTEGRIDADE.sha256` identifica cada arquivo desta cópia. O `SHA256SUMS` preserva o manifesto dos iniciadores Windows fornecidos no pacote original, que também foram preservados byte a byte. Esses hashes verificam a integridade. A distribuição oficial assinada exige o procedimento da TI.
 
-A versão técnica e o esquema SQLite desta cópia continuam em 16.4.0 e 22. Consulte `docs/TESTES.md` para os comandos da suíte. O cenário `tests/check_restored_browser.py` valida a abertura das rotas e o fluxo do Resumo Geral e da Curva S física com uma base fictícia.
+A versão técnica desta cópia é 16.4.1 e o esquema SQLite é 22. Consulte `docs/TESTES.md` para os comandos da suíte. O cenário `tests/check_restored_browser.py` valida a abertura das rotas e o fluxo do Resumo Geral e da Curva S física com uma base fictícia.
 
 ### Verificações desta cópia
 

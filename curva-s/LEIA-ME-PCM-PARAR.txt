@@ -1,17 +1,17 @@
-PCM Maity — Encerramento independente V8.0.2
+PCM Maity — Encerramento independente
 
-1. PCM_Parar.exe e pcm_parar.py já estão na pasta curva-s,
-   junto com PCM_Server.exe e pcm_install.py.
-2. No computador que hospeda o PCM, entre na mesma conta Windows que
-   configurou o servidor e abra PCM_Parar.exe. Não requer CMD ou PowerShell.
+1. Extraia o pacote inteiro. Abra o PCM_Parar.exe da pasta curva-s que
+   contém também pcm_parar.py, PCM_Server.exe e os módulos Python atuais.
+2. No computador que hospeda o PCM, use uma conta Windows autorizada.
+   O PCM identifica o supervisor da instalação configurada ou da tarefa
+   de inicialização vinculada, conforme o acesso concedido à conta.
 3. Clique em Parar servidor e fazer backup e confirme. Os usuários serão
    desconectados. Aguarde a mensagem de conclusão e confira o caminho do backup.
-4. A ferramenta reutiliza o protocolo de encerramento do supervisor PCM,
-   aguarda a liberação do banco, verifica a porta configurada e gera uma
-   cópia SQLite local consistente. Não força o encerramento de processos.
-5. Se houver uma atualização pendente, configuração ausente, servidor sem
-   resposta ou porta ocupada, o aplicativo informa a limitação. Não finalize
-   processos desconhecidos e não desative as políticas de segurança.
+4. A ferramenta solicita a parada ao supervisor PCM identificado, aguarda
+   a liberação do banco e verifica a cópia SQLite local. A disponibilidade
+   da porta é conferida separadamente.
+5. Se o vínculo do supervisor ou o acesso à pasta não puder ser confirmado,
+   confira a tarefa em Inicialização com Windows e a conta com a TI.
 6. Não desativa a inicialização automática: se houver tarefa agendada, o PCM
    poderá voltar após o próximo login. Não abra novamente PCM_Server.exe se
    desejar mantê-lo parado, pois a partida automática poderá estar ativa.
@@ -19,8 +19,6 @@ PCM Maity — Encerramento independente V8.0.2
 8. OneDrive: confirma apenas a última réplica registrada, não a sincronização
    efetiva na nuvem. O novo backup local é independente.
 
-Compatibilidade: V8.0.2, Python 3.11+ instalado, Windows x64.
-Não altera banco operacional, configuração, firewall ou tarefas agendadas.
-O EXE foi compilado para Windows; 4 testes Python passaram em Linux (incluindo
-supervisor real, backup e porta ocupada). Execução gráfica no Windows pendente.
-Use apenas em ambiente autorizado. Restrições do Windows continuam aplicáveis.
+Compatibilidade: Python 3.11+ no Windows x64.
+O encerramento preserva a configuração, o firewall e a tarefa agendada.
+Validação da parada cooperativa em Linux. Homologação nativa no Windows pendente.

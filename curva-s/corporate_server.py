@@ -1,5 +1,5 @@
 """Local corporate supervisor for PCM. No firewall changes or privilege elevation."""
-import argparse, contextlib, datetime as dt, hashlib, ipaddress, json, logging, os, re, shutil, socket, sqlite3, ssl, stat, subprocess, sys, threading, time, uuid, zipfile
+import argparse, contextlib, datetime as dt, errno, hashlib, ipaddress, json, logging, os, re, shutil, socket, sqlite3, ssl, stat, subprocess, sys, threading, time, uuid, zipfile
 from pathlib import Path, PurePosixPath
 from urllib.parse import urlsplit
 import urllib.request
@@ -81,10 +81,88 @@ def runtime_config(path=CONFIG):
 def runtime(c):
     d=Path(c['db']).parent/'corporate'; d.mkdir(exist_ok=True); return d
 
+def supervisor_state(c):
+    """Read the control state only when it identifies the configured database."""
+    if c.get('approved_by_it') is not True:
+        return {}
+    db=Path(c['db'])
+    st=runtime_health.read_status(db.parent/'corporate'/'state.json')
+    token=st.get('token')
+    if (not isinstance(st.get('status'),str) or st['status']=='Parado'
+            or not isinstance(token,str) or not re.fullmatch(r'[0-9a-f]{32}',token)):
+        return {}
+    try:
+        from server_dashboard import database_identity
+        if Path(st['database']).resolve()!=db.resolve():
+            return {}
+        identity=database_identity(db,interactive=True).lower()
+        if not re.fullmatch(r'[0-9a-f]{32}',identity) or st.get('database_id')!=identity:
+            return {}
+    except (OSError,ValueError,TypeError,KeyError,sqlite3.Error):
+        return {}
+    return st
+
+def active_config_path(primary, scheduled=None):
+    """Keep the configured instance first; discover only a confirmed PCM task."""
+    if os.environ.get('PCM_DATA_HOME') or primary==scheduled:
+        scheduled=None
+    starting=None
+    for path in (primary,scheduled):
+        if path is None:
+            continue
+        try:
+            c=runtime_config(path)
+            if c.get('approved_by_it') is not True or not supervisor_lock_held(c['db']):
+                continue
+            if (path==primary and scheduled is None) or supervisor_state(c):
+                return path
+            if path==primary:
+                starting=path
+        except (OSError,ValueError,TypeError,KeyError):
+            continue
+    return starting
+
+def control_config_path():
+    primary=pcm_install.config_path()
+    if os.environ.get('PCM_DATA_HOME'):
+        return primary
+    try:
+        c=runtime_config(primary)
+        if supervisor_state(c) and supervisor_lock_held(c['db']):
+            return primary
+    except (OSError,ValueError,TypeError,KeyError):
+        pass
+    from windows_startup import registered_config
+    return active_config_path(primary,registered_config()) or primary
+
 def atomic_json(path,obj):
     temp=path.with_name(path.name+'.'+uuid.uuid4().hex+'.tmp')
-    try: temp.write_text(json.dumps(obj,ensure_ascii=False,indent=2),encoding='utf-8'); os.replace(temp,path)
+    try:
+        temp.write_text(json.dumps(obj,ensure_ascii=False,indent=2),encoding='utf-8')
+        for attempt in range(4):
+            try:
+                os.replace(temp,path)
+                break
+            except OSError as error:
+                if getattr(error,'winerror',None) not in (5,32,33) or attempt==3:
+                    raise
+                time.sleep(.04*(attempt+1))
     finally: temp.unlink(missing_ok=True)
+
+class LockContended(OSError):
+    """The OS refused the non-blocking lock on an already opened file."""
+
+
+def supervisor_lock_held(db):
+    lock=Path(db).parent/'corporate'/'server.lock'
+    if not lock.is_file():
+        return False
+    try:
+        with exclusive(lock):
+            return False
+    except LockContended:
+        return True
+
 
 @contextlib.contextmanager
 def exclusive(path):
@@ -92,12 +170,18 @@ def exclusive(path):
     if not f.tell(): f.write(b'0'); f.flush()
     f.seek(0); locked=False
     try:
-        if os.name=='nt':
-            import msvcrt
-            msvcrt.locking(f.fileno(),msvcrt.LK_NBLCK,1)
-        else:
-            import fcntl
-            fcntl.flock(f,fcntl.LOCK_EX|fcntl.LOCK_NB)
+        try:
+            if os.name=='nt':
+                import msvcrt
+                msvcrt.locking(f.fileno(),msvcrt.LK_NBLCK,1)
+            else:
+                import fcntl
+                fcntl.flock(f,fcntl.LOCK_EX|fcntl.LOCK_NB)
+        except OSError as error:
+            busy=(errno.EACCES,errno.EAGAIN) if os.name=='nt' else (errno.EAGAIN,errno.EWOULDBLOCK)
+            if error.errno in busy or getattr(error,'winerror',None)==33:
+                raise LockContended(*error.args) from error
+            raise
         locked=True; yield
     finally:
         if locked:
@@ -429,9 +513,14 @@ def supervisor(c, config=CONFIG):
             publish('Parado',shutdown_detail)
 
 def request_stop(c):
-    d=runtime(c); st=json.loads((d/'state.json').read_text())
-    if st['status']=='Parado' or time.time()-st['heartbeat']>90: raise ValueError('Supervisor não está ativo ou precisa de diagnóstico.')
-    atomic_json(d/'stop.json',{'token':st['token']})
+    st=supervisor_state(c)
+    if not st or not supervisor_lock_held(c['db']):
+        raise ValueError('Supervisor PCM não confirmado para o banco configurado. Confira a instalação e os logs da inicialização.')
+    path=Path(c['db']).parent/'corporate'/'stop.json'
+    # Repeat clicks keep the request for this supervisor generation. A new
+    # supervisor ignores a previous generation's token.
+    if runtime_health.read_status(path).get('token')!=st['token']:
+        atomic_json(path,{'token':st['token']})
 
 def sha256(path):
     with open(path,'rb') as f: return hashlib.file_digest(f,'sha256').hexdigest()
@@ -504,13 +593,15 @@ def gui(bootstrap=False, ip=None, manager=False, suppress_auto=False):
     body=ttk.Frame(win,padding=12); body.pack(fill='both',expand=True)
     status=tk.StringVar(value='Carregando'); detail=tk.StringVar(); detail_summary=tk.StringVar()
     status_row=ttk.Frame(body); status_row.pack(fill='x')
+    online_time=tk.StringVar(value='Tempo online: —')
+    ttk.Label(status_row,textvariable=online_time,font=('Segoe UI',10,'bold')).pack(side='right')
     ttk.Label(status_row,textvariable=status,font=('Segoe UI',20,'bold')).pack(side='left',fill='x',expand=True)
     # Stable height: long paths and TLS messages cannot push management tabs off screen.
     summary=tk.Label(body,textvariable=detail_summary,bg='#eaf0ec',fg='#173e30',font=('Segoe UI',10),anchor='nw',justify='left',height=2)
     summary.pack(fill='x',pady=(3,6))
     detail.trace_add('write',lambda *_:detail_summary.set('\n'.join(detail.get().splitlines()[:2])))
     body.bind('<Configure>',lambda event:summary.configure(wraplength=max(100,event.width-26)),add='+')
-    def action(fn):
+    def action(fn, *, allow_external=False):
         def run():
             try:
                 from recoverable_dialog import active, present
@@ -518,19 +609,28 @@ def gui(bootstrap=False, ip=None, manager=False, suppress_auto=False):
                 if dialog is not None: present(dialog); return
                 import update_center
                 if restarting: raise ValueError('Aguarde o encerramento e a reinicialização do servidor.')
-                if update_center.pending().exists() and fn not in (stage,stop,open_logs): raise ValueError('Atualização pendente. Abra Central de atualizações e recupere a versão anterior.')
+                if scheduled_lookup_pending:
+                    raise ValueError('Aguarde a consulta ao Agendador do Windows.')
+                external=operation_config_path()!=CONFIG
+                if external and not allow_external:
+                    raise ValueError('Abra o PCM Server na conta que configurou a tarefa para alterar esta instalação.')
+                if not external and update_center.pending().exists() and fn not in (stage,stop,open_logs): raise ValueError('Atualização pendente. Abra Central de atualizações e recupere a versão anterior.')
                 fn()
             except Exception as e: messagebox.showerror('PCM',str(e))
         return run
     # Configuration and integrity checks run off the Tk thread. No stdin prompts.
     import queue
     start_queue=queue.Queue(); starting=False; open_pending=False; launched_at=0; launch_proc=None; restarting=False
+    scheduled_config=None
+    selected_scheduled=None
+    scheduled_lookup_pending=os.name=='nt' and not os.environ.get('PCM_DATA_HOME') and not active_config_path(CONFIG)
     verification_busy=False
     verification=None
     communication=None
     def config_revision(path):
-        try: return hashlib.sha256(path.read_bytes()).digest()
-        except OSError: return None
+        try: digest=hashlib.sha256(path.read_bytes()).digest()
+        except OSError: digest=None
+        return path.resolve(),digest
     def verify_in_background(cfg, *, running, for_start=False, callback=None):
         nonlocal verification_busy
         if verification_busy: return False
@@ -560,7 +660,8 @@ def gui(bootstrap=False, ip=None, manager=False, suppress_auto=False):
             verification_busy=False
             progress.stop();progress.pack_forget()
             verify_button.state(['!disabled']); home_verify.state(['!disabled'])
-            if revision!=config_revision(cfg) or (not for_start and is_running()!=running):
+            if revision!=config_revision(cfg) or (not for_start and (
+                    is_running()!=running or revision[0]!=operation_config_path().resolve())):
                 checks_title.set('A instalação mudou durante o teste. Verifique novamente.')
                 checked_label.set(checks_title.get())
                 if callback: callback(None,revision)
@@ -575,7 +676,7 @@ def gui(bootstrap=False, ip=None, manager=False, suppress_auto=False):
         return True
     def start():
         nonlocal starting
-        if starting or open_pending or restarting or verification_busy or is_running(): return
+        if starting or open_pending or restarting or verification_busy or scheduled_lookup_pending or is_running(): return
         cfg=pcm_install.config_path()
         if not cfg.exists():
             installation_manager(); return
@@ -643,7 +744,11 @@ def gui(bootstrap=False, ip=None, manager=False, suppress_auto=False):
             open_pending=True; launched_at=time.time(); status.set('Iniciando servidor Python…')
         except Exception as e: messagebox.showerror('PCM',str(e),parent=win)
     def stop():
-        if messagebox.askyesno('Encerrar','Encerrar servidor? Os usuários serão desconectados.'): request_stop(runtime_config())
+        cfg=operation_config_path()
+        c=runtime_config(cfg)
+        if messagebox.askyesno('Encerrar','Encerrar o servidor deste banco? Os usuários serão desconectados.\n\n'+c['db'],parent=win):
+            request_stop(c)
+            feedback.set('Encerramento solicitado. Aguarde a confirmação e a cópia final.')
     manual_backup=None
     def make_backup():
         nonlocal manual_backup
@@ -732,7 +837,7 @@ def gui(bootstrap=False, ip=None, manager=False, suppress_auto=False):
         dlg.protocol('WM_DELETE_WINDOW',lambda:None if busy[0] else dlg.destroy())
         dlg.bind('<Escape>',lambda _e:None if busy[0] else dlg.destroy())
     def replica_status():
-        c=runtime_config()
+        c=runtime_config(operation_config_path())
         if not c.get('replica'): messagebox.showinfo('Backups','Destino não configurado'); return
         try: st=json.loads((runtime(c)/'onedrive_backup.json').read_text(encoding='utf-8'))
         except (OSError,ValueError): messagebox.showinfo('Backups','Nenhuma réplica registrada ainda. Destino: '+str(c['replica'])); return
@@ -743,16 +848,15 @@ def gui(bootstrap=False, ip=None, manager=False, suppress_auto=False):
             messagebox.showinfo('Backups','Ainda não há confirmação de cópia no destino ativo: '+str(c['replica'])); return
         messagebox.showinfo('Backups',('Base: '+c['db']+'\nGeração: '+database_id+'\nÚltima réplica gravada (UTC): '+st.get('last_success','—')+'\n'+st.get('file','')+'\n'+('Última tentativa: OK' if st.get('ok') else 'Falha: '+st.get('error',''))+'\nCópia local: '+st.get('local_copy','')+'\nDestino ativo: '+str(c['replica'])+'\nDestinos da última tentativa: '+json.dumps(st.get('destinations',[]),ensure_ascii=False)+('\nA sincronização na nuvem deve ser conferida no OneDrive.' if corporate_setup.synced_path(c['replica']) else '')))
     def open_logs():
-        c=load_config(); p=runtime(c); os.startfile(str(p)) if os.name=='nt' else None
+        c=runtime_config(operation_config_path()); p=runtime(c); os.startfile(str(p)) if os.name=='nt' else None
+    def operation_config_path():
+        nonlocal selected_scheduled
+        path=active_config_path(CONFIG,scheduled_config)
+        if path is not None and path!=CONFIG:
+            selected_scheduled=path
+        return path or selected_scheduled or CONFIG
     def is_running():
-        try:
-            raw=json.loads(CONFIG.read_text(encoding='utf-8-sig'))
-            d=corporate_setup.resolve_path(raw['db'],CONFIG.parent).parent/'corporate'
-            if not (d/'server.lock').exists(): return False
-            try:
-                with exclusive(d/'server.lock'): return False
-            except OSError: return True
-        except (OSError,ValueError,KeyError): return False
+        return active_config_path(CONFIG,scheduled_config) is not None
     def network_profiles():
         if starting or open_pending or restarting or is_running(): raise ValueError('Encerre o servidor antes de trocar a rede.')
         import network_portability as net
@@ -963,8 +1067,11 @@ def gui(bootstrap=False, ip=None, manager=False, suppress_auto=False):
             ttk.Button(panel,text=name,command=lambda f=fn:install_action(f)).pack(fill='x',pady=3)
 
     import server_dashboard as dashboard
+    def operating_address():
+        cfg=operation_config_path()
+        return pcm_install.read_config(cfg,cfg.parent)['origin']
     def copy_address():
-        address=runtime_config()['origin']; win.clipboard_clear(); win.clipboard_append(address)
+        address=operating_address(); win.clipboard_clear(); win.clipboard_append(address)
         feedback.set('Endereço copiado: '+address)
     def restart():
         nonlocal restarting
@@ -999,9 +1106,10 @@ def gui(bootstrap=False, ip=None, manager=False, suppress_auto=False):
                      technical=msg)
         evidence=runtime_health.probe_corporate_https(c['origin']) if c['mode'] in ('iis','direct') else {}
         if started!=runtime_health.read_status(state_path).get('started'):return None
-        return dict(started_at=started,application=backend,https=runtime_health.corporate_status(c['mode'],evidence))
+        https=runtime_health.corporate_status(c['mode'],evidence)
+        return dict(started_at=started,application=backend,web=dashboard.web_status(c['mode'],https,backend))
     def logs_panel():
-        folder=runtime(runtime_config()); dlg=tk.Toplevel(win); dlg.title('PCM | Logs locais'); dlg.geometry('880x560'); dlg.transient(win)
+        folder=runtime(runtime_config(operation_config_path())); dlg=tk.Toplevel(win); dlg.title('PCM | Logs locais'); dlg.geometry('880x560'); dlg.transient(win)
         bar=ttk.Frame(dlg,padding=10); bar.pack(fill='x'); file=tk.StringVar(value='supervisor.log'); level=tk.StringVar(value='Todos'); query=tk.StringVar()
         ttk.Combobox(bar,textvariable=file,values=('supervisor.log','child.log','startup.log','backup-worker.log'),state='readonly',width=18).pack(side='left',padx=4)
         ttk.Combobox(bar,textvariable=level,values=('Todos','Erros','Alertas','Informações'),state='readonly',width=13).pack(side='left',padx=4)
@@ -1036,13 +1144,13 @@ def gui(bootstrap=False, ip=None, manager=False, suppress_auto=False):
             ttk.Button(progress,text='Fechar',command=progress.destroy).pack(pady=8)
         threading.Thread(target=worker,daemon=True).start();progress.after(250,poll)
     quick=ttk.Frame(body);quick.pack(fill='x',pady=(0,8));quick_buttons={}
-    for name,fn in (('Iniciar',start),('Abrir PCM',lambda:webbrowser.open(load_config()['origin']))):
-        button=ttk.Button(quick,text=name,command=action(fn),style='Primary.TButton' if name=='Iniciar' else 'TButton')
+    for name,fn in (('Iniciar',start),('Abrir PCM',lambda:webbrowser.open(operating_address()))):
+        button=ttk.Button(quick,text=name,command=action(fn,allow_external=name=='Abrir PCM'),style='Primary.TButton' if name=='Iniciar' else 'TButton')
         button.pack(side='left',padx=(0,6));quick_buttons[name]=button
     more=ttk.Menubutton(quick,text='Mais ações');more.pack(side='left')
     more_menu=tk.Menu(more,tearoff=False);more.configure(menu=more_menu)
     for name,fn in (('Copiar URL',copy_address),('Reiniciar',restart),('Parar',stop)):
-        more_menu.add_command(label=name,command=action(fn))
+        more_menu.add_command(label=name,command=action(fn,allow_external=name!='Reiniciar'))
     db_display=tk.StringVar(value=dashboard.configured_database(CONFIG))
     runtime_context=tk.StringVar(value='Instalação aberta: '+str(ROOT)+'\nPainel: '+window_version())
     feedback=tk.StringVar(value='Selecione uma opção para administrar o servidor.')
@@ -1108,9 +1216,9 @@ def gui(bootstrap=False, ip=None, manager=False, suppress_auto=False):
             label=ttk.Label(parent,text=value,wraplength=480,justify='left',**kw);label.pack(anchor='w',fill='x');wrap.append(label);return label
         if title: text(frame,title,font=('Segoe UI',16,'bold'))
         if description: text(frame,description,foreground='#516b5e')
-        def tile(name,desc,fn,primary=False):
+        def tile(name,desc,fn,primary=False,*,allow_external=False):
             box=ttk.Frame(frame,padding=(6,6));box.pack(fill='x',pady=3)
-            button=ttk.Button(box,text=name,command=action(fn),style='Primary.TButton' if primary else 'TButton');button.pack(fill='x')
+            button=ttk.Button(box,text=name,command=action(fn,allow_external=allow_external),style='Primary.TButton' if primary else 'TButton');button.pack(fill='x')
             text(box,desc,foreground='#516b5e',font=('Segoe UI',9))
         screen_bindings[name]=lambda:bind_wheel(outer)
         return frame,tile
@@ -1118,12 +1226,12 @@ def gui(bootstrap=False, ip=None, manager=False, suppress_auto=False):
     home_head=ttk.Frame(home);home_head.pack(fill='x',pady=(2,7))
     ttk.Label(home_head,text='Estado do servidor',font=('Segoe UI',16,'bold')).pack(anchor='w')
     home_tools=ttk.Frame(home_head);home_tools.pack(fill='x',pady=(5,0))
-    home_verify=ttk.Button(home_tools,text='Verificar novamente',command=lambda:action(verify)());home_verify.pack(side='left')
+    home_verify=ttk.Button(home_tools,text='Verificar novamente',command=lambda:action(verify,allow_external=True)());home_verify.pack(side='left')
     checked_label=tk.StringVar(value='Aguardando verificação')
     ttk.Label(home_head,textvariable=checked_label,foreground='#516b5e',font=('Segoe UI',9)).pack(anchor='w',pady=(4,0))
     cards=ttk.Frame(home);cards.pack(fill='x')
     state_cards={};state_labels=[]
-    for column,(key,label) in enumerate((('application','Aplicação Python'),('https','HTTPS corporativo'),('local_backup','Backup local'))):
+    for column,(key,label) in enumerate((('application','Aplicação Python'),('web','Serviço web'),('local_backup','Backup local'))):
         card=ttk.Frame(cards,padding=8,style='Card.TFrame');card.grid(row=0,column=column,sticky='nsew',padx=3)
         cards.columnconfigure(column,weight=1,uniform='summary')
         title=ttk.Label(card,text=label,style='Panel.TLabel',font=('Segoe UI',10,'bold'));title.pack(anchor='w')
@@ -1142,7 +1250,7 @@ def gui(bootstrap=False, ip=None, manager=False, suppress_auto=False):
     installation=ttk.Frame(home,padding=8,style='Card.TFrame');installation.pack(fill='x',pady=(0,4))
     install_head=ttk.Frame(installation,style='Panel.TFrame');install_head.pack(fill='x')
     ttk.Label(install_head,text='Instalação em execução',style='Panel.TLabel',font=('Segoe UI',10,'bold')).pack(side='left')
-    ttk.Button(install_head,text='Detalhes e caminhos',command=action(show_details)).pack(side='right')
+    ttk.Button(install_head,text='Detalhes e caminhos',command=action(show_details,allow_external=True)).pack(side='right')
     install_fields=ttk.Frame(installation,style='Panel.TFrame');install_fields.pack(fill='x',pady=(4,0))
     install_values={}
     for column,(key,caption) in enumerate((('version','Versão em execução'),('database','Banco ativo'),('mode','Hospedagem'))):
@@ -1158,19 +1266,19 @@ def gui(bootstrap=False, ip=None, manager=False, suppress_auto=False):
     def go_diagnostics():
         select_screen('Manutenção')
     def verify():
-        if starting or open_pending or restarting:return
-        verify_in_background(CONFIG,running=is_running())
+        if starting or open_pending or restarting or scheduled_lookup_pending:return
+        verify_in_background(operation_config_path(),running=is_running())
     _,tile=screen('Acesso e rede','Acesso e rede','Contas de administrador, endereço, HTTPS e dispositivos. Alterações de hospedagem exigem servidor parado.')
     tile('Contas de administrador','Crie o primeiro administrador, redefina uma senha perdida e gere códigos de recuperação.',lambda:__import__('admin_accounts_dialog').show(win,CONFIG),True)
     tile('Trocar rede / IP e porta','Detecte a interface disponível, salve perfis locais e valide a porta.',network_profiles)
     tile('Escolher hospedagem','HTTP privado, HTTPS direto ou IIS. O modo não é alterado automaticamente.',hosting)
     tile('Certificados HTTPS','Confira validade, identidade e confiança; importe certificado autorizado pela TI.',open_certificates)
     tile('Conectar celulares e TVs','PCM Connect: endereço, QR Code e verificação de acesso. As TVs são pareadas na Central de Administração.',lambda:__import__('mobile_diagnostics').show(win,CONFIG))
-    tile('Diagnóstico de rede','Confira IP, porta, certificado e orientações para acesso externo.',lambda:__import__('network_diagnostics').show(win,ROOT,CONFIG))
+    tile('Diagnóstico de rede','Confira IP, porta, certificado e orientações para acesso externo.',lambda:__import__('network_diagnostics').show(win,ROOT,operation_config_path()),allow_external=True)
     from backup_dashboard import mount as mount_backups
     backups, _ = screen('Dados e backups', 'Dados e backups', 'Proteção, réplicas e recuperação da instalação.')
-    mount_backups(backups, CONFIG, backup=action(make_backup), recovery=action(recovery_test), configure=action(configure), actions=[
-        ('Conferir última cópia', action(replica_status)),
+    mount_backups(backups, operation_config_path, backup=action(make_backup), recovery=action(recovery_test), configure=action(configure), actions=[
+        ('Conferir última cópia', action(replica_status,allow_external=True)),
         ('Espaço de armazenamento', action(backup_storage)),
         ('Escolher destino dos backups', action(backup_destination)),
         ('Restaurar em arquivo separado', action(recover)),
@@ -1181,13 +1289,13 @@ def gui(bootstrap=False, ip=None, manager=False, suppress_auto=False):
     ttk.Label(maintenance_head,text='Diagnóstico e atualização',font=('Segoe UI',16,'bold')).pack(anchor='w')
     last_summary={}
     def current_results():
-        revision=config_revision(CONFIG)
+        revision=config_revision(operation_config_path())
         checked,items=(verification[1:] if verification and verification[0]==revision else (None,[]))
         observed={}
         if communication and communication[0]==revision:
             results=communication[1];started=last_summary.get('started_at')
             if started is not None and started==results.get('started_at'):
-                for key in ('application','https'):
+                for key in ('application','web'):
                     evidence=results[key]
                     stamp=runtime_health.parse_stamp(evidence.get('checked_at'))
                     current=runtime_health.parse_stamp(last_summary.get(key,{}).get('checked_at'))
@@ -1204,7 +1312,7 @@ def gui(bootstrap=False, ip=None, manager=False, suppress_auto=False):
     checks_title=tk.StringVar(value='Aguardando verificação deste computador.')
     ttk.Label(checks_box,textvariable=checks_title,style='Panel.TLabel',foreground='#516b5e').pack(anchor='w',pady=(3,5))
     checks_actions=ttk.Frame(checks_box,style='Panel.TFrame');checks_actions.pack(fill='x',pady=(0,5))
-    verify_button=ttk.Button(checks_actions,text='Testar de novo',command=action(verify));verify_button.pack(side='left')
+    verify_button=ttk.Button(checks_actions,text='Testar de novo',command=action(verify,allow_external=True));verify_button.pack(side='left')
     progress=ttk.Progressbar(checks_box,mode='indeterminate')
     checks_table=ttk.Frame(checks_box,style='Panel.TFrame');checks_table.pack(fill='x')
     descriptions=[];row_buttons={}
@@ -1237,9 +1345,12 @@ def gui(bootstrap=False, ip=None, manager=False, suppress_auto=False):
             e=observed.get(key) or summary.get(key) or {}
             state=e.get('state','unverified')
             text=state_text[state];details=e.get('detail') or '';action_text=e.get('action');button='';fn=None
-            if key=='https' and state=='unavailable':
-                if e.get('code')=='tls':text='Confiança TLS a verificar'
-                button,fn='Certificados HTTPS',open_certificates
+            if key=='web' and state=='unavailable':
+                if e.get('code')=='tls':
+                    text='Confiança TLS a verificar'
+                    button,fn='Certificados HTTPS',open_certificates
+                else:
+                    button,fn='Acesso e rede',open_network
             if key=='application':
                 details=details or {'available':'Sinal recente do supervisor para a base ativa.',
                                     'unverified':'Aguardando sinal recente da aplicação.',
@@ -1250,7 +1361,7 @@ def gui(bootstrap=False, ip=None, manager=False, suppress_auto=False):
                     button,fn='Visualizar logs',logs_panel
             return (label,text,state_tone.get(state,'info'),
                     ' '.join(part for part in (details,e.get('technical'),action_text) if part),button,fn)
-        rows=[state_row('application','Aplicação Python'),state_row('https','HTTPS corporativo')]
+        rows=[state_row('application','Aplicação Python'),state_row('web','Serviço web')]
         db_check=next((check for check in items if check['label'] in ('Banco íntegro e na versão certa','Banco operacional')),None)
         if db_check:
             state=db_check['state']
@@ -1288,7 +1399,7 @@ def gui(bootstrap=False, ip=None, manager=False, suppress_auto=False):
             desc=ttk.Label(cell,text=description or '—',style='Panel.TLabel',justify='left',foreground='#516b5e',font=('Segoe UI',9),wraplength=200)
             desc.pack(fill='x');descriptions.append(desc)
             if fn:
-                control=ttk.Button(cell,text=button,command=action(fn));control.pack(anchor='w',pady=(4,0))
+                control=ttk.Button(cell,text=button,command=action(fn,allow_external=fn in (logs_panel,open_network,open_data)));control.pack(anchor='w',pady=(4,0))
                 row_buttons[(label,button)]=control
         wrap_checks(checks_table.winfo_width())
         screen_bindings['Manutenção']()
@@ -1332,9 +1443,9 @@ def gui(bootstrap=False, ip=None, manager=False, suppress_auto=False):
             for widget in labels:widget.configure(wraplength=max(65,event.width//2-20))
     update_cards.bind('<Configure>',wrap_options)
     tile('Inicialização com Windows','Conta, partida após login ou ao ligar; consulte e teste a tarefa.',startup_settings)
-    tile('Visualizar logs','Filtre mensagens de erro e alertas do supervisor.',logs_panel)
+    tile('Visualizar logs','Filtre mensagens de erro e alertas do supervisor.',logs_panel,allow_external=True)
     tile('Histórico de configurações','Consulte os arquivos de configuração anteriores.',config_history)
-    tile('Abrir pasta de logs','Acesse os arquivos técnicos diretamente.',open_logs)
+    tile('Abrir pasta de logs','Acesse os arquivos técnicos diretamente.',open_logs,allow_external=True)
     tile('Homologação independente','Abra o iniciador de testes em ambiente separado.',homolog)
     tile('Manual de utilização','Abra o guia do projeto.',lambda:os.startfile(str(ROOT/'MANUAL_GERAL_PCM.html')) if os.name=='nt' else webbrowser.open((ROOT/'MANUAL_GERAL_PCM.html').as_uri()))
 
@@ -1363,7 +1474,7 @@ def gui(bootstrap=False, ip=None, manager=False, suppress_auto=False):
         if type(schema) is int:active+=' · esquema '+str(schema)
         install_values['database'].configure(text=active or 'A confirmar')
         install_values['mode'].configure(text=summary['mode'])
-        https=(observed.get('https') or summary['https'])
+        web=(observed.get('web') or summary['web'])
         pending=summary['update_state']=='pending'
         if pending:
             next_step=('Resolver atualização pendente',summary['next_action'],'Abrir Central de atualizações',stage)
@@ -1371,15 +1482,15 @@ def gui(bootstrap=False, ip=None, manager=False, suppress_auto=False):
             next_step=('Conferir a instalação antes de iniciar',summary['next_action'],'Ver diagnóstico',go_diagnostics)
         elif (observed.get('application') or summary['application'])['state']!='available':
             next_step=('Conferir a aplicação Python','Confira o teste local e os logs do supervisor.','Ver diagnóstico',go_diagnostics)
-        elif https['state']=='unavailable':
-            next_step=('Investigar a comunicação HTTPS',https['detail']+' '+https['action'],'Ver diagnóstico HTTPS',go_diagnostics)
+        elif web['state']=='unavailable':
+            next_step=('Investigar o acesso web',web['detail']+' '+web['action'],'Ver diagnóstico web',go_diagnostics)
         elif summary['local_backup']['state']=='unverified' and summary['configured_database']:
             next_step=('Conferir a proteção da base',summary['local_backup'].get('action','Abra Dados e backups.'),'Ver dados e backups',open_data)
         else:
             next_step=('Acompanhar a instalação',summary['next_action'],'Ver diagnóstico',go_diagnostics)
         title,body,button,fn=next_step
         callout_title.configure(text=title);callout_detail.configure(text=body)
-        callout_button.configure(text=button,command=action(fn))
+        callout_button.configure(text=button,command=action(fn,allow_external=fn in (go_diagnostics,open_data)))
         has_key=signing_key_registered()
         signing_policy.configure(text='Política de assinatura ativa · chave registrada' if has_key else 'Assinatura obrigatória · chave da TI a configurar')
         badge,desc=update_values['archive']
@@ -1398,44 +1509,68 @@ def gui(bootstrap=False, ip=None, manager=False, suppress_auto=False):
     # Avoid repeated integrity checks in the UI polling loop.
     def refresh():
         nonlocal open_pending
-        db_display.set(dashboard.configured_database(CONFIG))
+        active_cfg=operation_config_path()
+        external=active_cfg!=CONFIG
+        db_display.set(dashboard.configured_database(active_cfg))
         running=is_running()
-        busy=starting or open_pending or restarting
+        busy=starting or open_pending or restarting or scheduled_lookup_pending
         for name,button in quick_buttons.items():
-            disabled=busy or (name=='Iniciar' and (running or verification_busy)) or (name=='Abrir PCM' and not running)
+            disabled=busy or (name=='Iniciar' and (running or verification_busy or external)) or (name=='Abrir PCM' and not running)
             button.configure(state='disabled' if disabled else 'normal')
         for name in ('Copiar URL','Reiniciar','Parar'):
-            more_menu.entryconfigure(name,state='disabled' if busy or (name!='Copiar URL' and not running) else 'normal')
-        if starting or restarting:
+            blocked=busy or (name!='Copiar URL' and not running) or (name=='Reiniciar' and external)
+            more_menu.entryconfigure(name,state='disabled' if blocked else 'normal')
+        if starting or restarting or scheduled_lookup_pending:
             win.after(3000,refresh);return
         if open_pending and launch_proc is not None and launch_proc.poll() is not None:
             open_pending=False;status.set('Configuração pendente')
             detail.set('Processo Python encerrou durante a partida (código '+str(launch_proc.returncode)+'). Consulte os logs e o diagnóstico.')
         if open_pending and time.time()-launched_at>120:open_pending=False
-        summary=dashboard.read_runtime_summary(CONFIG,ROOT,window_version(),running)
-        runtime_context.set(dashboard.runtime_text(summary))
+        summary=dashboard.read_runtime_summary(active_cfg,ROOT,window_version(),running)
+        source_note='Instalação do Agendador do Windows.' if external else ''
+        runtime_context.set('\n'.join(part for part in (dashboard.runtime_text(summary),source_note) if part))
+        online_time.set('Tempo online: '+summary['uptime'])
         paint_status(summary)
         if not open_pending and not (status.get()=='Configuração pendente' and not running):
             status.set(summary['state'])
-            info=runtime_context.get().splitlines()
-            detail.set('\n'.join([info[1]+'  •  '+info[2],info[3],summary['supervisor_detail']]))
+            states='  •  '.join(label+': '+state_text[summary[key]['state']] for key,label in (
+                ('application','Aplicação Python'),('web','Serviço web')))
+            version='Painel: '+summary['panel_version']+' · Em execução: '+(summary['running_version'] or 'a confirmar')
+            detail.set('\n'.join([states,source_note or version,summary['supervisor_detail']]))
         if open_pending and summary['ready'] and isinstance(summary['started_at'],(int,float)) and summary['started_at']>=launched_at-1:
             open_pending=False;webbrowser.open(summary['address'])
         win.after(3000,refresh)
     refresh()
-    import installation_lifecycle as install_life
-    import update_center
-    if update_center.pending().exists():
-        status.set('Atualização pendente'); win.after(400,action(stage))
-    elif manager or install_life.marker().exists(): win.after(400,action(installation_manager))
-    elif not pcm_install.config_path().exists():
-        win.after(400,action(installation_manager))
-    elif suppress_auto: pass
-    elif bootstrap: win.after(400,action(start))
-    elif not is_running():
-        try: auto=json.loads(CONFIG.read_text(encoding='utf-8-sig')).get('auto_start',True) is True
-        except (OSError,ValueError): auto=False
-        if auto: win.after(400,action(start))
+    def initial_actions():
+        import installation_lifecycle as install_life
+        import update_center
+        if operation_config_path()!=CONFIG:
+            feedback.set('Para alterar esta instalação, abra o PCM Server na conta que configurou a tarefa.')
+        elif update_center.pending().exists():
+            status.set('Atualização pendente'); win.after(400,action(stage))
+        elif manager or install_life.marker().exists(): win.after(400,action(installation_manager))
+        elif is_running(): return
+        elif not pcm_install.config_path().exists(): win.after(400,action(installation_manager))
+        elif suppress_auto: return
+        elif bootstrap: win.after(400,action(start))
+        else:
+            try: auto=json.loads(CONFIG.read_text(encoding='utf-8-sig')).get('auto_start',True) is True
+            except (OSError,ValueError): auto=False
+            if auto: win.after(400,action(start))
+    if scheduled_lookup_pending:
+        from windows_startup import registered_config
+        discovery=queue.Queue()
+        threading.Thread(target=lambda:discovery.put(registered_config()),daemon=True).start()
+        def finish_discovery():
+            nonlocal scheduled_config,scheduled_lookup_pending
+            try: scheduled_config=discovery.get_nowait()
+            except queue.Empty: win.after(100,finish_discovery);return
+            scheduled_lookup_pending=False
+            initial_actions()
+            verify()
+        win.after(100,finish_discovery)
+    else:
+        initial_actions()
     win.protocol("WM_DELETE_WINDOW",lambda: messagebox.showwarning("PCM","Aguarde a operação em andamento.") if starting or restarting or (manual_backup and manual_backup.running) else win.destroy())
     win.mainloop()
 
@@ -1470,7 +1605,7 @@ def main():
             win.after_idle(lambda:present_window(win)); win.mainloop(); return
         return gui(a.rede_local_autorizada,a.ip,a.gerenciador_instalacao)
     if a.action=='restore': print(restore_copy(a.source,a.destination)); return
-    if a.action=='stop': request_stop(runtime_config()); return
+    if a.action=='stop': request_stop(runtime_config(control_config_path())); return
     if a.action=='auto':
         pcm_install.ensure(ROOT,ip=a.ip)
     c=load_config()

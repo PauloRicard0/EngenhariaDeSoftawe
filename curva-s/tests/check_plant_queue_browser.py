@@ -13,6 +13,7 @@ from playwright.sync_api import expect, sync_playwright
 ROOT = Path(__file__).resolve().parents[1]
 QUEUE = '#office-plant-queue'
 QUEUE_BOX = '[data-action="plant-queue-box"]'
+QUEUE_TOGGLE = 'button[aria-controls="office-plant-queue"]'
 SCENE = '#office-scene canvas'
 REGISTERED = {'BOX 1': 'R1953', 'BOX 2': 'R1954'}
 PLANT_TV_VIEWPORTS = ((897, 624), (721, 405), (640, 480), (640, 360), (481, 400), (390, 650), (897, 624))
@@ -75,6 +76,31 @@ def assert_queue(queue):
     expect(estimate).to_contain_text('Estimativa')
 
 
+def collapse_queue(page):
+    toggle = page.locator(QUEUE_TOGGLE)
+    scene = page.locator(SCENE)
+    expanded_width = scene.bounding_box()['width']
+    expect(toggle).to_have_attribute('aria-expanded', 'true')
+    toggle.focus()
+    toggle.press('Space')
+    expect(toggle).to_be_focused()
+    expect(toggle).to_have_attribute('aria-expanded', 'false')
+    expect(page.locator(QUEUE)).to_be_hidden()
+    page.wait_for_function(
+        f"width => document.querySelector('{SCENE}').getBoundingClientRect().width > width + 80",
+        arg=expanded_width,
+    )
+
+
+def expand_queue(page):
+    toggle = page.locator(QUEUE_TOGGLE)
+    expect(toggle).to_have_attribute('aria-expanded', 'false')
+    toggle.press('Enter')
+    expect(toggle).to_be_focused()
+    expect(toggle).to_have_attribute('aria-expanded', 'true')
+    assert_queue(page.locator(QUEUE))
+
+
 def check_workspace(page):
     expect(page.locator(QUEUE)).to_be_hidden()
     choose_view(page, '3d')
@@ -117,9 +143,14 @@ def check_workspace(page):
     expect(queue).to_be_hidden()
     choose_view(page, '3d')
     assert_queue(queue)
+    collapse_queue(page)
+    page.reload()
+    choose_view(page, '3d')
+    expect(page.locator(QUEUE_TOGGLE)).to_have_attribute('aria-expanded', 'false')
+    expect(queue).to_be_hidden()
 
 
-def check_plant_resize(page, *, queue_shown):
+def check_plant_resize(page, *, queue_state):
     slide = page.locator('.tv-plant-slide')
     for width, height in PLANT_TV_VIEWPORTS:
         page.set_viewport_size({'width': width, 'height': height})
@@ -135,22 +166,30 @@ def check_plant_resize(page, *, queue_shown):
             const layout = slide.querySelector('.digital-map-layout').getBoundingClientRect();
             const queue = slide.querySelector('{QUEUE}')?.getBoundingClientRect();
             const queueList = slide.querySelector('{QUEUE} .plant-queue-scroll')?.getBoundingClientRect();
+            const toggle = slide.querySelector('{QUEUE_TOGGLE}')?.getBoundingClientRect();
             const inside = rect => rect.top >= frame.top - 2 && rect.bottom <= frame.bottom + 2
               && rect.left >= frame.left - 2 && rect.right <= frame.right + 2;
             return {{mapHeight: map.height, queueListHeight: queueList?.height, mapInFrame: inside(map),
                 queueInFrame: queue && inside(queue), mapFullWidth: Math.abs(map.width - layout.width) <= 8,
+                railInFrame: toggle && inside(toggle) && map.right <= toggle.left + 2,
+                railWidth: layout.width - map.width,
                 separated: queue && (map.right <= queue.left + 2 || map.bottom <= queue.top + 2),
                 overflow: slide.scrollWidth - slide.clientWidth}};
         }}''')
         assert bounds['mapHeight'] >= 100 and bounds['mapInFrame'], (width, height, bounds)
         assert bounds['overflow'] <= 2, (width, height, bounds)
-        if queue_shown:
+        if queue_state == 'open':
             assert bounds['queueInFrame'] and bounds['separated'], (width, height, bounds)
             assert bounds['queueListHeight'] >= 24, (width, height, bounds)
             assert_queue(slide.locator(QUEUE))
+        elif queue_state == 'collapsed':
+            assert bounds['railInFrame'] and bounds['railWidth'] <= 65, (width, height, bounds)
+            expect(slide.locator(QUEUE)).to_be_hidden()
+            expect(slide.locator(QUEUE_TOGGLE)).to_have_attribute('aria-expanded', 'false')
         else:
             assert bounds['mapFullWidth'], (width, height, bounds)
             expect(slide.locator(QUEUE)).to_have_count(0)
+            expect(slide.locator(QUEUE_TOGGLE)).to_have_count(0)
         expect(page.locator('#tv-position')).to_have_text('Planta da oficina')
 
 
@@ -161,12 +200,23 @@ def check_television(page):
     queue = slide.locator(QUEUE)
     assert_queue(queue)
     expect(queue.locator('button, a[href], [role="button"]')).to_have_count(0)
-    check_plant_resize(page, queue_shown=True)
+    check_plant_resize(page, queue_state='open')
+    collapse_queue(page)
+    check_plant_resize(page, queue_state='collapsed')
     page.locator('[data-action="tv-next"]').click()
     expect(page.locator('#tv-position')).to_have_text(re.compile(r'^Fluxo do box'))
     page.locator('[data-action="tv-prev"]').click()
     expect(page.locator('#tv-position')).to_have_text('Planta da oficina')
+    expect(queue).to_be_hidden()
+    page.reload()
+    page.locator('[data-action="tv-start"]').first.click()
+    expect(page.locator('#tv-position')).to_have_text('Planta da oficina')
+    expect(queue).to_be_hidden()
+    expand_queue(page)
     page.locator('[data-action="tv-exit"]').click()
+    choose_view(page, '3d')
+    expect(page.locator(QUEUE)).to_be_hidden()
+    expand_queue(page)
     choose_view(page, '2d')
     page.locator('[data-action="tv-start"]').first.click()
     expect(page.locator('#tv-position')).to_have_text('Planta da oficina')
@@ -214,7 +264,7 @@ def check_hidden_tv_queue(page, url):
     scene_width = scene.bounding_box()['width']
     layout_width = slide.locator('.digital-map-layout').bounding_box()['width']
     assert scene_width > initial_width and abs(scene_width - layout_width) <= 8, (initial_width, scene_width, layout_width)
-    check_plant_resize(page, queue_shown=False)
+    check_plant_resize(page, queue_state='disabled')
 
     page.evaluate('window.plantFloorLabels.length = 0')
     page.locator('[data-action="tv-exit"]').click()
@@ -287,7 +337,7 @@ def main():
         server.terminate()
         server.wait(timeout=10)
         server.stdout.close()
-    print('Planta 3D: esperas HTTP, seleção, filtros, troca 2D, fila opcional na TV e alternativa Canvas confirmadas.')
+    print('Planta 3D: espera real, seleção, filtros, 2D, fila lateral recolhível por teclado, persistência Web/TV, redimensionamento e alternativa Canvas confirmados.')
 
 
 if __name__ == '__main__':
