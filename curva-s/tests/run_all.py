@@ -44,7 +44,7 @@ BROWSER_PYTHON = ('check_restored_browser.py', 'check_cost_buttons_browser.py', 
                   'check_tv_adaptive_queue_browser.py', 'check_tv_grouped_admin_browser.py',
                   'check_service_stay_browser.py', 'check_tv_card_limits_browser.py', 'check_tv_separate_boxes_browser.py',
                   'check_layout_print_browser.py', 'check_agenda_compact_browser.py', 'check_routine_interaction_browser.py',
-                  'check_reform_queue_browser.py', 'check_shift_calendar_browser.py', 'check_agenda_drag_browser.py', 'check_outbox_db_browser.py',
+                  'check_reform_queue_browser.py', 'check_plant_queue_browser.py', 'check_shift_calendar_browser.py', 'check_agenda_drag_browser.py', 'check_outbox_db_browser.py',
                   'check_storytelling_browser.py', 'check_v143_quality_browser.py')
 CHROME_NAMES = ('google-chrome', 'google-chrome-stable', 'chromium', 'chromium-browser', 'chrome')
 VENDORED_SCRIPTS = ('three', 'pptxgen-bundle')  # bibliotecas de terceiros em static/ (não são código do projeto)

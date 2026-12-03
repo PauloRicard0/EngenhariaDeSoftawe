@@ -89,6 +89,7 @@ export function layoutPage({layout,esc,icon,btn,canEdit,draft='',editStatus='',c
    <div class="layout-grid">${range('Tempo em cada tela','tv_dwell',layout.tv.dwell,5,300,1,' s')}${range('Retomar rolagem após o toque','tv_idle',layout.tv.idle,5,300,5,' s')}</div>
    ${check('tv_autoplay','Rolar automaticamente ao abrir o Modo TV',layout.tv.autoplay)}${check('tv_clock','Mostrar a hora da última atualização',layout.tv.clock)}${check('tv_progress','Mostrar a barra de progresso e os pontos de navegação',layout.tv.progress)}
    <h3 class="layout-sub" id="tv-playlist-heading">Telas da apresentação</h3>
+   ${check('tv_showPlantQueue','Mostrar fila na Planta 3D',layout.tv.showPlantQueue!==false,'Para retirar também a tela Fila por box, remova-a da sequência de apresentação.')}
    <p class="panel-copy">Monte a sequência: adicione telas da lista ao lado, arraste ou use ↑ ↓ para ordenar e ✕ para tirar. Este padrão vale para os perfis sem programação própria. A pré-visualização usa o que está na tela, mesmo antes de salvar.</p>
    <div class="layout-tv-groups" aria-labelledby="tv-playlist-heading">${rows}</div><div class="actions">${btn('Pré-visualizar o padrão global na TV','tv-preview','tv','secondary','data-id=""')}</div><h3 class="layout-sub">Programação central por perfil de acesso</h3><p class="panel-copy">Somente administradores podem editar. As TVs recebem automaticamente as mudanças; telas sem permissão de acesso são excluídas.</p>${profileRows}</section>
   <section id="layout-cards" class="panel" tabindex="-1"><h2>Cartões e visibilidade da TV</h2>${cardControls}</section>
@@ -134,6 +135,7 @@ export function layoutFromForm(form,current,{validate=true}={}){
  next.plant={palette:picked('plant_palette')||current.plant.palette};
  next.refresh=Number(value('refresh'));
  next.tv={dwell:Number(value('tv_dwell')),idle:Number(value('tv_idle')),autoplay:flag('tv_autoplay'),clock:flag('tv_clock'),progress:flag('tv_progress'),
+  showPlantQueue:get('tv_showPlantQueue')?flag('tv_showPlantQueue'):current.tv.showPlantQueue!==false,
   explicitPlaylist:true,playlist:[...form.querySelectorAll('[name=tv_section]:checked')].map(input=>input.value).sort((a,b)=>Number(value('global_order_'+a))-Number(value('global_order_'+b)))};
  if(validate&&!next.tv.playlist.length)throw new Error('Selecione ao menos uma tela no padrão global.');
  const defaults=cardSettings(current.tv.cards);

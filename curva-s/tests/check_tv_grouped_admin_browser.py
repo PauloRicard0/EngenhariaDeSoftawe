@@ -58,6 +58,9 @@ def check_tv_layout(origin):
         dedicated_profile.locator('[data-tv-id=executive_groups] [data-tv-b=remove]').click()
         assert dedicated_profile.locator('[name=slot_screen_tv_0]').input_value() == ''
         page.locator('[name=cards_autoQueue]').uncheck()
+        plant_queue = page.locator('#layout-tv').get_by_label('Mostrar fila na Planta 3D')
+        assert plant_queue.is_checked()
+        plant_queue.uncheck()
         save.click()
         page.get_by_text('Layout salvo para todos os usuários.', exact=True).wait_for()
 
@@ -66,6 +69,18 @@ def check_tv_layout(origin):
         assert saved['profiles']['tv']['playlist'] == ['executive', 'queue']
         assert not saved['profiles']['tv']['schedule']
         assert not saved['cards']['autoQueue']
+        assert saved['showPlantQueue'] is False
+        page.reload()
+        plant_queue.wait_for()
+        assert not plant_queue.is_checked()
+        assert save.is_disabled()
+        plant_queue.check()
+        assert save.is_enabled()
+        save.click()
+        page.get_by_text('Layout salvo para todos os usuários.', exact=True).wait_for()
+        restored = page.request.get(f'{origin}/api/state').json()['layout']['tv']
+        assert restored['showPlantQueue'] is True
+        assert restored['playlist'] == ['executive', 'queue']
         assert not errors, errors
 
 
@@ -82,4 +97,4 @@ if __name__ == '__main__':
             check_tv_layout(f'http://127.0.0.1:{port}')
         finally:
             server.terminate()
-    print('Modo TV: ordem global, personalização por perfil, retirada de horário e gravação de cartões verificadas.')
+    print('Modo TV: ordem global, personalização por perfil, horários, cartões e fila da Planta 3D verificados.')

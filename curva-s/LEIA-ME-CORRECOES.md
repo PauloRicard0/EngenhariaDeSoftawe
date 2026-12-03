@@ -27,6 +27,10 @@ No **Painel de custos**, a Curva S informa quando falta orçamento aprovado ou q
 
 No **Modo TV**, os gráficos e as tabelas de Confiabilidade e do Resumo avançam em páginas próprias. Disponibilidade por grupo e Disponibilidade mensal por grupo aparecem em sequência. O Painel de custos mostra **Curva S financeira**, **Grupos e desvios** e **Equipamentos mais caros**, com valores realizados até o mesmo corte. Use **Próxima tela** e **Tela anterior** para acessar relatórios longos com o cabeçalho repetido. A ordem e a duração continuam definidas na programação do perfil.
 
+Em **Oficina digital → Planta 3D**, a fila lateral lista os boxes com espera e as frotas na ordem operacional. As estimativas são identificadas. Selecione um box vinculado ao mapa para enquadrá-lo e abrir os detalhes da fila.
+
+Na tela **Fila por box** do Modo TV, cada cartão mostra frota, etapa, tempo de espera e motivo. Para exibir a Planta 3D em toda a largura na TV, desmarque **Mostrar fila na Planta 3D** em **Administração → Layout e Modo TV** e salve. Para tirar a tela dedicada da apresentação, retire **Fila por box** da sequência usada pela TV.
+
 ## Integridade e homologação
 
 O arquivo `MANIFESTO-INTEGRIDADE.sha256` identifica cada arquivo desta cópia. O `SHA256SUMS` preserva o manifesto dos iniciadores Windows fornecidos no pacote original, que também foram preservados byte a byte. Esses hashes verificam a integridade. A distribuição oficial assinada exige o procedimento da TI.

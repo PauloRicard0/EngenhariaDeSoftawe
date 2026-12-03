@@ -71,7 +71,7 @@ DEFAULT_LAYOUT = {
     'shadow': 'soft',
     'plant': {'palette': 'system'},
     'refresh': 30,  # segundos entre as consultas de dados de todas as telas, inclusive a TV
-    'tv': {'dwell': 15, 'idle': 30, 'autoplay': True, 'clock': True, 'progress': True,
+    'tv': {'dwell': 15, 'idle': 30, 'autoplay': True, 'clock': True, 'progress': True, 'showPlantQueue': True,
            'playlist': list(DEFAULT_TV_SECTIONS), 'playlist_version': TV_PLAYLIST_VERSION, 'explicitPlaylist': False, 'profiles': {}, 'cards': DEFAULT_CARDS},
 }
 OPTIONS = {
@@ -223,6 +223,7 @@ def normalize_layout(value):
                'autoplay': _flag(tv['autoplay'], 'rolagem automática'),
                'clock': _flag(tv['clock'], 'relógio'),
                'progress': _flag(tv['progress'], 'barra de progresso'),
+               'showPlantQueue': _flag(tv['showPlantQueue'], 'mostrar fila na Planta 3D'),
                'playlist': _tv_playlist(tv['playlist']), 'playlist_version': TV_PLAYLIST_VERSION,
                'explicitPlaylist': _flag(tv.get('explicitPlaylist', False), 'programação explícita'),
                'profiles': _tv_profiles(tv.get('profiles', {})), 'cards': _cards(tv.get('cards'))},

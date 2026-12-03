@@ -9,25 +9,35 @@ const source=readFileSync(new URL('../static/app.js',import.meta.url),'utf8');
 import {queueHint} from '../static/operational-insights.js';
 import {queueSince} from '../static/box-queue.js';
 import {queueDetailsHtml,queueStateText} from '../static/reform-queue-ui.js';
-const context={missingEquipmentName,queueHint,routineTag,routineRunning,routineWaiting,data:{tasks:[],layout:{tv:{cards:{autoQueue:false,limits:{tvQueue:3}}}}},cardSettings,tvMode:true,esc:String,fmt:String,boxName:String,officeTime:()=>0,waitText:n=>`${n} min`,sum:a=>a.reduce((s,n)=>s+n,0),pluralize:(n,a,b)=>`${n} ${n===1?a:b}`,waitBand:()=>({tone:'recent',time:'2 h'}),queueEditButton:()=>'',flowEdit:()=>false,btn:()=>"",fleetArt:()=>'/icon.png',impedimentBadge:()=>'',queueLegend:()=>'<div class="wait-legend">Recente · Atenção · Prolongada</div>',panel:(t,b,a,s)=>`<section class="panel"><div class="panel-head"><h2>${t}</h2><p>${s}</p></div>${b}</section>`};
+const context={missingEquipmentName,queueHint,routineTag,routineRunning,routineWaiting,data:{tasks:[],layout:{tv:{cards:{autoQueue:false,limits:{tvQueue:3}}}}},cardSettings,tvMode:true,esc:String,fmt:String,boxName:String,officeTime:()=>0,waitText:n=>`${n} min`,sum:a=>a.reduce((s,n)=>s+n,0),pluralize:(n,a,b)=>`${n} ${n===1?a:b}`,waitBand:entry=>({tone:'recent',time:entry.unknown?'—':'2 h'}),queueEditButton:()=>'',flowEdit:()=>false,btn:()=>"",fleetArt:()=>'/icon.png',impedimentBadge:()=>'',activeImpediments:()=>[],rowOf:r=>r,done:()=>false,panel:(t,b)=>`<section class="panel"><div class="panel-head"><h2>${t}</h2></div>${b}</section>`};
 Object.assign(context,{queueSince,queueDetailsHtml,queueStateText});
 vm.createContext(context);vm.runInContext(source.slice(source.indexOf('function queueTicket('),source.indexOf('function boxQueuePanel(')),context);
-function fixtures(counts){return counts.map((n,i)=>({box:{id:`Box ${i+1}`,capacity:i===counts.length-1&&!n?0:2},waiting:Array.from({length:n},(_,j)=>({fleet:`${i+1}-${j+1}`,minutes:200-j,planned_start:'2026-11-26',canEnter:false})),occupants:i===1?[{fleet:'occupied',inferred:false}]:[],level:n?'queue':'none'}));}
+function fixtures(counts){return counts.map((n,i)=>({box:{id:`Box ${i+1}`,capacity:i===counts.length-1&&!n?0:2},waiting:Array.from({length:n},(_,j)=>({fleet:`${i+1}-${j+1}`,planned_id:`${i+1}-${j+1}|1`,minutes:200-j,planned_start:'2026-11-26',canEnter:false})),occupants:i===1?[{fleet:'occupied',inferred:false}]:[],level:n?'queue':'none'}));}
 const adaptive=process.argv.includes('--adaptive');
 if(adaptive)context.data.layout.tv.cards.autoQueue=true;
 const scenarios=adaptive?[[6,1,1]]:[[4],[3],[6,0,1,0,0],[0,0,0,0,0,0,0,0,0,0,0,0],[15,0,0,7,0,12],[1],[0]];
 const cases=[];
-const routineHTML=context.queueTicket({fleet:'99',routine:{type:'Preventiva',name:'Filtros',pct:0},entry_reason:'Confirmar entrada'},1,new Map(),0);assert.match(routineHTML,/PREVENTIVA/);assert.match(routineHTML,/Filtros/);
+const routineHTML=context.queueTicket({fleet:'99',routine:{type:'Preventiva',name:'Filtros',pct:0},entry_reason:'Aguardando vaga'},1,null,5);
+assert.match(routineHTML,/Filtros/);assert.match(routineHTML,/Aguardando vaga/);assert.doesNotMatch(routineHTML,/PREVENTIVA|<img|ticket-physical|<button/);
+assert.equal((routineHTML.match(/data-tv-field="reason"/g)||[]).length,1);
+const rightAway=context.queueTicket({fleet:'99',awaiting_entry:true,canEnter:false,entry_reason:'Outro motivo',unknown:true},null,null,5);
+assert.match(rightAway,/Confirmar entrada/);assert.match(rightAway,/Sem horário/);assert.doesNotMatch(rightAway,/Outro motivo|ticket-rank/);
+const replacement=context.queueTicket({fleet:'99',canEnter:true,recommended_now:true,estimated:true},2,null,5);
+assert.match(replacement,/Próxima recomendada/);assert.match(replacement,/≈ 2 h/);assert.match(replacement,/2º/);
+const unavailable=context.queueTicket({fleet:'99',canEnter:false,entry_reason:'Aguardando vaga'},null,null,5,'',null,true);
+assert.match(unavailable,/Revisar destino/);assert.doesNotMatch(unavailable,/Aguardando vaga/);
 for(const counts of scenarios){
- const flows=fixtures(counts), assets=new Map(), progress=new Map();
- if(adaptive){flows.forEach((f,i)=>{f.box.id=['Reboques','Transbordo','Motobomba'][i];f.waiting.forEach(e=>{e.entry_reason='Aguardando executantes habilitados e disponíveis';assets.set(e.fleet,{equipment:i===0?'Reboque Rodolinea':i===1?'Reboque Autodescarregavel Tasi 22000':'Motobomba MWM Turbo 6.12 TCA'});progress.set(e.fleet,{done:2,total:11});});});}
- const html=context.tvQueueSummary(flows,5,assets,progress);
+ const flows=fixtures(counts);
+ context.data.tasks=flows.flatMap(flow=>flow.waiting.map(entry=>({id:entry.planned_id,stage:'1',activity:'Revisão do conjunto'})));
+ if(adaptive){flows.forEach((flow,i)=>{flow.box.id=['Reboques','Transbordo','Motobomba'][i];flow.waiting.forEach(entry=>{entry.entry_reason='Aguardando executantes habilitados e disponíveis';});});}
+ const html=context.tvQueueSummary(flows,5);
  const order=flows.filter(f=>f.waiting.length);
  assert.deepEqual([...html.matchAll(/data-box="([^"]+)"/g)].map(m=>m[1]),order.map(f=>f.box.id));
  assert.equal([...html.matchAll(/Sem frota em fila/g)].length,0);
  assert.equal([...html.matchAll(/data-fleet="([^"]+)"/g)].length,counts.reduce((a,b)=>a+b,0));
- assert.match(html,new RegExp(`<b>${order.length}</b> ${order.length===1?'box com fila':'boxes com fila'}`));
  assert.equal(html.includes('Nenhuma solicitação aguardando entrada.'),order.length===0);
+ assert.doesNotMatch(html,/tv-queue-coverage|tv-queue-kpis|wait-legend|station-occupancy|station-mini-metrics|ticket-fleet-art|<button|occupied/);
+ assert.equal([...html.matchAll(/class="ticket-rank"/g)].length,counts.filter(n=>n>1).reduce((a,b)=>a+b,0));
  context.tvMode=false;
  const web=flows.map(f=>context.queueStation(f,new Map(),5)).join('');
  assert.deepEqual([...web.matchAll(/data-box="([^"]+)"/g)].map(m=>m[1]),flows.map(f=>f.box.id));

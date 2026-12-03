@@ -809,9 +809,20 @@
 /* V10: compact command center and touch-friendly mobile task list */
 .pcm-command-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:12px}.pcm-command-grid>section{min-width:0;border:1px solid var(--line,#a4b4ab);border-radius:9px;padding:10px}.pcm-command-grid h3{margin:0 0 8px}.pcm-command-grid article{overflow-wrap:anywhere}.pcm-mobile-task-list{display:grid;gap:8px;margin-top:12px}.pcm-mobile-task-list article{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px;border:1px solid var(--line,#a4b4ab);border-radius:8px}.pcm-mobile-task-list article>div{min-width:0;overflow-wrap:anywhere}.pcm-mobile-task-list small{display:block;margin-top:4px}.pcm-mobile-task-list button{min-height:44px;flex-shrink:0}.pcm-recorded-work{overflow-x:auto}.pcm-mobile-work select{min-height:44px;width:100%}@media(max-width:480px){.pcm-mobile-task-list article{align-items:stretch;flex-direction:column}}
 
-/* Resumo compacto dos boxes com fila na apresentação. */
-.tv-queue-coverage{display:flex;flex-wrap:wrap;gap:4px 16px;margin:0 0 6px;color:var(--muted);font-size:.85em}
-.tv-queue-coverage b{color:var(--text);font-variant-numeric:tabular-nums}
+/* Fichas de espera da TV. */
+#shell.tv-mode .compact-queue-grid .tv-queue-ticket{display:flex;flex-direction:column;align-items:stretch;gap:3px;padding:6px 8px;line-height:1.25}
+.tv-queue-ticket-head{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:2px 8px}
+.tv-queue-ticket-head span,.tv-queue-ticket-stage,.tv-queue-ticket-reason{min-width:0;overflow-wrap:anywhere}
+.tv-queue-ticket-time{color:var(--wait-color);font-variant-numeric:tabular-nums;white-space:nowrap}
+.tv-queue-ticket-stage{font-size:.9em}
+.tv-queue-ticket .tv-queue-ticket-reason{color:var(--muted);font-size:.8em}
+#shell.tv-mode .tv-box-column[data-tv-box-column="queue"] .tv-queue-ticket{padding:10px 12px;gap:5px}
+#shell.tv-mode .tv-box-column[data-tv-box-column="queue"] .tv-queue-ticket-head{font-size:clamp(15px,1.4vw,23px)}
+#shell.tv-mode .tv-box-column[data-tv-box-column="queue"] .tv-queue-ticket-stage,
+#shell.tv-mode .tv-box-column[data-tv-box-column="queue"] .tv-queue-ticket-reason{font-size:clamp(12px,1.1vw,18px)}
+#shell.tv-mode .tv-box-column[data-tv-box-column="queue"] .tv-queue-ticket-stage{font-weight:650}
+#shell.tv-mode .tv-box-column[data-tv-box-column="queue"] .queue-station header strong{font-size:clamp(16px,1.4vw,24px)}
+#shell.tv-mode .tv-box-column[data-tv-box-column="queue"] .queue-station header b{font-size:clamp(13px,1.1vw,18px)}
 /* Fila por box: boxes sem fila numa faixa só, com a ocupação. */
 .queue-quiet{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 12px;margin-top:12px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--subtle)}
 .queue-quiet>b{font-size:var(--fs-sm);color:var(--muted);white-space:nowrap}

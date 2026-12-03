@@ -75,6 +75,7 @@ import {applyLayout,cachedLayout,progressState,rememberLayout,STATE_NAMES,status
 import {layoutFromForm,layoutPage} from '/layout-page.js';
 import {boardInsight,toneOrder} from '/office-board.js';
 import {TONES,TONE_NAMES,plantSvg} from '/plant2d.js';
+import {plantQueuePanel} from './plant-queue.js';
 import {plantEditorBind,plantEditorDirty,plantEditorDispose,plantEditorHtml,plantEditorReset} from '/plant-editor.js';
 import {openOutboxDatabase} from "/outbox-db.js";
 import {VERDICTS,collection,deviationTone,flushOutbox,isNetworkFailure,newRequestId,pareto,pendingPatches,precedenceInfo,scheduleReason,targetsOf,toleranceLevel,verdict} from '/follow-up.js';
@@ -1845,12 +1846,27 @@ function queueEditButton(entry,box=''){
  const row=id&&data.tasks.find(r=>r.id===id);
  return !tvMode&&can('edit')&&row?btn('Apontar','maintenance-manage','edit','secondary queue-edit',`data-id="${esc(id)}" aria-label="Apontar atividade da frota ${esc(entry.fleet)}"`)+(data.reform_queue?fleetQueueControl(entry.fleet,id,box):''):'';
 }
-function queueTicket(entry,rank,assets,days,box,progress){
+function queueTicket(entry,rank,assets,days,box,progress,destinationMissing=false){
+ const band=waitBand(entry,days);
+ if(tvMode){
+  const routine=entry.routine;
+  const returning=routine?.paused&&routine.removed_from_box;
+  const task=data.tasks.find(row=>row.id===(entry.planned_id||entry.activity));
+  const stage=routine?.name||task?.activity||task?.title||task?.sector||(task?.stage?'Etapa '+task.stage:'Etapa a confirmar');
+  const reason=destinationMissing||entry.destination_review?'Revisar destino':entry.awaiting_entry?'Confirmar entrada':
+   returning&&!routine.ready_at?(routine.impediment||'Aguardando retomada'):
+   entry.canEnter?(entry.recommended_now?'Próxima recomendada':returning?'Pode retornar':'Pode entrar'):
+   entry.entry_reason||routine?.impediment||entry.reason||queueStateText(entry);
+  const wait=band.time==='—'?'Sem horário':(entry.estimated?'≈ ':'')+band.time;
+  return `<li class="queue-ticket tv-queue-ticket wait-${band.tone}" data-fleet="${esc(entry.fleet)}">
+   <div class="tv-queue-ticket-head"><span>${rank?`<small class="ticket-rank">${rank}º</small> `:''}<strong>${esc(entry.fleet)}</strong></span><b class="tv-queue-ticket-time">${esc(wait)}</b></div>
+   <span class="tv-queue-ticket-stage">${esc(stage)}</span><small data-tv-field="reason" class="tv-queue-ticket-reason">${esc(reason)}</small></li>`;
+ }
  const asset=assets.get(entry.fleet)||{};
- const identity=tvMode||data.role==='tv'?`<strong>${esc(entry.fleet)}</strong>`:btn(entry.fleet,'fleet-passport','','office-fleet-link',`data-id="${esc(entry.fleet)}" aria-label="Abrir passaporte da frota ${esc(entry.fleet)}" title="Abrir passaporte"`);
+ const identity=data.role==='tv'?`<strong>${esc(entry.fleet)}</strong>`:btn(entry.fleet,'fleet-passport','','office-fleet-link',`data-id="${esc(entry.fleet)}" aria-label="Abrir passaporte da frota ${esc(entry.fleet)}" title="Abrir passaporte"`);
  const name=asset.equipment?.trim()||missingEquipmentName;
  if(entry.routine){
-  const routine=entry.routine, band=waitBand(entry,days);
+  const routine=entry.routine;
   const order=(data.routine_orders||[]).find(o=>o.id===routine.order);
   const stages=order?.stages?.filter(s=>s.status!=='Cancelada')||[];
   const doneCount=stages.filter(s=>s.status==='Encerrada').length;
@@ -1866,7 +1882,6 @@ function queueTicket(entry,rank,assets,days,box,progress){
    <div class="ticket-time"><strong>${esc(band.time)}</strong>${stages.length?`<small data-tv-field="activities" class="ticket-progress">${doneCount}/${stages.length} ativ.</small>`:''}</div>
    ${manage?`<div class="ticket-actions">${manage}</div>`:''}</li>`;
  }
- const band=waitBand(entry,days);
  const status=entry.awaiting_entry?AWAITING_ENTRY:entry.canEnter?'Pode entrar':entry.entry_reason||'Aguarda vaga';
  const edit=queueEditButton(entry,box);
  const enter=entry.awaiting_entry?(flowEdit()?confirmOfficeEntry({fleet:entry.fleet,box}):''):entry.canEnter&&flowEdit()?btn('Entrar','box-enter','','secondary queue-entry',`data-id="${esc(entry.fleet)}" data-box="${esc(box)}" aria-label="Registrar entrada da frota ${esc(entry.fleet)}"`):'';
@@ -1902,18 +1917,20 @@ function moreButton(actionBase,key,hidden,expanded){
 }
 function queueStation(flow,assets,days,progressByFleet=new Map(),chunk=null){
  const {box,waiting,occupants,level}=flow;
+ const ranked=chunk?chunk.entries:queueDisplayOrder(waiting,tvMode?'admission':queueSortMode);
+ const preview=tvMode?{visible:ranked,hidden:0,expanded:false}:listPreview(ranked,queueExpandedBoxes,box.id,cardPrefs().limits.webQueue);
+ const list=preview.visible.map(({entry,rank})=>queueTicket(entry,tvMode&&waiting.length===1?null:rank,assets,days,box.id,progressByFleet.get(entry.fleet),box.missing)).join('')||'<li class="queue-empty">Sem frota em fila</li>';
+ const heading=`<li class="box-queue-row queue-station${tvMode?' tv-queue-box':''}" data-frame-limit="${cardPrefs().autoQueue?Math.min(queuePreviewLimit,cardPrefs().limits.tvQueue):cardPrefs().limits.tvQueue}" data-box="${esc(box.id)}" data-level="${level}">
+  <header><strong>${esc(boxName(box.id))}</strong><b>${fmt(waiting.length,0)} em fila${chunk&&chunk.count>1?` · ${chunk.part+1}/${chunk.count}`:''}</b></header>`;
+ if(tvMode)return `${heading}<ul class="queue-tickets">${list}</ul></li>`;
  const stats=queueWaitStats(waiting), ready=waiting.filter(entry=>entry.canEnter).length;
  const blocked=waiting.filter(entry=>entry.queue_state==='blocked').length;
  const upcoming=(data.box_queue?.[box.id]||[]).filter(entry=>!entry.queue_explicit&&!entry.late&&entry.planned_start&&!waiting.some(item=>item.fleet===entry.fleet));
  const longest=waiting.reduce((max,e)=>Math.max(max,Number.isFinite(officeTime(queueSince(e)))?e.minutes:-1),-1);
- const ranked=chunk?chunk.entries:queueDisplayOrder(waiting,tvMode?'admission':queueSortMode);
- const preview=tvMode?{visible:ranked,hidden:0,expanded:false}:listPreview(ranked,queueExpandedBoxes,box.id,cardPrefs().limits.webQueue);
- const list=preview.visible.map(({entry,rank})=>queueTicket(entry,rank,assets,days,box.id,progressByFleet.get(entry.fleet))).join('')||'<li class="queue-empty">Sem frota em fila</li>';
- return `<li class="box-queue-row queue-station${tvMode?' tv-queue-box':''}" data-frame-limit="${cardPrefs().autoQueue?Math.min(queuePreviewLimit,cardPrefs().limits.tvQueue):cardPrefs().limits.tvQueue}" data-box="${esc(box.id)}" data-level="${level}">
-  <header><strong>${esc(boxName(box.id))}</strong><b>${fmt(waiting.length,0)} em fila${chunk&&chunk.count>1?` · ${chunk.part+1}/${chunk.count}`:''}</b></header>
+ return `${heading}
   <div class="station-occupancy">${box.missing?'Destino indisponível · altere o box da espera':!box.capacity?'Inativo':data.scope?`${occupants.filter(p=>!p.inferred).length} posição(ões) confirmada(s) no seu escopo · capacidade cadastrada ${box.capacity}`:`${occupants.filter(p=>!p.inferred).length}/${box.capacity} confirmadas${occupants.some(p=>p.inferred)?' · '+occupants.filter(p=>p.inferred).length+' sugerida(s)':''}`}</div>
   ${occupants.length?`<small class="station-occupancy">${esc(occupants.map(p=>p.fleet).join(' · '))}</small>`:''}
-  ${!tvMode&&upcoming.length?`<details class="station-upcoming"><summary>Próximas entradas</summary>${upcoming.map(e=>`<small>${esc(e.fleet)} · ${date(e.planned_start.slice(0,10))}</small>`).join('')}</details>`:''}
+  ${upcoming.length?`<details class="station-upcoming"><summary>Próximas entradas</summary>${upcoming.map(e=>`<small>${esc(e.fleet)} · ${date(e.planned_start.slice(0,10))}</small>`).join('')}</details>`:''}
   <div class="station-mini-metrics"><span>${stats.estimated?'Idade média estimada':'Idade média da solicitação'} <b>${stats.average===null?'—':esc(waitText(stats.average))}</b></span><span>Solicitação mais antiga <b>${longest<0?'—':esc(waitText(longest))}</b></span>${blocked?`<span>Liberação pendente <b>${blocked}</b></span>`:''}</div>
   ${ready?`<div class="station-ready" role="status">${esc(admissionSummary(ready,data.scope?null:data.box_admission?.[box.id]?.free_slots))}</div>`:''}
   <ul class="queue-tickets">${list}${moreButton('tv-queue',box.id,preview.hidden,preview.expanded)}</ul></li>`;
@@ -1928,18 +1945,11 @@ function queueWaitStats(waiting){
  const known=[...byFleet.values()].filter(value=>value.minutes!==null);
  return {count:byFleet.size,dated:known.length,estimated:known.filter(value=>value.estimated).length,average:known.length?Math.round(sum(known.map(value=>value.minutes))/known.length):null};
 }
-function tvQueueSummary(boxes,days,assets,progressByFleet){
- const waiting=boxes.flatMap(item=>item.waiting), all=queueWaitStats(waiting);
- const longest=waiting.filter(entry=>Number.isFinite(officeTime(queueSince(entry)))).reduce((max,entry)=>Math.max(max,entry.minutes),-1);
- const metrics=`<dl class="tv-queue-kpis"><div><dt>Equipamentos em fila</dt><dd>${fmt(all.count,0)}</dd></div>
-  <div><dt>${all.estimated?'Média com estimativas':'Espera média atual'}</dt><dd>${esc(all.average===null?'—':waitText(all.average))}</dd></div>
-  <div><dt>Maior espera atual</dt><dd>${esc(longest<0?'—':waitText(longest))}</dd></div></dl>`;
- // Only queue-bearing boxes are displayed; the coverage counter still includes all boxes.
+function tvQueueSummary(boxes,days){
  const queued=boxes.filter(flow=>flow.waiting.length);
- const cards=queued.map(flow=>queueStation(flow,assets,days,progressByFleet)).join('');
- const missing=boxes.filter(flow=>flow.box.missing).length;
- const coverage=`<div class="tv-queue-coverage"><span><b>${queued.length}</b> ${queued.length===1?'box com fila':'boxes com fila'} · ${boxes.length-missing} boxes no total${missing?' · '+missing+' destino(s) indisponível(is)':''}</span></div>`;
- return panel('Fila por box',metrics+coverage+queueLegend(days)+(cards?'<ul class="box-queue compact-queue-grid tv-queue-grid">'+cards+'</ul>':'<p class="empty">Nenhuma solicitação aguardando entrada.</p>'),'','Solicitações de entrada · vagas, equipe e impedimentos.'+(all.dated<all.count?' Média calculada sobre '+pluralize(all.dated,'equipamento com horário conhecido','equipamentos com horário conhecido')+'.':''));
+ if(!queued.length)return panel('Fila por box','<p class="empty">Nenhuma solicitação aguardando entrada.</p>');
+ const cards=queued.map(flow=>queueStation(flow,null,days)).join('');
+ return panel('Fila por box','<ul class="box-queue compact-queue-grid tv-queue-grid">'+cards+'</ul>');
 }
 const QUEUE_FOLLOWUP_STATUS={
  awaiting_registration:'Espera a registrar',blocked:'Aguardando liberação',in_box:'Em um box',
@@ -1976,13 +1986,13 @@ function queueFollowupPanel(showOpen){
 function boxQueuePanel(model=buildOfficeModel(scopeRows()),{followup=true}={}){
  const days=goals().queue_days;
  const boxes=boxFlowData(model,true).sort((a,b)=>b.press.oldest-a.press.oldest||b.waiting.length-a.waiting.length||natural.compare(a.box.id,b.box.id));
+ model.queueCounts=new Map(boxes.map(flow=>[flow.box.id,flow.waiting.length]));
+ if(tvMode)return tvQueueSummary(boxes,days);
  const progressByFleet=new Map();
  for(const row of model.scope){
   if(!progressByFleet.has(row.fleet))progressByFleet.set(row.fleet,{done:0,total:0});
   const count=progressByFleet.get(row.fleet);count.total++;if(done(row))count.done++;
  }
- model.queueCounts=new Map(boxes.map(flow=>[flow.box.id,flow.waiting.length]));
- if(tvMode)return tvQueueSummary(boxes,days,model.equipment,progressByFleet);
  // Tela normal: cartão só para box com fila real. A contagem de cadastrados continua disponível.
  const active=boxes.filter(flow=>flow.waiting.length);
  const cards=active.map(flow=>queueStation(flow,model.equipment,days,progressByFleet));
@@ -8014,7 +8024,9 @@ function officeIllustration(url,fallback){
  return url?`<img class="office-inspector-art" src="${esc(url)}" alt="" decoding="async">`:
   `<span class="office-inspector-symbol">${icon(fallback)}</span>`;
 }
-const officeAllowedSections=()=>officeSections.filter(([id])=>id!=='prontidao'||(!tvMode&&data?.role!=='tv'&&canView('actions')));
+const showPlantQueue=()=>!tvMode||tvLayout()?.showPlantQueue!==false;
+const officeAllowedSections=()=>officeSections.filter(([id])=>
+ (id!=='prontidao'||(!tvMode&&data?.role!=='tv'&&canView('actions')))&&(id!=='fila'||showPlantQueue()));
 const activeSection=()=>{const id=tvMode?(tvMode.plantLayer||'avanco'):officeSection;return officeAllowedSections().some(([key])=>key===id)?id:'avanco';};
 function officeHeading(){
  return ['Oficina digital',''];
@@ -8298,7 +8310,7 @@ function digitalInspector(model){
   return heading+`<div class="digital-inspector-metrics"><div><small>Confirmadas</small><b>${c.confirmed}/${c.capacity}</b></div><div><small>Sugeridas</small><b>${c.suggested}</b></div><div><small>Livres*</small><b>${c.free}</b></div><div><small>Em fila</small><b>${queue}</b></div></div>
    ${c.over?`<p class="digital-inspector-alert">${c.over} posições acima da capacidade.</p>`:''}<p class="panel-copy">*Saldo cadastral após posições sugeridas, não autorização de entrada. ${officeDemandCount(box)} entradas previstas em 7 dias corridos.</p>
    ${!data.scope&&data.queue_forecast?.[box.id]?`<p class="panel-copy">${esc(data.queue_forecast[box.id].reason)}${data.queue_forecast[box.id].first_vacancy?' · '+esc(dateTime(data.queue_forecast[box.id].first_vacancy)):''}</p>`:''}${boxTwinPanel(box,model.twin,!!data.scope)}<details class="office-inspector-fold" open><summary>Equipamentos no box · ${box.rows.length}</summary><div class="office-inspector-assets">${box.rows.map(asset=>`<button class="digital-asset-choice" data-action="office-map-fleet" data-id="${esc(asset.fleet)}" data-box="${esc(box.id)}"><strong>${esc(asset.fleet)}</strong><span>${esc(asset.equipment||asset.class||'')}${asset.positionSuggested?' · A confirmar':''}</span></button>`).join('')||'<p class="empty">Sem frota visível.</p>'}</div></details>
-   <details class="office-inspector-fold"><summary>Fila operacional · ${waiting.length}</summary><ol class="office-inspector-queue">${waiting.map(e=>`<li>${esc(e.fleet)} · ${esc(queueWaitText(e))}<small>${esc(e.canEnter?'Entrada autorizada pelas regras atuais':e.entry_reason||'Aguarda liberação')}</small>${canView('actions')?btn('Consultar','office-see-progress','','secondary',`data-id="${esc(e.fleet)}"`):''}</li>`).join('')||'<li>Sem fila.</li>'}</ol></details>${btn('Enquadrar box','scene-focus','box','secondary')}`;
+   <details class="office-inspector-fold" data-plant-queue-detail><summary>Fila operacional · ${waiting.length}</summary><ol class="office-inspector-queue">${waiting.map(e=>`<li>${esc(e.fleet)} · ${esc(queueWaitText(e))}<small>${esc(e.canEnter?'Entrada autorizada pelas regras atuais':e.entry_reason||'Aguarda liberação')}</small>${canView('actions')?btn('Consultar','office-see-progress','','secondary',`data-id="${esc(e.fleet)}"`):''}</li>`).join('')||'<li>Sem fila.</li>'}</ol></details>${btn('Enquadrar box','scene-focus','box','secondary')}`;
  }
 
  if(row.routine){const r=row.routine;return heading+`<div class="digital-asset-hero"><img src="${esc(fleetArt(row))}" alt=""><div><b>${esc(row.equipment||row.class||'Equipamento')}</b>${routineTag(r.type)}</div></div><div class="digital-inspector-metrics"><div><small>Avanço da etapa</small><b>${fmt(r.pct,1)}%</b></div><div><small>Permanência atual</small><b>${r.actual_days==null?'—':fmt(r.actual_days,2)+' d'}</b></div></div><p>${esc(r.name)} · O.S. ${esc(r.os)}</p><p>${esc(technicianList(r.people))}</p>${r.impediment?`<p class="digital-inspector-alert">${esc(r.impediment)}</p>`:''}${can('edit')?btn('Apontar','maintenance-manage','edit','primary',`data-id="${esc(r.order)}" data-stage="${r.stageIndex}"`):''}${passportButton(row.fleet)}`;}
@@ -8324,6 +8336,7 @@ function digitalInspector(model){
 function paintDigitalInspector(){
  const el=document.querySelector('#office-digital-inspector');
  if(!el||!officeModel)return;
+ if(el.closest('.has-plant-queue'))el.hidden=!officeModel.lookup.has(selectedBox);
  const identity=selectedBox+'|'+selected;
  const open=el.dataset.selection===identity?[...el.querySelectorAll('.office-inspector-fold')].map(d=>d.open):null;
  el.innerHTML=digitalInspector(officeModel);el.dataset.selection=identity;
@@ -8341,6 +8354,19 @@ function officeMatchingBoxes(items){
   const fleets=[...waiting,...occupants].map(item=>item.fleet);
   return [box.id,box.name,boxName(box.id),...fleets,...fleets.map(fleet=>officeModel.equipment.get(fleet)?.equipment)].some(value=>officeSearchKey(value).includes(needle));
  });
+}
+function officePlantQueue(model){
+ const flows=tvMode?[...model.workspaceFlows]:officeMatchingBoxes(model.workspaceFlows);
+ flows.sort((a,b)=>b.press.oldest-a.press.oldest||b.waiting.length-a.waiting.length||natural.compare(a.box.id,b.box.id));
+ return plantQueuePanel(flows,{selectedBox,television:Boolean(tvMode),boxName});
+}
+function paintPlantQueue(){
+ const host=document.querySelector('#office-plant-queue');
+ if(!host)return;
+ const scrollTop=host.querySelector('.plant-queue-scroll')?.scrollTop||0;
+ host.innerHTML=officePlantQueue(officeModel);
+ const scroll=host.querySelector('.plant-queue-scroll');
+ if(scroll)scroll.scrollTop=scrollTop;
 }
 function captureOfficeFocus(content){
  const field=document.activeElement;
@@ -8452,7 +8478,10 @@ function paintOfficeResults(){
  if(metrics)metrics.innerHTML=officeDecisionMetrics(officeModel);
  if(officeWorkspaceView==='movements')paintFlowBoard();
  if(officeWorkspaceView==='2d')paintOfficeBoard();
- if(officeWorkspaceView==='3d')paintOfficeSceneFilter();
+ if(officeWorkspaceView==='3d'){
+  paintOfficeSceneFilter();
+  paintPlantQueue();
+ }
 }
 function paintOfficeSceneFilter(){
  const matches=new Set(officeMatchingBoxes(officeModel.workspaceFlows).map(item=>item.box.id));
@@ -8514,6 +8543,10 @@ function office(){
  }
  const section=activeSection();
  const plantView=tvMode?officeMode:officeWorkspaceView;
+ const plant3d=plantView==='3d';
+ const plantHasQueue=plant3d&&showPlantQueue();
+ const inspector=tvMode?'':`<aside id="office-digital-inspector" class="digital-inspector" aria-label="Inspeção da oficina" ${plant3d&&!model.lookup.has(selectedBox)?'hidden':''}>${digitalInspector(model)}</aside>`;
+ const sidebar=plantHasQueue?`<div class="digital-map-sidebar"><div id="office-plant-queue">${officePlantQueue(model)}</div>${inspector}</div>`:inspector;
  const cameraButtons=[['Girar à esquerda','scene-left','rotateLeft'],['Girar à direita','scene-right','rotateRight'],
   ['Aproximar','scene-in','zoomIn'],['Afastar','scene-out','zoomOut']];
  const toolbar=`<div class="office-map-toolbar no-print" id="office-camera-controls" role="group" aria-label="Controles da planta" ${plantView==='3d'?'':'hidden'}>
@@ -8523,8 +8556,8 @@ function office(){
   ${btn('Galpão','scene-architecture','layers','secondary',`aria-pressed="${officeArchitecture}" title="Mostrar ou ocultar a estrutura do galpão"`)}
   ${selectedBox||selected?btn('Limpar seleção','office-clear','clear'):''}${btn('','scene-fullscreen','expand','secondary icon-only','title="Tela cheia" aria-label="Tela cheia"')}</div>`;
  const scene=`${tvMode?officeCompact(model)+`<div class="tv-plant-layers segmented" aria-label="Camadas da planta">${officeAllowedSections().map(([id,label,hint])=>`<button type="button" data-action="office-section" data-id="${id}" title="${esc(hint)}" aria-pressed="${activeSection()===id}">${esc(label)}</button>`).join('')}</div>`:officeMapControls()}
-  <div class="digital-map-layout"><div class="digital-map-main"><div id="office-scene-box" ${plantView==='3d'?'':'hidden'}>${tvMode?'':toolbar}<div class="office-scene-scroll" tabindex="0" aria-label="Mapa interativo da oficina"><div id="office-scene" class="office"></div></div></div>
-  <div id="plant2d-host" class="plant2d-host" ${plantView==='2d'?'':'hidden'}>${plantView==='2d'?officePlantMap(model):''}</div></div>${tvMode?'':`<aside id="office-digital-inspector" class="digital-inspector" aria-label="Inspeção da oficina">${digitalInspector(model)}</aside>`}</div>
+  <div class="digital-map-layout${plantHasQueue?' has-plant-queue':''}"><div class="digital-map-main"><div id="office-scene-box" ${plant3d?'':'hidden'}>${tvMode?'':toolbar}<div class="office-scene-scroll" tabindex="0" aria-label="Mapa interativo da oficina"><div id="office-scene" class="office"></div></div></div>
+  <div id="plant2d-host" class="plant2d-host" ${plantView==='2d'?'':'hidden'}>${plantView==='2d'?officePlantMap(model):''}</div></div>${sidebar}</div>
   <div id="office-scene-message" class="office-scene-message" role="status"></div>
   <div class="office-legend-row"><div id="office-legend">${officeLegend(model)}</div></div>
   <div id="office-progress-status" class="office-progress-status" role="status"></div>`;
@@ -8969,6 +9002,13 @@ function showOfficeBox(box,fleet=''){
  const details=document.querySelector('#office-box-detail-title,#office-digital-inspector h3,#office-detail h3');
  if(details){details.tabIndex=-1;details.focus();}
 }
+function showPlantQueueBox(id){
+ if(tvMode||officeWorkspaceView!=='3d'||!officeModel?.lookup.get(id)?.positionIds?.length)return;
+ selected='';
+ showOfficeBox(id);
+ const details=document.querySelector('#office-digital-inspector [data-plant-queue-detail]');
+ if(details)details.open=true;
+}
 function officeConferEntry(fleet,box){
  if(!flowEdit())return;
  const lookup=()=>officeModel?.workspaceFlows.find(item=>item.box.id===box)?.waiting.find(entry=>entry.fleet===fleet);
@@ -9017,10 +9057,16 @@ function selectOfficeBox(box,fleet=''){
  paintOfficeSelection();
 }
 function clearOfficeSelection(){
- const previous=selectedBox,inside=document.activeElement?.closest('#office-decision-detail');
+ const previous=selectedBox,focused=document.activeElement;
+ const inside=focused?.closest('#office-decision-detail');
+ const plantInspector=focused?.closest('.has-plant-queue #office-digital-inspector');
  selectedBox='';selected='';
  paintOfficeSelection();
  if(inside)[...document.querySelectorAll('[data-office-focus]')].find(node=>node.dataset.officeFocus==='box-'+previous)?.focus();
+ if(plantInspector){
+  const box=[...document.querySelectorAll('#office-plant-queue [data-action="plant-queue-box"]')].find(node=>node.dataset.id===previous);
+  (box||document.querySelector('.office-scene-scroll'))?.focus({preventScroll:true});
+ }
 }
 function selectOfficeMap(box,fleet='',open=false){
  if(!box){clearOfficeSelection();return;}
@@ -9056,6 +9102,9 @@ function paintOfficeSelection(){
  if(detail)detail.innerHTML=officeDecisionDetail(officeModel);
  const clear=document.querySelector('[data-action="office-clear"]');
  if(clear)clear.disabled=!selectedBox&&!selected;
+ for(const button of document.querySelectorAll('#office-plant-queue [data-action="plant-queue-box"]')){
+  button.setAttribute('aria-pressed',String(button.dataset.id===selectedBox));
+ }
  sceneStop?.setSelection(selectedBox,selected);
  paintOfficeBoard();
 }
@@ -9096,8 +9145,8 @@ async function startOffice(view){
  try{
   const {makeOffice}=await import('/office.js');
   if(el.isConnected){
-   const section=activeSection(),queue=section==='fila'?entryQueueItems():[];
-   const shown=model.sceneBoxes.map(box=>({...box,queueCount:model.queueCounts.get(box.id)||0,
+   const section=activeSection(),visibleQueue=showPlantQueue();
+   const shown=model.sceneBoxes.map(box=>({...box,queueCount:visibleQueue?(model.queueCounts.get(box.id)||0):0,
     tone:box.zone||section==='ocupacao'?undefined:boxTone(box),futureCount:section==='demanda'?officeDemandCount(box):null,twinLabel:section==='liberacao'?twinFloorLabel(model.twinControl?.boxes.find(b=>b.id===box.id)):''}));
    sceneStop=makeOffice(el,shown,section==='ocupacao'?data.plant:{...data.plant,zones:data.plant.zones.map(z=>({...z,color:undefined}))},selectOfficeMap,theme,view,fallback,{palette:officePalette(),status:data.layout?.colors,architecture:officeArchitecture,canTour:()=>!tvMode||tvMode.playing});
    fillOfficeProgress(el);
@@ -11736,6 +11785,7 @@ document.addEventListener('click',async e=>{
    'office-plant-connect':()=>connectPlantBox(id),
    'office-clear':clearOfficeSelection,
    'office-view':()=>setOfficeMode(id),
+   'plant-queue-box':()=>showPlantQueueBox(id),
    'office-decision-box':()=>showOfficeBox(id),
    'office-decide-entry':()=>officeConferEntry(id,target.dataset.box),
    'office-trajectory':()=>openOfficeTrajectory(id),

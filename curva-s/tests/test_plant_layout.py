@@ -49,6 +49,16 @@ class Appearance(unittest.TestCase):
             with self.subTest(playlist=playlist), self.assertRaises(ValueError):
                 look.normalize_layout({'tv': {'playlist': playlist}})
 
+    def test_tv_plant_queue_visibility_defaults_on_and_keeps_the_playlist(self):
+        legacy = {'tv': {'playlist': ['plant', 'queue']}}
+        self.assertIs(look.current({'layout': legacy})['tv']['showPlantQueue'], True)
+        legacy['tv']['showPlantQueue'] = False
+        saved = look.normalize_layout(legacy)
+        self.assertIs(look.current({'layout': saved})['tv']['showPlantQueue'], False)
+        self.assertEqual(saved['tv']['playlist'], ['plant', 'queue'])
+        with self.assertRaises(ValueError):
+            look.normalize_layout({'tv': {'showPlantQueue': 'false'}})
+
     def test_tv_podium_sections_join_legacy_curve_playlists_only_once(self):
         legacy = {'tv': {'playlist': ['plant', 'groups', 'overview', 'flow']}}
         self.assertEqual(look.current({'layout': legacy})['tv']['playlist'],
