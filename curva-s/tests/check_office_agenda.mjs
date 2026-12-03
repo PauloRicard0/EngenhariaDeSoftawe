@@ -1,0 +1,14 @@
+import assert from 'node:assert/strict';
+import {boxAgenda,officeAgendaPanel} from '../static/office-agenda.js';
+import {preferences,updatePreferences,personalLayout,agendaPreferences} from '../static/personal-preferences.js';
+const now='2026-12-01T10:00:00',data={database_id:'db',user:'A',today:'2026-12-01',pages:['office','week'],config:{equipment:[{fleet:'A'},{fleet:'B'}],resources:{boxes:[{id:'M',capacity:1},{id:'E',capacity:1}],teams:[],people:[]}},box_positions:{A:{box:'M'},C:{box:'E',inferred:true}},box_queue:{M:[{fleet:'B',ready:true,late:true},{fleet:'B',ready:true,late:true}]},actual:{},operational_agenda:{enabled:true,entries:{B:{fleet:'B',rows:[{id:'b',box:'M',start:'2026-12-01T07:30:00',end:'2026-12-02T16:30:00'}],stays:[{box:'M',start:'2026-12-01T07:30:00',end:'2026-12-02T16:30:00'}]}}},routine_orders:[{fleet:'D',type:'Corretiva',stages:[{box:'E',status:'Programada',start:'2026-12-02T07:30:00',end:'2026-12-02T11:30:00'}]}]};
+let [m,e]=boxAgenda(data,now);assert.equal(m.risk,true);assert.deepEqual(m.queue,['B']);assert.equal(m.next.fleet,'B');assert.equal(e.confirmed.length,0);assert.equal(e.suggested.length,1);assert.equal(e.risk,false);assert.equal(e.next.fleet,'D');
+data.actual.b={status:'Encerrada'};assert.equal(boxAgenda(data,now)[0].next,null);data.actual={};data.box_positions.A.inferred=true;assert.equal(boxAgenda(data,now)[0].risk,false);data.operational_agenda.enabled=false;assert.equal(boxAgenda(data,now)[0].next,null);assert.match(officeAgendaPanel(data),/Agenda independente desativada/);
+const released={fleet:'E',planned_start:'2027-01-03T09:00',released_at:'2026-12-01T08:00',can_enter:true};
+const measured=boxAgenda({...data,box_pressure:{M:{waiting:[released]}}},now)[0];
+assert.deepEqual(measured.queue,['E']);
+assert.equal(measured.queueDetails[0].hours,2);
+assert.equal(measured.queueDetails[0].reason,'Entrada liberada');
+const mem=new Map();globalThis.localStorage={getItem:k=>mem.get(k),setItem:(k,v)=>mem.set(k,v)};
+assert(updatePreferences(data,{density:'compact',favorites:['office'],agenda:{box:'M',fleet:'B',mode:'box',zoom:100}}));assert.equal(personalLayout(data,{density:'comfortable'}).density,'compact');assert.equal(agendaPreferences(data).zoom,2.5);assert.equal(agendaPreferences(data).box,'M');assert.deepEqual(preferences({...data,user:'B'}),{});assert.deepEqual(preferences({...data,database_id:'other'}),{});assert.equal(agendaPreferences({...data,config:{...data.config,equipment:[]}}).fleet,'');
+console.log('Oficina integrada: posições, fila, risco, conclusão e escopo de preferências verificados.');

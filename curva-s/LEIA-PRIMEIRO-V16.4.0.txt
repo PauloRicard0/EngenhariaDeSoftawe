@@ -1,0 +1,58 @@
+PCM MAITY — ENTREGA FINAL V16.4.0
+Comercial 0.9.0 | Banco SQLite esquema 22 | 2 de dezembro de 2026
+
+TESTES NÃO EXECUTADOS NESTA REVISÃO, CONFORME SOLICITADO.
+Não houve execução de testes funcionais/automatizados, navegador, PCM SERVER
+no Windows ou compilação dos executáveis Go. Resultados antigos não validam
+esta versão. “Final” é a identificação da entrega, sem certificação de produção.
+
+ARQUIVOS
+PCM_MAITY_V16.4.0_Final.zip
+PCM_MAITY_V16.4.0_Final.zip.sha256
+A pasta principal dentro do ZIP é curva-s/. Extraia todo o conteúdo.
+
+ATUALIZAÇÃO DA INSTALAÇÃO EXISTENTE
+1. Na mesma conta Windows do PCM atual, anote versão, banco e caminhos.
+2. Faça “Dados e backups > Fazer backup agora” e aguarde “Cópia verificada”.
+3. Clique “Parar” e aguarde o encerramento. Fechar só a janela não para o servidor.
+4. Extraia o ZIP em pasta LOCAL, NOVA e PERMANENTE; conserve a pasta anterior.
+5. Abra curva-s/PCM_Server.exe DA NOVA PASTA.
+6. No Gerenciador de versões, confira pacote 16.4.0, esquema 22 e o banco atual.
+   Escolha “Atualizar usando o banco operacional atual”. Se necessário, abra
+   “Manutenção > Gerenciar versões / migrar”.
+7. Aguarde o backup e a migração EM CÓPIA. Anote banco novo e backup anterior.
+8. Clique “Iniciar” no novo painel, confirme o banco migrado e confira a versão
+   do supervisor, o código em execução e a base ativa.
+
+Não use app.py diretamente como partida de produção. Não copie o banco para
+curva-s/. Não execute as versões antiga e nova como operações concorrentes.
+
+LEIA O PASSO A PASSO COMPLETO
+  docs/ATUALIZACAO_PCM_SERVER_V16.4.0.html
+  docs/ATUALIZACAO_PCM_SERVER_V16.4.0.md
+  docs/V16.4.0-ENTREGA-FINAL.md
+  MANUAL_GERAL_PCM.html
+
+ASSINATURA E ESQUEMA
+Este ZIP não tem assinatura Ed25519 corporativa. O SHA-256 identifica a
+integridade dos bytes e não substitui assinatura nem autorização.
+“Atualizar por ZIP” exige assinatura E mesmo esquema; não executa a migração 21 → 22.
+Se a política release-signing-public.pem já estiver ativa, o Gerenciador de
+versões também bloqueia ativação direta. Encaminhe à TI para procedimento
+autorizado. Preserve a chave e a política; não force a ativação.
+
+DADOS, ACESSO E RETORNO
+O banco anterior é preservado. A cópia migrada recebe nova geração: contas
+permanecem, mas é preciso entrar novamente e refazer pareamentos quando
+solicitado. Preserve envios móveis pendentes e revise sua conciliação.
+Não abra a base 22 na aplicação 21. Após novos lançamentos, voltar à base anterior
+exige conciliação; não há mesclagem automática. Recuperar troca interrompida é
+um fluxo diferente do retorno depois de uma atualização concluída.
+
+CADASTROS A REVISAR
+Cobertura explícita das frotas na Confiabilidade; vínculos entre O.S. do mesmo
+evento; método e período do MTTR; metas por grupo; referência financeira;
+turnos e HH legados; delegações e permissões efetivas.
+
+Nenhuma funcionalidade, tema, navegação ou documento histórico foi removido
+por esta entrega. As limitações de legado e arquitetura estão nas notas.

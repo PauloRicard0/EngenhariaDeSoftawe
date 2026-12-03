@@ -1,0 +1,22 @@
+# Dados e segredos de cada instalação: nunca entram no controle de versão nem no pacote.
+dados/
+dados_homologacao/
+dados_teste_rede/
+corporate.json
+certificados/
+certificados_teste/
+logs/
+backups/
+backups_pcm/
+pcm_backups/
+*.sqlite3
+*.sqlite3-wal
+*.sqlite3-shm
+
+# Gerados
+__pycache__/
+*.pyc
+.ruff_cache/
+node_modules/
+dist/
+RESULTADOS_TESTES_local.txt

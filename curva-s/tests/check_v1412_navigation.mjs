@@ -1,0 +1,12 @@
+import assert from 'node:assert/strict';
+import {OPTIONAL_MODULES,visibleRoutes,navigationLinks} from '../static/navigation.js';
+assert.equal(OPTIONAL_MODULES.completed,'Reformas finalizadas','O rótulo deve representar o escopo de reforma sem mudar a rota completed.');
+const links=Object.keys(OPTIONAL_MODULES).concat(['settings','layout']).map(id=>[id,id]);
+assert.deepEqual(visibleRoutes(links,'week'),links);
+const saved={gantt:false,week:false,settings:false,layout:false};
+assert.deepEqual(visibleRoutes(links,'week',saved),links.filter(([id])=>!['gantt','week'].includes(id)));
+const render=([id])=>`<a href="#${id}">${id}</a>`;
+const html=navigationLinks(links,'week',render);
+assert.equal((html.match(/<a /g)||[]).length,links.length);
+assert.doesNotMatch(html,/details|Mais opções/);
+console.log('V14.1.2: páginas diretas, ocultação global, ordem e acesso à configuração verificados.');

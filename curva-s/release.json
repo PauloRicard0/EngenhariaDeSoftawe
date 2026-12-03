@@ -1,0 +1,17 @@
+{
+  "version": "16.4.0",
+  "schema": 22,
+  "update_protocol": 1,
+  "channel": "entrega-final",
+  "product_id": "pcm-maity",
+  "commercial_version": "0.9.0",
+  "validation": {
+    "status": "not_run",
+    "reason": "user_request",
+    "automated_tests": "not_run",
+    "functional_tests": "not_run",
+    "browser": "not_run",
+    "windows": "not_run",
+    "go_build": "not_run"
+  }
+}

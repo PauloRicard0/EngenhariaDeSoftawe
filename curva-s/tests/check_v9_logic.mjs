@@ -1,0 +1,11 @@
+import assert from 'node:assert/strict';
+import {shown,readContentForm} from '../static/page-content.js';
+import {forecast,comparePlans} from '../static/planning-intelligence.js';
+const cfg={geral:{curve:{queue:false}},gestor:{curve:{queue:true}}};
+assert.equal(shown(cfg,'gestor','curve','queue'),true);assert.equal(shown(cfg,'tv','curve','queue'),false);assert.equal(shown(cfg,'tv','curve','graph'),true);
+const fields=[{name:'content__geral__curve__queue',value:'hide'},{name:'content__gestor__curve__queue',value:'show'},{name:'content__tv__curve__queue',value:'inherit'}];assert.deepEqual(readContentForm({querySelectorAll:()=>fields}),cfg);
+const report={denominator:100,real:{'2026-11-16':5,'2026-11-17':5,'2026-11-18':5,'2026-11-19':5,'2026-11-20':5,'2026-11-23':5,'2026-11-24':5,'2026-11-25':5},planned:{'2026-12-10':100}};
+const calendar={weekdays:[0,1,2,3,4],holidays:['2026-12-01']};const f=forecast(report,'2026-11-26',calendar);assert.equal(f.rate,5);assert.equal(f.remaining,12);assert.equal(f.date,'2026-12-15');
+assert.ok(forecast({denominator:100,real:{},planned:{}},'2026-11-26',calendar).reason);
+const c=comparePlans({rows:[{id:'1',fleet:'A',end:'2026-12-01',backlog:10},{id:'2',fleet:'B',backlog:10}]},{rows:[{id:'1',fleet:'A',end:'2026-12-02',backlog:10},{id:'3',fleet:'C',backlog:20}]});assert.equal(c.added.length,1);assert.equal(c.removed.length,1);assert.equal(c.moved.length,1);assert.equal(c.current.backlog,30);
+console.log('V9: conteúdo por perfil, projeção e comparação — OK');

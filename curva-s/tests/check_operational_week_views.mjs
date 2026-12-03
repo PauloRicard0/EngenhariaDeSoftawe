@@ -1,0 +1,13 @@
+import assert from 'node:assert/strict';
+import {operationalDays,operationalWeek,operationalBoard,scheduleRows} from '../static/routine-ui.js';
+const week='2026-11-30', day='2026-12-02';
+const data={today:week,grants:['plan'],config:{equipment:[{fleet:'3105',equipment:'Reboque',group:'Reboques',class:'Reboque'}],calendar:{weekdays:[0,1,2,3,4],holidays:[],shifts:[['07:30','11:30'],['12:30','16:30']]},resources:{people:[{id:'P',name:'Daniel',team:'T'}],teams:[{id:'T',origin:'Mecânica',skills:['Mecânica'],capacity:1}],boxes:[{id:'B'}]}},operational_agenda:{enabled:true,entries:{'3105':{rows:[{id:'R1',fleet:'3105',activity:'Mecânica',sector:'Mecânica',box:'B',people:['P'],start:day+'T07:30',end:day+'T11:30',slots:[{start:day+'T07:30',end:day+'T11:30',minutes:240}]}],stays:[]}}},actual:{},routine_orders:[]};
+const rows=scheduleRows(data,week,false);assert.equal(rows.length,1);assert.equal(rows[0].h,4);
+assert.match(operationalDays(rows,data,[day]),/visual-lane/);assert.match(operationalDays(rows,data,[day]),/Daniel/);
+assert.match(operationalWeek(rows,data,[day]),/week-grid/);assert.match(operationalWeek(rows,data,[day]),/3105/);
+const board=operationalBoard(data,week,w=>scheduleRows(data,w,false));assert.equal((board.match(/class="board-column/g)||[]).length,4);assert.match(board,/3105/);assert.match(board,/Mecânica/);assert.match(board,/4 HH/);
+console.log('Agenda: as três visualizações usam as mesmas reservas operacionais.');
+const approved=data.operational_agenda.entries['3105'];
+const legacy={...data,baseline:{plan:approved},operational_agenda:{enabled:false,entries:{}}};
+assert.equal(scheduleRows(legacy,week,false)[0].id,'R1');
+assert.equal(scheduleRows({...legacy,operational_agenda:{enabled:true,entries:{}}},week,false).length,0);

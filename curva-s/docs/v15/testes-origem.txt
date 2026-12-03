@@ -1,0 +1,11 @@
+PCM V14.3.0 — validação automática (tests/run_all.py)
+2026-11-30 21:31 · Python 3.12.14 · Node v24.22.3 · Linux 6.18.64
+Código: cb01ea67ed29a2b80c83d3f8
+- static: 2 verificações: OK
+- python: 850 testes (1 pulado pelo próprio teste) em 119 módulos: FALHOU em test_actual_times, test_api_compression, test_box_exit, test_box_pressure, test_corporate_autostart, test_corporate_server, test_costs, test_data_maintenance, test_curva, test_executor_exclusivity, test_followup, test_mail, test_mobile_diagnostics, test_movement_719, test_movement_audit, test_network_diagnostics, test_onedrive_support, test_operational_metrics, test_outbox_receipts, test_pcm_parar, test_planning_process, test_precedence_exception, test_progress_outside, test_replan, test_scope, test_start_confirmation, test_update_center, test_v126_accounts, test_v126_rules, test_workhours
+- node: 57 verificações: OK
+Não executado nesta rodada:
+- browser · 43 verificações de navegador: não pedido: use --browser
+- static · ruff (importações e nomes): ruff não instalado: python -m pip install -r requirements-dev.txt
+- static · go vet + go test (iniciadores): Compilador Go não disponível (necessário para verificar os iniciadores)
+Duração: 41 s. Este relatório não substitui a homologação em Windows, IIS e com os usuários.

@@ -1,0 +1,73 @@
+V12.6.14 — Candidata com validação de recursos compartilhados
+
+Em Administração → Executantes, edite a matrícula e informe os períodos produtivos da jornada, um por linha. Deixar a jornada vazia aplica os horários da oficina. Almoço e descanso são as lacunas entre períodos do mesmo dia. A escala 5x1 precisa do primeiro dia trabalhado. Dias fechados, feriados e ausências bloqueiam reservas. Uma dupla só trabalha na interseção das jornadas. Revise reservas futuras e recalcule o planejamento após alterar uma jornada.
+
+V12.6.8 — Candidata para homologação
+
+Na programação, selecione uma reforma e use Abrir frota no painel. Em Frotas, consulte a ficha pelo passaporte e registre a liberação na seção de prontidão. A aderência compara atividades devidas no prazo original. A ocupação mede intervalos produtivos, limita vagas simultâneas e sinaliza o excesso. A escala individual define os dias do ciclo dentro do calendário da oficina. Os intervalos horários são comuns aos executantes.
+
+V12.6.7 — Retificação de datas, cronograma e distribuição de relatórios. Consulte a seção V12.6.7 do MANUAL_GERAL_PCM.md e o relatório de testes no diretório docs/resultados.
+
+V12.6.6 — consulte docs/historico/notas/PCM_V12_6_3.md (novidades; 12.6.4 e 12.6.5: ajustes de cores e Oficina 3D, ver CHANGELOG), docs/historico/notas/PCM_V12_6_2.md, docs/historico/notas/PCM_V12_6_1.md e docs/historico/notas/PCM_V12_6_0.md (base). Candidata; esquema 16 sem migracao a partir da 12.5.5/12.5.6/12.6.0/12.6.1/12.6.2. Bases em esquema 14 (como a de producao enviada) migram em copia pelo Gerenciador de versoes.
+V12.5.3 — consulte docs/historico/notas/PCM_V12_5_3_OPERACAO.md. Pré-homologação; preserve o banco original.
+V12.5.2 — consulte docs/historico/notas/PCM_V12_5_2_TV.md e docs/historico/notas/PCM_V12_5_1_CORRECOES.md. Pré-homologação; não liberar em produção antes da validação completa.
+
+PCM MAITY | HOMOLOGACAO COM COPIA DO BANCO REAL | V12.5.0
+
+AUTORIZACAO: utilize apenas em computador, rede e armazenamento aprovados pela TI.
+Nao leve dados da empresa para casa sem autorizacao especifica. Este pacote nao e um
+instalador de producao. O EXE nao possui assinatura digital de publicador.
+
+1. Extraia Iniciar_Homologacao_PCM.exe, pcm_homologacao.py e Limpar_Firewall_Homologacao.cmd
+   ao lado de app.py, na pasta curva-s da V12.5.0. Requer Windows x64 e Python 3.11+.
+2. Encerre o servidor original antes do teste, ou solicite a TI um backup consistente.
+   Nao copie somente o arquivo SQLite de um servidor em funcionamento.
+3. Execute o EXE normalmente. Digite AUTORIZADO somente se o ambiente e os dados estiverem aprovados.
+4. Selecione o modo:
+   1 - TESTE PRIVADO AUTOMATICO (elevacao UAC apenas para rede):
+       Detecta IPv4, interface e sub-rede privada; confirma o escopo antes de abrir TCP 8081.
+       HTTPS com certificado autoassinado por 24 h; chave e copia do banco em pastas com ACL
+       da conta executora e SYSTEM. Firewall restrito ao IPv4, sub-rede, interface e Python.
+       Registra uma tarefa de limpeza com privilegio alto antes de criar a regra; remove a
+       regra em ate 24 h ou na proxima inicializacao do Windows (se o agendador funcionar).
+       Nao muda perfil de rede, nao desativa firewall, nao instala certificado confiavel
+       automaticamente e nao abre portas no roteador. Verifique a impressao digital SHA-256
+       do arquivo certificado-publico-teste.cer antes de configurar confianca nos clientes
+       pelo procedimento autorizado pela TI. Nunca compartilhe a chave privada.
+   2 - CORPORATIVO GERENCIADO (sem UAC):
+       Informe IPv4 local autorizado, DNS ou IP do certificado e caminhos absolutos PEM
+       do certificado/cadeia e chave fornecidos pela TI. Valida IP local, resolucao DNS
+       para esse unico IPv4, correspondencia da chave, nome, validade e cadeia confiavel.
+       TI deve confirmar ACL da chave, confianca nos clientes e TCP 8081 restrito a eles.
+       Nao altera firewall, DNS, certificados confiaveis ou ACL da chave corporativa.
+   Abra o EXE normalmente, NAO como administrador: somente a operacao restrita de rede
+   recebe elevacao. Se UAC for negado, o modo privado nao inicia o servidor.
+5. Informe o banco de origem (ENTER para dados\oficina.sqlite3). Pode apontar para
+   um backup autorizado. O SQLite abre a origem somente para leitura e usa sua API
+   de backup para criar uma copia consistente. Aceita esquema 15 (atual) ou 12 (legado, com migracao da copia).
+6. Confirme com S e informe uma nova senha de homologacao de no minimo 12 caracteres.
+   O nome da conta de administrador exclusiva aparecera no console.
+7. Abra o endereco HTTPS informado nos dispositivos autorizados.
+8. Encerre com Ctrl+C. No modo 1, aceite o UAC para a remocao imediata da regra e da tarefa de limpeza.
+   Se encerrar abruptamente, utilize Limpar_Firewall_Homologacao.cmd depois que todos os
+   testes PCM estiverem fechados. A limpeza abrange regras e tarefas temporarias PCM-Teste-Rede-*.
+
+ISOLAMENTO:
+- Cada execucao gera uma nova copia em dados_homologacao\<data-hora>\oficina.sqlite3.
+- A origem nao e utilizada pelo servidor de homologacao. Nenhuma alteracao retorna a producao.
+- A copia recebe nova identidade, sessoes antigas sao removidas, contas copiadas desativadas
+  e hashes substituidos. Cria-se um administrador exclusivo para o teste.
+- Configuracao SMTP removida na copia. O iniciador Python bloqueia envios manuais e automaticos.
+  Sempre use o iniciador de homologacao, nao execute app.py diretamente com a copia.
+- Os dados de negocio, historicos e nomes reais continuam confidenciais. A copia nao e anonimizada.
+  Solicite armazenamento protegido e restrinja permissoes da pasta, incluindo backups e logs.
+- Copias persistem apos o teste. Nova execucao nao reutiliza a copia anterior.
+  Exclua ou arquive conforme as regras de retencao da TI. Nao restaure copias de teste em producao.
+
+VALIDACAO: o iniciador de homologacao foi recompilado para Windows x64 (Go 1.23.2).
+Os demais executaveis e a aplicacao operacional foram preservados da V12.4.0.
+UAC, ACL, firewall, tarefa agendada, certificado e acesso entre computadores ainda
+precisam de teste em Windows real. Consulte docs/historico/notas/PCM_V12_4_1_REDE.md e o roteiro
+operacional docs/historico/notas/PCM_V12_4_HOMOLOGACAO.md.
+
+V12.5.0: leia docs/historico/notas/PCM_V12_5_ESTABILIDADE.md e o relatório de testes.

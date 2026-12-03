@@ -1,0 +1,7 @@
+PCM MAITY — COMERCIAL 0.1.0 | TÉCNICA 12.5.4 | CANDIDATA
+
+LEIA PRIMEIRO: docs/historico/notas/PCM_V12_5_4_AGENDA_PDF.md
+
+Não substitua a instalação anterior nem use banco de produção sem homologação. Para a transição inicial de uma instalação HTTP, utilize o gerenciador de versões da nova pasta, conforme o documento.
+
+A validação completa está pendente. Não é uma release oficial de produção.

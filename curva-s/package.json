@@ -1,0 +1,13 @@
+{
+  "name": "pcm-maity-testes",
+  "private": true,
+  "type": "module",
+  "description": "Dependências apenas das verificações em navegador (tests/check_*.mjs). O sistema em si não usa Node.js.",
+  "scripts": {
+    "test": "python tests/run_all.py",
+    "test:browser": "python tests/run_all.py --browser"
+  },
+  "devDependencies": {
+    "puppeteer-core": "25.19.0"
+  }
+}

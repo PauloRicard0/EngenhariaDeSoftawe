@@ -1,0 +1,26 @@
+# PCM Maity — V12.5.5 | comercial 0.2.0
+
+**Candidata à homologação, não release de produção.**
+
+## O que mudou
+
+- SQLite esquema 16: 28 projeções relacionais tipadas com índices, chaves para os registros de origem, sincronização por triggers na mesma transação e verificação de equivalência com os documentos de origem. Agenda relacional anterior mantida. Baseline aprovada permanece imutável; view de consulta por atividade. Consultas de atividades e apontamentos por frota passaram a usar índices. Os documentos JSON de origem continuam autoritativos para compatibilidade; a substituição de todos os caminhos de gravação por entidades normalizadas ainda não foi realizada. A migração deve ocorrer em cópia separada.
+- Arquitetura: extração de validação de catálogo (`catalog_validation.py`), transporte HTTP (`http_transport.py`), modelo relacional (`relational_model.py`) e serviço de passaporte (`fleet_passport.py`). Módulos de apresentação do gêmeo e passaporte independentes. `app.py` e `static/app.js` ainda concentram rotas e integrações legadas; refatoração completa pendente.
+- Gêmeo digital: novo painel operacional com capacidade, posições físicas confirmadas e sugeridas, filas, saídas indeterminadas, estimativas de liberação e próximas reservas; camada de liberação na planta existente. Escopo parcial não anuncia vagas globais. Reutiliza motor Three.js, geometria, cadastros e posições existentes; não houve reconstrução integral do motor 3D.
+- Passaporte digital: botão de acesso em acompanhamento, frotas e inspeção da oficina; consulta por frota com atividades, executantes, baseline, reserva vigente, permanência por box, trajetória física, ordens de rotina, custos quando autorizados e últimos 100 registros de auditoria correspondentes. Informações de planejamento, reserva e execução são separadas. É uma consulta, não muda os apontamentos. O perfil TV não pode abrir o dossiê detalhado. Não foi implementado um repositório de documentos ou integração com ERP.
+- Modo TV: botão Filtros restaurado no cabeçalho. Grupo, Classe, Setor, Frota e Busca; contador de filtros ativos, limpar e cancelar. Mantém seleção enquanto a TV está aberta, inclusive na rotação e na atualização de dados; ao iniciar outra sessão de TV, os filtros começam limpos. A planta 3D e a ocupação física permanecem completas dentro do escopo autorizado; a nota informa esta diferença. Custos não usa filtro Setor. Os filtros não ampliam permissões e não alteram filtros do uso normal.
+- As três visões de programação semanal da V12.5.4 foram preservadas.
+
+## Instalação e migração (esquema 15 → 16)
+
+A Central de atualizações **recusa propositalmente** mudança de esquema SQLite. Não tente forçar a instalação pelo botão de atualização ZIP nem editar o manifesto ou PRAGMA user_version. Use o Gerenciador de versões da nova pasta, com a mesma conta Windows, em uma instalação de homologação isolada:
+
+1. Confirme a versão ativa e pendências (`py -3 pcm_install.py status-atualizacao`) e verifique o SHA-256 do pacote com uma fonte aprovada. Faça e confira um backup independente. Não use o banco de produção no primeiro ensaio.
+2. Extraia o ZIP em nova pasta local permanente. Feche o painel anterior, execute `PCM_Server.exe` da nova pasta e abra o Gerenciador de versões. Se houver transação pendente, recupere-a antes de continuar. Caso exista política de assinatura, a ativação direta é bloqueada: solicite o procedimento assinado à TI.
+3. Confirme a troca de versão utilizando o banco atual **de homologação** e a configuração de rede adequada. O gerenciador interrompe o supervisor anterior, cria e verifica backup, cria cópia separada em `dados-versoes`, migra para 16, valida conteúdo e ativa somente após verificação. A base de esquema 15 fica preservada. O novo servidor fica parado até o operador clicar Iniciar.
+4. Compare cadastros, baseline, agenda, histórico, apontamentos, custos e usuários; teste concorrência, permissões, filtros TV, três visualizações de agenda, planta 2D/3D e dossiê. Teste HTTP/HTTPS/IIS na infraestrutura real. Confirme que o caminho de banco ativo é a cópia nova.
+5. Retorno a versão anterior exige procedimento de recuperação e banco compatível; não abra o banco esquema 16 na versão antiga. Alterações realizadas após a ativação não são transferidas automaticamente para o banco antigo.
+
+## Homologação
+
+80 testes Python direcionados anteriores + 3 novos testes de migração, transação e permissão do passaporte. 39/39 verificações Node sem navegador. 3 verificações estáticas (sintaxe Python, JS e Go) aprovadas; ruff ausente. A suíte completa não foi homologada: freezegun/ruff não disponíveis e navegador/Windows/IIS reais não testados. Há avisos ResourceWarning de conexões SQLite em testes, a investigar. Não foi usado banco operacional real. Nenhuma instalação do usuário foi alterada. Os lançadores Windows existentes não foram recompilados, apenas o código Python/JS foi atualizado. O pacote possui SHA-256, não assinatura corporativa. O empacotador oficial não liberará publicação sem a suíte completa aprovada. Para produção, instalar dependências e executar `python tests/run_all.py --report docs/resultados/RESULTADOS_TESTES_V12.5.5.txt`, testes de navegador e `python tools/empacotar_release.py --check` em homologação.

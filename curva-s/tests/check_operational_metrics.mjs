@@ -1,0 +1,10 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+const src=readFileSync(new URL('../static/operational-metrics.js',import.meta.url),'utf8');
+const {operationalMetrics,permanenceTone,activityTone}=await import('data:text/javascript;base64,'+Buffer.from(src).toString('base64'));
+const approved=[{id:'a',crew:2,slots:[{start:'2026-11-25T07:30',minutes:60},{start:'2026-11-26T07:30',minutes:60}]},{id:'b',crew:1,slots:[{start:'2026-11-25T07:30',minutes:120}]}];
+const rows=[{id:'a',fleet:'1',pct:50,started:true,reported_hh:3,reported_loss_h:1,reported_loss_reason:'Material'},{id:'b',fleet:'2',started:true,pct:10},{id:'c',fleet:'3',started:false,reported_hh:100}];
+const m=operationalMetrics(rows,approved,'2026-11-25',r=>r.started,r=>r.done);
+assert.equal(m.scheduled,4);assert.equal(m.total,6);assert.equal(m.recorded,3);assert.equal(m.covered,1);assert.equal(m.started,2);assert.equal(m.earned,2);assert.equal(m.paired,1);assert.deepEqual(m.losses,[['Material',1]]);assert.ok(Math.abs(m.efficiency-200/3)<1e-8);
+const box={id:'X',actual:[{fleet:'1'}]};assert.equal(permanenceTone(box,{'1':{box:'X',planned_days:2,actual_days:3}}),'critical');assert.equal(permanenceTone(box,{}),'start');assert.equal(permanenceTone({...box,actual:[{fleet:'1',inferred:true}]},{'1':{box:'X',planned_days:2,actual_days:3}}),'start');assert.equal(activityTone(box,rows,r=>r.done),'start');assert.equal(activityTone(box,[{fleet:'1',done:true}],r=>r.done),'done');
+console.log('OK: HH independente do backlog, cobertura, perdas registradas, permanência e atividades.');

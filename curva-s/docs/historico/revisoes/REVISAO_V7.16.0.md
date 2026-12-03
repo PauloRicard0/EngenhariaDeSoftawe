@@ -1,0 +1,7 @@
+# V7.16.0 — Permanência, horas e fila operacional
+
+- Permanência física em dias úteis; horas programadas são a duração das atividades da baseline, e horas realizadas são estimadas pelo intervalo real, interseção com o expediente comum e escala/ausências dos executantes registrados. Totais por frota/box incluem todas as visitas. Horas de atividade não são HH individuais nem horas produtivas medidas; trocas internas de executante requerem apontamento por intervalo, ainda não implementado. A falta de dados é indicada explicitamente.
+- Avanço físico permanece ponderado pelo backlog padrão da etapa e percentual apontado, sem depender de duração real nem substituição de técnico. As atividades fora da baseline seguem a regra preexistente de inclusão mediante avanço.
+- Fila visível: prioridade por maior espera desde liberação, ou início planejado quando não há predecessora. Etapas futuras sem início de reforma não entram na fila real; bloqueadas não ocupam prioridade. A fila de lubrificação segue esta regra. Entrada física manual e compatibilidade/capacidade permanecem. A prioridade FIFO na interface não constitui bloqueio de movimentação manual por outros caminhos.
+- Modo TV: cartões mais compactos, fracionamento das listas de permanência, espaçamento da escala semanal e nomes dos técnicos sobre os bonecos. Validação de renderização em navegador real pendente.
+- Baseline, motor e esquema SQLite preservados. O ZIP não contém o banco operacional do usuário.

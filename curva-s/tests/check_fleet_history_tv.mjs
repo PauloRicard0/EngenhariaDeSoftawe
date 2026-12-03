@@ -1,0 +1,11 @@
+import assert from 'node:assert/strict';
+import {fleetHistory} from '../static/fleet-history.js';
+import {applyTvProfile,normalizeTv,tvFreshness,expandPlaylist} from '../static/tv-preferences.js';
+import {deliveryPeriod} from '../static/executive.js';
+const result=fleetHistory([{stage:'1',start:'2026-01-01',actual_start:'2026-01-03',actual_end:'2026-01-10',impediment_history:[{start:'2026-01-04',end:'2026-01-05',scope:'partial',reason:'Material'},{start:'2026-01-02',legacy_start_unknown:true,reason:'Legado'}]}],[{box:'B',entry:'2026-01-02',exit:'2026-01-06'},{box:'INVALID',entry:'2026-01-01',invalid:true}],{future:d=>d>'2026-01-07'});
+assert.deepEqual(result.events.map(r=>r.kind),['box','start','impediment','box']);assert.equal(result.undated.length,1);assert(!result.events.some(e=>e.label.includes('INVALID')));
+const allowed=expandPlaylist(['executive','queue']);assert.equal(applyTvProfile('executive',allowed).playlist.length,6);assert.deepEqual(applyTvProfile('workshop',allowed).playlist,['queue']);assert.equal(applyTvProfile('teams',allowed),null);
+const p=normalizeTv({label:' TV Oficina ',contrast:true},allowed);assert.equal(p.label,'TV Oficina');assert.equal(p.contrast,true);assert.equal(tvFreshness(0,60001,30,false,false).stale,true);assert.equal(tvFreshness(0,30000,30,true,false).paused,true);
+const entries=[{fleet:'a',planned:'2026-11-23',actual:'2026-11-22'},{fleet:'b',planned:'2026-11-24',actual:''},{fleet:'c',planned:'2026-11-28',actual:'2026-11-29'},{fleet:'d',planned:'2026-11-20',actual:'2026-11-26'}];
+const w=deliveryPeriod(entries,'2026-11-23','2026-11-29','2026-11-26');assert.equal(w.planned,3);assert.equal(w.delivered,1);assert.equal(w.pending,2);assert.equal(w.overdue,1);assert.equal(w.commitments.find(r=>r.fleet==='c').actual,'');
+console.log('Histórico: eventos, datas futuras, legado e visitas inválidas; TV: perfis, permissões, validade e compromissos: OK');

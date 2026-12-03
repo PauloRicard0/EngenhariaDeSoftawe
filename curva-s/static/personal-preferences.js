@@ -1,0 +1,6 @@
+// Preferences are local to this browser, database and account; never update company-wide layout or permissions.
+const key=(data)=>'pcm.workspace.v1:'+encodeURIComponent(data.database_id||'')+':'+encodeURIComponent(data.user||'');
+export function preferences(data){try{return JSON.parse(localStorage.getItem(key(data))||'{}')||{};}catch{return {};}}
+export function updatePreferences(data,patch){try{localStorage.setItem(key(data),JSON.stringify({...preferences(data),...patch}));return true;}catch{return false;}}
+export function personalLayout(data,layout){const p=preferences(data);if(['compact','comfortable','spacious'].includes(p.density))layout.density=p.density;return layout;}
+export function agendaPreferences(data){const p=preferences(data).agenda;if(!p||typeof p!=='object')return {};const cfg=data.config,res=cfg.resources;return {mode:['teams','board','people'].includes(p.mode)?p.mode:'people',zoom:Number.isFinite(p.zoom)?Math.max(.75,Math.min(2.5,p.zoom)):1,type:['Todas','Reforma','Corretiva','Preventiva','Rotina'].includes(p.type)?p.type:'Todas',fleet:cfg.equipment.some(x=>x.fleet===p.fleet)?p.fleet:'',box:res.boxes.some(x=>x.id===p.box)?p.box:'',team:res.teams.some(x=>x.id===p.team)?p.team:'',person:res.people.some(x=>x.id===p.person)?p.person:''};}

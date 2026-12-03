@@ -1,0 +1,22 @@
+{
+  "approved_by_it": false,
+  "mode": "iis",
+  "origin": "https://pcm.empresa.example",
+  "bind": "192.168.1.50",
+  "port": 8081,
+  "db": "C:/PCM/curva-s/dados/oficina.sqlite3",
+  "tls_cert": "C:/PCM/certificados/chain.pem",
+  "tls_key": "C:/PCM/certificados/key.pem",
+  "replica": "//servidor/backup/pcm",
+  "hourly_retention": 48,
+  "backup_retention": 30,
+  "auto_start": true,
+  "backup_interval_minutes": 30,
+  "backup_daily_time": "",
+  "backup_on_start": true,
+  "backup_on_stop": true,
+  "replica_secondary": "",
+  "restart_limit": 3,
+  "log_retention": 5,
+  "log_size_mib": 1
+}

@@ -1,0 +1,22 @@
+import assert from 'node:assert/strict';
+import vm from 'node:vm';
+import {readFileSync} from 'node:fs';
+import {queueStateText,queueSourceText} from '../static/reform-queue-ui.js';
+import {queueWaitText} from '../static/box-queue.js';
+const source=readFileSync(new URL('../static/app.js',import.meta.url),'utf8');
+const ctx={data:{},tvMode:true,selectedBox:'',fmt:String,esc:String,boxName:String,LEVEL_TEXT:{queue:'Fila'},chip:(s)=>s,flowReleaseStage:()=> 'Etapa final',queueWaiting:()=> 'Predecessora pendente',waitText:n=>n+' min',innerHeight:768,globalThis:{innerHeight:768}};
+Object.assign(ctx,{queueStateText,queueSourceText,queueWaitText});
+vm.createContext(ctx);
+vm.runInContext(source.slice(source.indexOf('function flowRow('),source.indexOf('function flowIdleStrip(')),ctx);
+const occupants=[{fleet:'100',inferred:false},{fleet:'101',inferred:true}];
+const waiting=Array.from({length:11},(_,i)=>({fleet:String(200+i),rank:i+1,minutes:40-i,canEnter:false}));
+const html=ctx.flowRow({box:{id:'B',capacity:2},level:'queue',waiting,blocked:[{fleet:'300'}],occupants,free:0,used:2,press:{},exits:new Map()});
+// Desde a V11: um bloco por box na TV, com lista rolável (a rolagem é preservada entre atualizações).
+assert.equal((html.match(/class="flow-row /g)||[]).length,1);
+for(const n of [...occupants,...waiting,{fleet:'300'}])assert.ok(html.includes('>'+n.fleet+'<'),n.fleet);
+assert.match(html,/1\/2 confirmadas · 1 sugerida/);assert.doesNotMatch(html,/<button/);
+ctx.tvMode=false;ctx.flowQueueCell=()=>({ready:'',waiting:'<button>Alterar espera</button>'});
+const unavailable=ctx.flowRow({box:{id:'RETIRADO',capacity:null,missing:true},level:'queue',waiting:[waiting[0]],blocked:[],occupants:[],free:0,used:0,press:{},exits:new Map()});
+assert.match(unavailable,/destino indisponível/);assert.match(unavailable,/Alterar espera/);
+assert.doesNotMatch(unavailable,/0\/null|0\/0|Ver detalhes/);
+console.log('OK: fluxo TV completo, um bloco por box, posições sugeridas separadas e sem ações.');

@@ -1,0 +1,7 @@
+import assert from 'node:assert/strict';
+import {twinSnapshot,releaseTone,boxTwinPanel,passportPanel} from '../static/digital-twin.js';
+const data={config:{resources:{boxes:[{id:'M',name:'Mecânica',capacity:2}]}},baseline:{plan:{rows:[{fleet:'A',start:'2026-11-20T07:30:00',end:'2026-11-21T16:30:00'}]}},operational_agenda:{enabled:true,entries:{A:{fleet:'A',start:'2026-11-30T07:30:00',end:'2026-12-02T16:30:00',rows:[{id:'a',box:'M',start:'2026-11-30T07:30:00',end:'2026-12-02T16:30:00'}],stays:[{box:'M',start:'2026-11-30T07:30:00',end:'2026-12-02T16:30:00'}]},B:{fleet:'B',rows:[{id:'b',box:'M',start:'2026-12-03T07:30:00',end:'2026-12-04T16:30:00'}],stays:[{box:'M',start:'2026-12-03T07:30:00',end:'2026-12-04T16:30:00'}]}}},box_positions:{A:{box:'M'},C:{box:'M',inferred:true}},tasks:[{id:'a',fleet:'A',activity:'Revisão'}],actual:{a:{status:'Em andamento'}},routine_orders:[]};
+const now='2026-11-30T08:00:00',box={id:'M',capacity:2,rows:[{fleet:'A'}]};
+let twin=twinSnapshot(data,now);assert.equal(twin.byBox.get('M').next.fleet,'B');assert.equal(twin.byFleet.has('C'),false);assert.equal(releaseTone(box,twin),'progress');assert.match(passportPanel(data,'A',twin),/Baseline aprovada/);assert.match(boxTwinPanel(box,twin),/02\/12\/2026/);
+data.actual.a.block='<script>';twin=twinSnapshot(data,now);assert.equal(releaseTone(box,twin),'critical');assert.match(passportPanel(data,'A',twin),/Indeterminada/);assert.ok(!passportPanel(data,'A',twin).includes('<script>'));
+console.log('Gêmeo digital e passaporte: OK');

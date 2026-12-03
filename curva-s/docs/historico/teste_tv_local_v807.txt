@@ -1,0 +1,37 @@
+"""Browser test against a disposable demonstration database."""
+from pathlib import Path
+import os, subprocess, sys, socket
+from playwright.sync_api import sync_playwright
+root=Path(__file__).resolve().parents[1]
+with socket.socket() as s:
+    s.bind(('127.0.0.1',0));port=s.getsockname()[1]
+server=subprocess.Popen([sys.executable,str(root/'tests/qa_replan_server.py'),str(port),'empty'],stdout=subprocess.PIPE,text=True)
+try:
+    assert server.stdout.readline().strip()=='READY'
+    with sync_playwright() as p:
+        b=p.chromium.launch(executable_path=os.environ.get('CHROME_PATH','/usr/bin/chromium'),headless=True,args=['--no-sandbox','--disable-dev-shm-usage'])
+        page=b.new_page(viewport={'width':1366,'height':768},reduced_motion='reduce');page.set_default_timeout(7000);errors=[];requests=[]
+        page.on('pageerror',lambda e:errors.append(str(e)))
+        page.on('request',lambda r:requests.append(r.url))
+        page.clock.install()
+        page.goto(f'http://127.0.0.1:{port}/#executive')
+        page.locator('#login-user').fill('admin');page.locator('#login-password').fill('admin-pass-2026');page.locator('.login-submit').click()
+        page.locator('[data-action=tv-start]').click();page.locator('[data-action=tv-customize]').click()
+        dlg=page.locator('#dialog');dlg.locator('.tv-pref-row input[type=checkbox]').evaluate_all('(nodes)=>nodes.forEach(n=>n.checked=false)')
+        dlg.locator('[name=show_executive_groups]').check();dlg.locator('[name=show_executive_performance]').check()
+        dlg.locator('[name=order_executive_groups]').fill('1');dlg.locator('[name=order_executive_performance]').fill('2');dlg.locator('[name=time_executive_groups]').fill('45');dlg.locator('[name=time_executive_performance]').fill('20');dlg.locator('[name=refresh]').fill('10');dlg.locator('[name=autoplay]').uncheck();dlg.locator('button.primary').click()
+        page.wait_for_function("document.querySelector('#tv-position')?.textContent.includes('Conclusão por grupo')")
+        assert page.locator('.tv-deck>.tv-slide').evaluate_all('(nodes)=>nodes.map(n=>n.dataset.title)')==['Conclusão por grupo','Avanço e prazos']
+        prefs=page.evaluate("JSON.parse(localStorage.getItem('pcm-tv-preferences-v1'))")
+        assert prefs['durations']['executive_groups']==45 and prefs['durations']['executive_performance']==20 and prefs['refreshSeconds']==10
+        assert 'Rolagem pausada' in page.locator('#tv-timer').inner_text()
+        page.wait_for_timeout(1000); n=len([u for u in requests if '/api/state' in u]);page.clock.fast_forward(12000);page.wait_for_timeout(1000);assert len([u for u in requests if '/api/state' in u])>n,'Consultas devem continuar com rotação pausada'
+        page.locator('[data-action=tv-refresh-toggle]').click();page.wait_for_function("document.querySelector('#tv-updated')?.textContent.includes('Dados pausados')")
+        n=len([u for u in requests if '/api/state' in u]);page.clock.fast_forward(12000);page.wait_for_timeout(800);assert len([u for u in requests if '/api/state' in u])==n,'Pausa de dados não respeitada'
+        page.locator('[data-action=tv-refresh-now]').click();page.wait_for_timeout(1000);assert len([u for u in requests if '/api/state' in u])>n,'Atualização manual não executou'
+        page.reload();page.locator('[data-action=tv-start]').click();page.wait_for_function("document.querySelector('#tv-position')?.textContent.includes('Conclusão por grupo')");assert 'Dados pausados' in page.locator('#tv-updated').inner_text()
+        assert not errors,errors
+        b.close()
+    print('TV Chromium: seleção, ordem, persistência, consultas com rotação pausada, pausa de dados e atualização manual: OK',flush=True)
+finally:
+    server.terminate();server.wait(timeout=10)

@@ -1,0 +1,77 @@
+/* Impressão (12.6.3) — carregado por último, só na impressão.
+   Problemas corrigidos, achados gerando o PDF de cada tela com dados reais:
+   - grade "Programação da equipe" invadia o conteúdo seguinte (células fixas na rolagem e recorte de altura);
+   - "no-print" não valia fora da Oficina 3D; detalhes recolhidos imprimiam só a linha de título;
+   - gráficos separados do título no fim da página; listas cortadas com reticências; marcações do Gantt ilegíveis. */
+@media print{
+ .no-print,.print-hide{display:none!important}
+ .print-only{display:block!important}
+
+ /* Recolhido na tela = fora do papel (abra antes de imprimir o que quiser no papel). */
+ details:not([open]){display:none!important}
+ details[open]>summary{list-style:none;font-weight:700}
+ details[open]>summary::-webkit-details-marker{display:none}
+
+ /* Nada de rolagem interna, recorte de altura ou posição fixa: tudo flui e quebra entre páginas. */
+ .table-wrap,.agenda-kanban-scroll,.agenda-grid-panel,.week-grid,.operational-week-grid,.rel-heat-wrap,.pcm-content-scroll{overflow:visible!important;max-height:none!important}
+ :is(.week-grid,.operational-week-grid) :is(th,td){position:static!important;left:auto!important}
+ :is(.week-grid,.operational-week-grid) table{min-width:0!important;table-layout:fixed}
+ :is(.week-grid,.operational-week-grid) :is(th,td):nth-child(-n+2){width:11%}
+ :is(.week-grid,.operational-week-grid) td{padding:3pt}
+ .operational-week-cell{min-height:0}
+ .agenda-person-load{font-size:6.5pt}
+ .agenda-empty-add,.agenda-day-add,.agenda-drawer,.agenda-shade,.routine-message:empty{display:none!important}
+ .agenda-filter,.setup-callout,.agenda-day-picker,.week-views,.agenda-fleet-search,.agenda-category-legend~.agenda-kpi-note:empty{display:none!important}
+ .agenda-resource-rail,.agenda-timeline-scroll{overflow:visible!important;max-height:none!important}
+ .agenda-timeline{--agenda-width:0px!important;min-width:0!important}
+ .agenda-bar{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+
+ /* Cartões da agenda e das grades: texto inteiro, sem cortar. */
+ .week-entry{display:block!important;break-inside:avoid;font-size:7.5pt;padding:3pt 4pt!important;border:1px solid #999!important;color:#111!important;background:#fff!important;min-height:0!important}
+ .week-entry *{white-space:normal!important;overflow:visible!important;text-overflow:clip!important;-webkit-line-clamp:unset!important}
+ .week-entry .week-entry-heading{display:flex!important;justify-content:space-between;gap:4pt}
+
+ /* Botões que são informação: aparência de texto. */
+ :is(.kpi-link,.office-fleet-link,.box-risk-alert,.movement-capacity>button,.agenda-wait-card){border:0;background:none;padding:0;color:inherit;font:inherit;text-align:left;box-shadow:none}
+ .kpi.kpi-link{border:1px solid #bbb;padding:5pt}
+
+ /* Gráficos e painéis com gráfico não se separam do título. */
+ .rel-charts,.rel-grid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:6pt!important}
+ .rel-charts>.panel,.rel-grid>.panel,.week-overview,.panel:has(>svg.chart),.panel:has(.rel-chart){break-inside:avoid}
+ .rel-kpis{grid-template-columns:repeat(6,minmax(0,1fr))!important}
+ .rel-toolbar{display:none!important}
+ .rel-legend,.wo-legend{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ .rel-chart,.rel-heat,.wo-chart,.wo-seg{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ .rel-name{white-space:normal!important;overflow:visible!important;text-overflow:clip!important}
+ /* Fila e permanência: o modelo do equipamento quebra linha dentro da própria coluna, em vez de cortar com reticências. */
+ .routine-ticket-meta{flex-wrap:wrap;overflow:visible!important}
+ .routine-ticket-meta [data-tv-field=model],.compact-queue-grid .ticket-name small{white-space:normal!important;overflow:visible!important;text-overflow:clip!important;flex:1 1 100%}
+ .compact-queue-grid .ticket-name{overflow:visible!important}
+ .queue-ticket,.stay-ticket,.stage-card,.fleet-ops-card,.twin-bay-card{break-inside:avoid}
+ /* Seletores de exibição no cabeçalho dos painéis são da tela, não do papel. */
+ .panel-head :is(select,label:has(select)){display:none!important}
+ .wo-tip,.wo-toggle,.wo-defs{display:none!important}
+ .week-overview{border:1px solid #bbb;padding:6pt}
+ .wo-chart{height:120pt}
+
+ /* Gantt: só o dia na marcação semanal (o mês já está na linha de cima). */
+ .gantt-ticks>span,.gantt-months>span{text-overflow:clip!important;padding:3pt 2pt!important;font-size:6.5pt!important}
+ .gantt-tick-month{display:none}
+
+ /* Caminho crítico: a lista de frotas recolhidas some; fica a explicação do painel. */
+ #pcm-network details:not([open]){display:none!important}
+}
+@media print{
+ #shell .agenda-day-items button{display:grid!important;white-space:normal;overflow:visible}
+ #shell .agenda-head .agenda-date,#shell .agenda-timeline .agenda-label,#shell .agenda-team-band{background:#fff!important;color:#111!important}
+ #shell .agenda-timeline.daily .agenda-line{grid-template-columns:95pt minmax(0,1fr);break-inside:avoid}
+}
+@media print{
+ .rel-model-kpis{grid-template-columns:repeat(4,minmax(0,1fr))!important}
+ .rel-model-grid>.panel{break-inside:avoid}
+ .rel-model-grid .rel-group-row{display:grid!important}
+ .rel-model-grid .rel-fleet-link{display:inline!important;color:inherit!important;text-decoration:none!important}
+ .rel-model-grid :is(.rel-group-track,.rel-mix-track,.rel-mix-list span i){print-color-adjust:exact;-webkit-print-color-adjust:exact}
+}
+
+@media print{.weekly-fleet-fold:not([open]){display:block!important}.weekly-fleet-fold:not([open])>.weekly-fleet-activities{display:none!important}.weekly-fleet-card{break-inside:avoid}}

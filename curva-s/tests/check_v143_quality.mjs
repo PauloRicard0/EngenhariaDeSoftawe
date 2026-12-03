@@ -1,0 +1,11 @@
+import assert from 'node:assert/strict';
+import {groupPerformance,groupTimeline,groupWeeklyMatrix} from '../static/group-performance.js';
+import {teamCapacityComparison} from '../static/team-occupancy.js';
+const rows=[{id:'A1',fleet:'A',group:'G',actual_start:'2026-11-23',status:'Em andamento'},{id:'A2',fleet:'A',group:'G'},{id:'B1',fleet:'B',group:'H',status:'Encerrada',actual_start:'2026-11-20',actual_end:'2026-11-21'}];
+const plans=[{id:'A1',start:'2026-11-23',end:'2026-11-24'},{id:'B1',start:'2026-11-20',end:'2026-11-21'}];
+const opt={today:'2026-11-30',isDone:r=>r.status==='Encerrada',isStarted:r=>!!r.actual_start};
+const groups=groupPerformance(rows,plans,opt);assert.equal(groups.find(g=>g.name==='G').startGap,null);assert.equal(groups.find(g=>g.name==='G').start,'');
+const gantt=groupTimeline(groups,opt.today);assert.match(gantt,/story-gantt-real/);assert.match(gantt,/1 grupo\(s\) sem cobertura integral/);
+const matrix=groupWeeklyMatrix({'<A>':{weekly:[{cut:'2026-11-29',deviation_pp:-6},{cut:'2026-11-30',deviation_pp:null}]}});assert.match(matrix,/&lt;A&gt;/);assert.match(matrix,/story-cell red/);assert.match(matrix,/—/);
+const cap=teamCapacityComparison({teams:[{name:'Mecânica',capacity:40,used:32,excess:4,overlap:1,outside:2}]});assert.match(cap,/32 \/ 40 HH/);assert.match(cap,/8 HH livres/);assert.match(cap,/4 HH excedentes/);
+if(process.env.PCM_143_FIXTURE)process.stdout.write(`<section>${gantt}</section><section>${matrix}</section><section>${cap}</section>`);else console.log('V14.3: baseline parcial, Gantt, matriz, escape HTML e capacidade: OK');

@@ -1,0 +1,16 @@
+import assert from 'node:assert/strict';
+import {weeklyAxis} from '../static/physical-chart.js';
+const first='2026-12-01',last='2027-02-28';
+const desktop=weeklyAxis(first,last,1100);
+assert.equal(desktop.weeks.length,12);
+assert.equal(desktop.weeks[0],'2026-12-07');
+assert.equal(desktop.weeks.at(-1),'2027-02-22');
+assert.deepEqual(desktop.years.map(x=>x.year),[2026,2027]);
+assert.ok(desktop.labels.length>10);
+const narrow=weeklyAxis(first,last,270);
+assert.deepEqual(desktop.weeks,narrow.weeks);
+assert.ok(narrow.labels.length<desktop.labels.length);
+assert.equal(narrow.labels[0],first);assert.equal(narrow.labels.at(-1),last);
+assert.equal(weeklyAxis('2026-11-25','2026-11-25',270).labels.length,1);
+assert.equal(weeklyAxis('2026-11-23','2026-11-30',270).weeks.length,2);
+console.log('Calendário semanal: testes aprovados');

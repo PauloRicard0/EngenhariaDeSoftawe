@@ -1,0 +1,125 @@
+/* Contratos de dimensão compartilhados; por último na cascata, apenas em tela.
+   Não ocultar overflow da página: o conteúdo deve caber ou ter rolagem própria. */
+@media screen {
+ #shell:not(.tv-mode) :is(main,#content,.panel,.head-copy,.panel-head,.actions,.fields,.layout-grid,.layout-shell,.layout-form,.digital-inspector,.office-board,.pe-layout,.catalog-layout,.exec-panel){min-width:0;max-width:100%}
+ #shell:not(.tv-mode) :is(.page-head,.panel-head){flex-wrap:wrap;align-items:flex-start}
+ #shell:not(.tv-mode) :is(.head-copy,.panel-head)>*{min-width:0;overflow-wrap:anywhere}
+ #shell:not(.tv-mode) :is(.actions,.panel-head,.page-head,.tabs,.office-map-toolbar,.office-pickers,.cost-plan-tools,.week-controls) button{max-width:100%;white-space:normal}
+ #shell:not(.tv-mode) :is(.fields,.layout-grid,.layout-form,.pe-layout,.office-pickers,.scope-pickers,.cost-plan-fields,.filters,.fleet-filter-options) label{min-width:0;overflow-wrap:anywhere;grid-template-columns:minmax(0,1fr)}
+ #shell:not(.tv-mode) :is(.fields,.layout-grid,.layout-form,.pe-layout,.office-pickers,.scope-pickers,.cost-plan-fields,.filters,.fleet-filter-options) :is(input,select,textarea):not([type=checkbox],[type=radio],[type=range]){min-width:0;max-width:100%;width:100%}
+ #shell:not(.tv-mode) :is(.layout-grid,.cost-plan-fields){grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr))}
+ #shell:not(.tv-mode) .scope-pickers{grid-template-columns:repeat(auto-fit,minmax(min(100%,11rem),1fr))}
+ #shell:not(.tv-mode) .v10-capacity-inputs{grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr))}
+ #shell:not(.tv-mode) .curve-sectors{grid-template-columns:repeat(auto-fill,minmax(min(100%,18rem),1fr))}
+ #shell:not(.tv-mode) :is(.pcm-readiness-grid,.digital-inspector-list,.fleet-history-kpis,.maintenance-storage){grid-template-columns:repeat(auto-fit,minmax(min(100%,155px),1fr))}
+ #shell:not(.tv-mode) :is(.kpi,.exec-kpi,.stage-card,.completion-tile,.queue-station,.cost-rank-row,.perf-kpi,.digital-inspector-metrics>div){min-width:0;overflow-wrap:anywhere}
+ #shell:not(.tv-mode) :is(.table-wrap,.perf-table-wrap,.pcm-content-scroll,.pcm-recorded-work){max-width:100%;min-width:0;overflow-x:auto}
+ #shell:not(.tv-mode) .table-wrap.is-stacked{overflow:visible}
+ #shell:not(.tv-mode) .table-wrap.is-stacked>table>tbody>tr{grid-template-columns:repeat(auto-fill,minmax(min(100%,9rem),1fr))}
+ #shell:not(.tv-mode) :is(.chart,.exec-chart,.office,.plant-editor,.pe-canvas){min-width:0;max-width:100%}
+ #shell:not(.tv-mode) :is(.chart,.exec-chart) svg{max-width:100%}
+ dialog{max-width:calc(100% - 20px)}
+ dialog :is(form,.fields,.actions,label){min-width:0;max-width:100%;overflow-wrap:anywhere}
+ dialog :is(input,select,textarea):not([type=checkbox],[type=radio],[type=range]){min-width:0;max-width:100%}
+ dialog .actions button{white-space:normal;max-width:100%}
+ /* TV: as listas longas devem continuar na paginação externa e não desaparecer
+    no recorte de um único quadro. Planta e gráficos de entrega mantêm seu ajuste. */
+ #shell.tv-mode .tv-scroll-slide{height:auto;max-height:none;overflow:visible;--tv-fixed-overview:0}
+ #shell.tv-mode .tv-scroll-slide>.curve-tv,#shell.tv-mode .tv-scroll-slide>.curve-tv>.panel,#shell.tv-mode .tv-scroll-slide>.office-board{flex:none;min-height:0;max-height:none;overflow:visible}
+ #shell.tv-mode .tv-scroll-slide :is(.tv-queue-grid,.tv-occupancy-grid,.queue-tickets,.movement-tv-list){max-height:none;overflow:visible;flex:none}
+ #shell.tv-mode .tv-scroll-slide .tv-occupancy-grid{grid-auto-rows:minmax(0,max-content)}
+}
+@media screen and (max-width:980px){
+ #shell:not(.tv-mode) :is(.curve-comparisons,.curve-dashboard-pair,.curve-tv-panels,.exec-grid,.perf-columns,.week-load-overview.has-sectors){grid-template-columns:minmax(0,1fr)}
+ #shell:not(.tv-mode) :is(.office-kpis,.exec-physical-kpis,.flow-compact-metrics,.curve-sector-figures){grid-template-columns:repeat(2,minmax(0,1fr))}
+ #shell:not(.tv-mode) .cost-plan-tools label{min-width:0;max-width:100%}
+ #shell:not(.tv-mode) .data-sync{flex-wrap:wrap;white-space:normal}
+}
+@media screen and (max-width:480px){
+ #shell:not(.tv-mode) :is(.fields,.history-pair,.pe-grid3,.account-pages,.account-utilities,.digital-inspector-list,.office-pickers,.curve-hero .plot-physical-metrics,.curve-focus .plot-physical-metrics){grid-template-columns:minmax(0,1fr)}
+ #shell:not(.tv-mode) :is(.kpis,.kpis-5,.exec-kpis,.pe-grid4,.pe-grid2,.counter-band,.office-progress-values,.curve-comparison dl){grid-template-columns:repeat(2,minmax(0,1fr))}
+ #shell:not(.tv-mode) .actions-page .action-filters{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #shell:not(.tv-mode) .actions-page .action-filters>label:first-child{grid-column:1/-1}
+ #shell:not(.tv-mode) .fleet-filter-options[data-open=true]{grid-template-columns:minmax(0,1fr)}
+ #shell:not(.tv-mode) .quality-list>div{grid-template-columns:minmax(0,1fr)}
+ #shell:not(.tv-mode) .quality-list>div button{justify-self:start}
+ #shell:not(.tv-mode) .pe-block{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #shell:not(.tv-mode) .page-head>.actions{width:100%;justify-content:flex-start}
+ dialog .fields{grid-template-columns:minmax(0,1fr)}
+}
+@media screen {
+ #shell:not(.tv-mode) .office-modes :is(.segmented,.office-color,.office-find){min-width:0;max-width:100%;flex-wrap:wrap}
+ #shell:not(.tv-mode) .office-color{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+ #shell:not(.tv-mode) .office-modes .segmented button{flex:0 1 auto;max-width:100%;white-space:normal;overflow-wrap:anywhere}
+ #shell:not(.tv-mode) .office-find select{min-width:0;max-width:100%}
+ #shell:not(.tv-mode) .office-modes{min-width:0;max-width:100%}
+ #shell.tv-mode .tv-plant-layers{flex-wrap:wrap;min-width:0;max-width:100%}
+}
+@media screen and (max-width:980px){
+ #shell:not(.tv-mode) .office-color .segmented{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,110px),1fr));width:100%;border-radius:var(--r)}
+ #shell:not(.tv-mode) .office-color .segmented button{border-radius:var(--r-sm);padding:6px;min-height:34px}
+ #shell:not(.tv-mode) .office-find{display:grid;grid-template-columns:minmax(0,1fr);width:100%}
+}
+
+/* V10.5.5 — quadros reais de fila e permanência, sem espaçadores verticais. */
+@media screen {
+ #shell.tv-mode .tv-scroll-slide.tv-queue-paginated{display:block;min-height:0;padding:0;gap:0}
+ #shell.tv-mode .tv-queue-frame{box-sizing:border-box;padding:2px 2px 12px;min-width:0;display:flow-root}
+ #shell.tv-mode .tv-queue-frame>.curve-tv,#shell.tv-mode .tv-queue-frame>.office-board{display:block;min-height:0;max-height:none;overflow:visible}
+ #shell.tv-mode .tv-queue-frame .panel{min-height:0;max-height:none;overflow:visible;display:block}
+ #shell.tv-mode .tv-queue-frame .box-queue{align-items:start;align-content:start;grid-auto-rows:max-content;max-height:none;overflow:visible;flex:none}
+ #shell.tv-mode .tv-queue-frame .queue-tickets{max-height:none;overflow:visible;align-content:start}
+ #shell.tv-mode .tv-queue-frame .tv-queue-single .queue-tickets{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,390px),1fr));align-items:start}
+ #shell.tv-mode .tv-queue-frame .tv-queue-single.permanence-grid .stay-cards{grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:8px}
+ #shell.tv-mode .tv-queue-frame .queue-more{grid-column:1/-1}
+ #shell.tv-mode .tv-queue-continuation{color:var(--muted);font-size:.75rem}
+}
+
+/* Cartões opcionais na TV: reservar apenas colunas de elementos presentes. */
+#shell.tv-mode .compact-queue-grid .queue-ticket:not(.stay-ticket){grid-template-columns:22px 34px minmax(0,1fr) 58px max-content}
+#shell.tv-mode .compact-queue-grid .queue-ticket.tv-no-art:not(.stay-ticket){grid-template-columns:22px minmax(0,1fr) 58px max-content}
+#shell.tv-mode .compact-queue-grid .queue-ticket.tv-no-progress:not(.stay-ticket){grid-template-columns:22px 34px minmax(0,1fr) max-content}
+#shell.tv-mode .compact-queue-grid .queue-ticket.tv-no-art.tv-no-progress:not(.stay-ticket){grid-template-columns:22px minmax(0,1fr) max-content}
+#shell.tv-mode .permanence-grid .stay-ticket.tv-no-art .stay-ticket-head{grid-template-columns:minmax(0,1fr) auto}
+#shell.tv-mode .permanence-grid .stay-ticket.tv-no-art .stay-ticket-person{grid-column:1;grid-row:2}
+#shell.tv-mode .permanence-grid .stay-ticket.tv-no-art .stay-ticket-progress{grid-column:2;grid-row:1 / span 2}
+
+/* TV: distribuição proporcional à quantidade de frotas, sem esconder conteúdo. */
+#shell.tv-mode .tv-queue-frame .tv-queue-adaptive{grid-auto-flow:dense;align-items:start;gap:8px}
+#shell.tv-mode .tv-queue-frame .tv-queue-adaptive .queue-tickets{display:grid;grid-template-columns:repeat(var(--queue-ticket-cols,1),minmax(0,1fr));align-items:start;gap:5px}
+#shell.tv-mode .tv-queue-frame .tv-queue-adaptive .queue-station{padding:8px;gap:4px;min-width:0}
+#shell.tv-mode .tv-queue-frame .tv-queue-adaptive .queue-ticket:not(.stay-ticket){min-height:40px;gap:4px;padding:4px 5px;font-size:clamp(12px,1.05vw,19px);grid-template-columns:18px 32px minmax(0,1fr) 48px max-content}
+#shell.tv-mode .tv-queue-frame .tv-queue-adaptive .queue-ticket.tv-no-art:not(.stay-ticket){grid-template-columns:18px minmax(0,1fr) 48px max-content}
+#shell.tv-mode .tv-queue-frame .tv-queue-adaptive .queue-ticket.tv-no-progress:not(.stay-ticket){grid-template-columns:18px 32px minmax(0,1fr) max-content}
+#shell.tv-mode .tv-queue-frame .tv-queue-adaptive .queue-ticket.tv-no-art.tv-no-progress:not(.stay-ticket){grid-template-columns:18px minmax(0,1fr) max-content}
+#shell.tv-mode .tv-queue-frame:has(.tv-queue-adaptive) .tv-queue-kpis{margin:0 0 5px;gap:6px}
+#shell.tv-mode .tv-queue-frame:has(.tv-queue-adaptive) .tv-queue-kpis>div{padding:5px 9px}
+#shell.tv-mode .tv-queue-frame:has(.tv-queue-adaptive) .tv-queue-kpis dd{font-size:clamp(20px,2.1vw,34px);margin:2px 0 0}
+#shell.tv-mode .tv-queue-frame:has(.tv-queue-adaptive) .panel-head{margin-bottom:5px}
+#shell.tv-mode .tv-queue-frame:has(.tv-queue-adaptive) .wait-legend{margin:3px 0 5px}
+.queue-registered-impediment{color:var(--st-critical)!important;overflow-wrap:anywhere}
+.tv-screen-group{border:1px solid var(--line);border-radius:8px;margin:6px 0;padding:9px 12px}
+.tv-screen-group summary{cursor:pointer;font-weight:700;display:list-item;margin:0!important}
+.tv-screen-group summary small{margin-inline-start:8px;color:var(--muted);font-weight:400}
+.tv-admin-grid.tv-global-grid{grid-template-columns:minmax(0,1fr) 80px}
+.tv-screen-group .tv-admin-grid label{min-width:0;overflow-wrap:anywhere}
+
+/* Identificação sempre visível: serviço não representa uma vaga ocupada. */
+.stay-presence{font-size:var(--fs-xs);color:var(--muted);overflow-wrap:anywhere;min-width:0}
+.stay-presence.stay-service{color:var(--blue);font-weight:650}
+#shell.tv-mode .permanence-grid.tv-queue-adaptive .stay-ticket{grid-template-columns:minmax(0,1fr);min-width:0}
+/* V12.1.1: no celular o topo fica com menu, marca, busca e perfil; preferências, tema e Modo TV vão para o menu lateral. */
+.side-foot .side-phone-only{display:none}
+@media screen and (max-width:700px){
+ #shell:not(.tv-mode) .top-right :is([data-action=personal-settings],[data-action=theme],[data-action=tv-start]){display:none}
+ #shell:not(.tv-mode) .side-foot .side-phone-only{display:flex}
+}
+
+@media screen {
+ #shell .week-grid>.table-wrap:focus-visible,
+ #shell .week-entry:focus-visible{outline:2px solid var(--blue);outline-offset:-2px}
+}
+@media screen and (max-width:700px){
+ #shell:not(.tv-mode) .operational-week-grid :is(th,td):first-child{width:80px;overflow-wrap:anywhere}
+ #shell:not(.tv-mode) .operational-week-grid :is(th,td):nth-child(2){left:80px;width:96px;overflow-wrap:anywhere;box-shadow:2px 0 0 var(--line)}
+}

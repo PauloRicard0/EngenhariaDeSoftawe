@@ -1,0 +1,8 @@
+# PCM Maity — V7.15.1
+
+- Curva S física no topo, maior, sem preenchimento; três métricas não redundantes (planejado, realizado/avanço geral, desvio). Resumo de frotas/atividades mantido. Indicadores operacionais, pódio, HH e perdas em seções expansíveis; SPI somente nos detalhes.
+- Fila real, fluxo e detalhamento por ativo usam o mesmo endpoint `fleet-progress` da planta, com o percentual físico geral ponderado. Contagem de atividades continua independente. Nenhuma alteração no motor, na baseline ou nas regras de entrada.
+- Permanência da visita atual em horas úteis segundo o calendário aprovado. Mantidos campos anteriores em dias para compatibilidade com outros painéis e camadas. Desvio = realizado menos planejado. Diagnóstico distingue falta de baseline, ausência de visita no box, múltiplas visitas sem vínculo inequívoco e entrada não confirmada. Não há estimativa fictícia nem escolha arbitrária de visita. A data de saída da baseline continua sendo apenas referência, não previsão.
+- O banco SQLite operacional não está no pacote. Não foi possível determinar o motivo concreto para as frotas 1989/2049. O diagnóstico aparece nos cartões com os dados reais.
+- Validação: 76 testes Python de boxes, testes JS de permanência, fila real, lógica de fila e métricas; sintaxe validada. Chromium iniciou, mas o acesso ao servidor de teste local retornou ERR_BLOCKED_BY_ADMINISTRATOR, impedindo a validação visual integrada. Scripts antigos de navegador podem esperar a estrutura de tela anterior.
+- Atualização: encerre o servidor, faça backup dos dados operacionais e substitua os arquivos da aplicação. Preserve o banco e configurações.

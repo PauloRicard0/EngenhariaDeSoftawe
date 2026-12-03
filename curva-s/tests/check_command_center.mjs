@@ -1,0 +1,11 @@
+import assert from 'node:assert/strict';
+import {commandItems,recordedWork,mobileTasks} from '../static/command-center.js';
+const rows=[{id:'a',fleet:'1',box:'B',end:'2026-11-26',block:'material',people:['p']},{id:'b',fleet:'2',box:'B',end:'2026-11-29',people:['q']},{id:'c',fleet:'3',box:'C',status:'done'},{id:'d',fleet:'4',box:'B',status:'done'}];
+const options={today:'2026-11-27',through:'2026-12-04',isDone:r=>r.status==='done',isLate:r=>r.end==='2026-11-26',isRunning:()=>false,readiness:{'3':{release_status:'released'},'2':{checks:{materials:'pending'}}},permanence:{'1':{planned_days:2,actual_days:5}},flows:[{box:{id:'B'},label:'Mecânica',waiting:[{fleet:'2',canEnter:true},{fleet:'hidden',canEnter:true}],occupants:[{fleet:'4'}]}]};
+const items=commandItems(rows,options);
+assert.equal(items[0].level,0);assert(items.some(x=>x.kind==='Permanência excedida'));assert(items.some(x=>x.kind==='Preparação pendente'));assert(items.some(x=>x.kind==='Conferir saída'));assert(items.some(x=>x.kind==='Conferir entrada'&&x.fleet==='2'));assert(!items.some(x=>x.kind==='Avaliar entrada'&&x.fleet==='2'));assert(!items.some(x=>x.fleet==='hidden'||x.fleet==='3'));
+assert(!commandItems(rows,{...options,scoped:true}).some(x=>x.kind==='Conferir liberação técnica'));
+const actual={a:{tracked_hh:2,tracking_complete:true,people:['q'],impediment_history:[{scope:'total',hours:3},{scope:'partial',hours:2,legacy_start_unknown:true}]}};
+const work=recordedWork(rows,actual).find(x=>x.box==='B');assert.equal(work.hh,2);assert.equal(work.full,3);assert.equal(work.partial,2);assert.equal(work.tracked,1);assert.equal(work.unknownStops,1);
+assert.deepEqual(mobileTasks(rows,{...options,actual,person:'q'}).rows.map(r=>r.id),['a','b']);assert.equal(mobileTasks(rows,{...options,actual,person:'p'}).total,0);
+console.log('Central, tempos registrados, filtro móvel — OK');

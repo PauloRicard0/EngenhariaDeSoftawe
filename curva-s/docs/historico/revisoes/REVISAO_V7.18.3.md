@@ -1,0 +1,7 @@
+# V7.18.3 — Exclusividade operacional de executantes
+
+Inclui a liberação excepcional V7.18.2. O motor já contém controle de pessoas ocupadas por intervalo; não foi alterado. Agora todo salvamento em /api/actual verifica a exclusividade, inclusive substituições, retomadas, correções de precedência e liberações excepcionais. A validação e gravação ocorrem na mesma transação SQLite BEGIN IMMEDIATE. A lista explícita de executantes reais prevalece sobre a programada; a lista explicitamente vazia não volta à baseline. Parada total, pausa e conclusão efetiva liberam; parada parcial libera somente quem foi retirado da lista. Uma conclusão futura ainda reserva o técnico. Um impedimento não implica transferência física da frota. A planta omite os executantes de atividades totalmente impedidas.
+
+Limitações: a proteção é prospectiva, baseada em atividades abertas e no roster disponível, não uma auditoria retroativa de sobreposição de HH. Registros antigos conflitantes não são alterados automaticamente; atividades sem técnico identificável não permitem verificar exclusividade. Inícios futuros com estado em andamento reservam conservadoramente os técnicos. A validação integral do navegador e a regressão geral não foram executadas. A baseline e o esquema SQLite permanecem inalterados.
+
+Testes executados nesta revisão: 17 testes de exclusividade, liberação excepcional e histórico de execução; 83 de fluxo, movimentação, pressão e expediente, todos aprovados. Sintaxe Python e JavaScript conferida.

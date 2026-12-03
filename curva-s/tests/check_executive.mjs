@@ -1,0 +1,18 @@
+import assert from 'node:assert/strict';
+import {executiveSummary} from '../static/executive.js';
+const today='2026-11-25';
+const row=(id,fleet,group,end,actual_end='',actual_start='')=>({id,fleet,group,end,actual_end,actual_start,status:actual_end?'Encerrada':actual_start?'Em andamento':'Não iniciada'});
+const rows=[row('a','1','A','2026-11-20','2026-11-19'),row('b','1','A','2026-11-23','2026-11-24'),row('c','2','A','2026-11-30','2026-11-24'),row('d','2','A','2026-12-03','','2026-11-25'),row('e','3','B','2026-12-01'),row('f','4','B','','2026-11-25'),row('g','5','B','2026-12-01','2026-12-01')];
+const options={today,planIds:new Set(['a','b','c','d','e','g']),isDone:r=>r.status==='Encerrada'&&r.actual_end<=today,isStarted:r=>!!r.actual_start&&r.actual_start<=today,isDue:r=>!!r.end&&r.end<=today,isLate:r=>!!r.end&&r.end<today&&r.status!=='Encerrada',impediments:['2','2','99'],queued:['3','3','99'],positions:{'2':{box:'B'},'3':{box:'B',inferred:true},'99':{box:'B'}}};
+const m=executiveSummary(rows,options);
+assert.deepEqual([m.total,m.finished,m.running,m.pending],[5,2,1,2]);
+assert.deepEqual([m.onTime,m.late,m.unknown,m.due,m.plannedCoverage],[0,1,1,1,4]);
+assert.deepEqual([m.steps,m.stepsDone,m.impeded,m.queued,m.occupied],[7,4,1,1,1]);
+assert.equal(m.groups.reduce((n,g)=>n+g.total,0),5);
+assert.deepEqual(m.groups.map(g=>[g.name,g.finished,g.running,g.pending]),[['A',1,1,0],['B',1,0,2]]);
+assert.equal(m.weekly.find(w=>w.week==='2026-11-23').actual,2);
+assert.equal(m.weekly.at(-1).actual,null);
+assert.equal(m.weekly.at(-1).planned,4);
+const empty=executiveSummary([],options);assert.equal(empty.total,0);assert.equal(empty.finished,0);assert.equal(empty.weekly.length,1);
+const future=executiveSummary([row('e','3','B','2026-12-01')],options);assert.equal(future.weekly[0].week,'2026-11-23');assert.equal(future.weekly[0].actual,0);
+console.log('Resumo: escopo, estados exclusivos, conclusão integral, data de corte, baseline incompleta, grupos, série semanal, deduplicação e posições confirmadas: OK');

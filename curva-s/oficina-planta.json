@@ -1,0 +1,305 @@
+{
+ "version": 2,
+ "blocks": [
+  {
+   "id": "A",
+   "label": "Bloco A",
+   "x0": 0,
+   "x1": 4
+  },
+  {
+   "id": "B",
+   "label": "Bloco B",
+   "x0": 5,
+   "x1": 9
+  },
+  {
+   "id": "C",
+   "label": "Bloco C",
+   "x0": 9,
+   "x1": 12
+  }
+ ],
+ "style": {
+  "font": "sans",
+  "weight": 800,
+  "scale": 1,
+  "color": "auto",
+  "outline": "auto",
+  "uppercase": true,
+  "plates": true,
+  "percent": true,
+  "technicians": true,
+  "machines": true,
+  "shadows": true
+ },
+ "zones": [
+  {
+   "id": "lubrificacao-fundo",
+   "name": "Lubrificação · fundo",
+   "x": 0,
+   "y": 0,
+   "w": 1,
+   "h": 1,
+   "fixture": "ramp",
+   "box": "Lubrificação",
+   "kind": "Lubrificação",
+   "icon": "30_box_lubrificacao"
+  },
+  {
+   "id": "ar-condicionado",
+   "name": "Ar-condicionado",
+   "x": 1,
+   "y": 0,
+   "w": 1,
+   "h": 1,
+   "fixture": "bench",
+   "box": "Ar-condicionado",
+   "kind": "Ar-condicionado",
+   "icon": "05_oficina_ar_condicionado"
+  },
+  {
+   "id": "reboque-fundo",
+   "name": "Reboque · fundo",
+   "x": 2,
+   "y": 0,
+   "w": 1,
+   "h": 1,
+   "fixture": "floor",
+   "box": "Reboques",
+   "kind": "Principal",
+   "icon": "38_box_reboques"
+  },
+  {
+   "id": "pintura",
+   "name": "Pintura",
+   "x": 3,
+   "y": 0,
+   "w": 1,
+   "h": 1,
+   "fixture": "painting",
+   "box": "Pintura",
+   "kind": "Pintura",
+   "icon": "31_box_pintura"
+  },
+  {
+   "id": "predio-pcm",
+   "name": "Prédio PCM",
+   "x": 4,
+   "y": 0,
+   "w": 1,
+   "h": 2,
+   "fixture": "pcm"
+  },
+  {
+   "id": "veiculos-leves",
+   "name": "Veículos leves",
+   "x": 5,
+   "y": 0,
+   "w": 1,
+   "h": 1,
+   "fixture": "floor",
+   "box": "Veículos leves",
+   "kind": "Principal",
+   "icon": "41_box_servico"
+  },
+  {
+   "id": "caminhoes",
+   "name": "Caminhões",
+   "x": 6,
+   "y": 0,
+   "w": 1,
+   "h": 1,
+   "fixture": "floor",
+   "box": "Caminhões",
+   "kind": "Principal",
+   "icon": "33_box_caminhoes"
+  },
+  {
+   "id": "maquinas-agricolas-1",
+   "name": "Máquinas agrícolas 1",
+   "x": 7,
+   "y": 0,
+   "w": 1,
+   "h": 1,
+   "fixture": "floor",
+   "box": "Máquinas agrícolas",
+   "kind": "Principal",
+   "icon": "37_box_maquinas"
+  },
+  {
+   "id": "maquinas-agricolas-2",
+   "name": "Máquinas agrícolas 2",
+   "x": 8,
+   "y": 0,
+   "w": 1,
+   "h": 1,
+   "fixture": "floor",
+   "box": "Máquinas agrícolas",
+   "kind": "Principal",
+   "icon": "37_box_maquinas"
+  },
+  {
+   "id": "indisponivel-fundo",
+   "name": "Indisponível · fundo",
+   "x": 9,
+   "y": 0,
+   "w": 1,
+   "h": 1,
+   "fixture": "blocked"
+  },
+  {
+   "id": "colhedora-fundo",
+   "name": "Colhedora · fundo",
+   "x": 10,
+   "y": 0,
+   "w": 1,
+   "h": 1,
+   "fixture": "floor",
+   "box": "Colhedoras",
+   "kind": "Principal",
+   "icon": "35_box_colhedora"
+  },
+  {
+   "id": "caldeiraria-fundo",
+   "name": "Caldeiraria · fundo",
+   "x": 11,
+   "y": 0,
+   "w": 1,
+   "h": 1,
+   "fixture": "bench",
+   "box": "Caldeiraria",
+   "kind": "Caldeiraria",
+   "icon": "29_box_caldeiraria"
+  },
+  {
+   "id": "lubrificacao-frente",
+   "name": "Lubrificação · frente",
+   "x": 0,
+   "y": 1,
+   "w": 1,
+   "h": 1,
+   "fixture": "ramp",
+   "box": "Lubrificação",
+   "kind": "Lubrificação",
+   "icon": "30_box_lubrificacao"
+  },
+  {
+   "id": "eletrica",
+   "name": "Elétrica",
+   "x": 1,
+   "y": 1,
+   "w": 1,
+   "h": 1,
+   "fixture": "bench",
+   "box": "Elétrica",
+   "kind": "Elétrica",
+   "icon": "28_box_eletrica"
+  },
+  {
+   "id": "reboque-frente",
+   "name": "Reboque · frente",
+   "x": 2,
+   "y": 1,
+   "w": 1,
+   "h": 1,
+   "fixture": "floor",
+   "box": "Reboques",
+   "kind": "Principal",
+   "icon": "38_box_reboques"
+  },
+  {
+   "id": "borracharia",
+   "name": "Borracharia",
+   "x": 3,
+   "y": 1,
+   "w": 1,
+   "h": 1,
+   "fixture": "tires",
+   "box": "Borracharia",
+   "kind": "Borracharia",
+   "icon": "11_pit_stop_borracharia"
+  },
+  {
+   "id": "motocicletas",
+   "name": "Motocicletas",
+   "x": 5,
+   "y": 1,
+   "w": 1,
+   "h": 1,
+   "fixture": "floor",
+   "box": "Motocicletas",
+   "kind": "Principal",
+   "icon": "41_box_servico"
+  },
+  {
+   "id": "indisponivel-frente",
+   "name": "Indisponível · frente",
+   "x": 6,
+   "y": 1,
+   "w": 1,
+   "h": 1,
+   "fixture": "blocked"
+  },
+  {
+   "id": "carretel-irrigador",
+   "name": "Carretel irrigador",
+   "x": 7,
+   "y": 1,
+   "w": 1,
+   "h": 1,
+   "fixture": "floor",
+   "box": "Carretel irrigador",
+   "kind": "Principal",
+   "icon": "34_box_carretel"
+  },
+  {
+   "id": "motobomba",
+   "name": "Motobomba",
+   "x": 8,
+   "y": 1,
+   "w": 1,
+   "h": 1,
+   "fixture": "floor",
+   "box": "Motobomba",
+   "kind": "Principal",
+   "icon": "36_box_motobomba"
+  },
+  {
+   "id": "transbordo",
+   "name": "Transbordo",
+   "x": 9,
+   "y": 1,
+   "w": 1,
+   "h": 1,
+   "fixture": "floor",
+   "box": "Transbordo",
+   "kind": "Principal",
+   "icon": "39_box_transbordos"
+  },
+  {
+   "id": "colhedora-frente",
+   "name": "Colhedora · frente",
+   "x": 10,
+   "y": 1,
+   "w": 1,
+   "h": 1,
+   "fixture": "floor",
+   "box": "Colhedoras",
+   "kind": "Principal",
+   "icon": "35_box_colhedora"
+  },
+  {
+   "id": "caldeiraria-frente",
+   "name": "Caldeiraria · frente",
+   "x": 11,
+   "y": 1,
+   "w": 1,
+   "h": 1,
+   "fixture": "bench",
+   "box": "Caldeiraria",
+   "kind": "Caldeiraria",
+   "icon": "29_box_caldeiraria"
+  }
+ ]
+}

@@ -1,0 +1,45 @@
+import assert from 'node:assert/strict';
+import {historicalAction,historyReviewText,withHistoricalReview} from '../static/history-review.js';
+import {impedimentValue,reformImpedimentPayload} from '../static/impediment-fields.js';
+import {stageReady,stagePredecessors,stageDescendants,dependencyFields,removeDependencyStage} from '../static/routine-dependencies.js';
+
+const running={status:'Em andamento',actual_start:'2026-12-01T08:00',actual_end:'',people:['a','b']};
+assert.equal(historicalAction({}, {...running,status:'Encerrada'}),'register');
+assert.equal(historicalAction(running,{...running,pct:50}), '');
+assert.equal(historicalAction(running,{...running,actual_start:'2026-11-30T08:00'}),'correct');
+assert.equal(historicalAction(running,{...running,actual_start:''}),'correct');
+const closed={...running,status:'Encerrada',actual_end:'2026-12-01T12:00'};
+assert.equal(historicalAction(closed,{...closed,people:['b','a']}),'');
+assert.equal(historicalAction(closed,{...closed,people:['a']}),'correct');
+assert.equal(historicalAction(closed,{...closed,status:'Em andamento',actual_end:''}),'correct');
+const review={token:'signed-review',action:'correct',conflicts:[{person:'a',label:'Atividade fora do seu grupo de acesso',start:'2026-12-01T09:00',end:'2026-12-01T10:00',declared_interval:true}],requires_approval:true,note:'Confira as pausas.'};
+const failure=()=>Object.assign(new Error('Revisar'),{status:409,body:{code:'HISTORICAL_REVIEW',historical_review:review}});
+const payload={history_action:'correct',history_reason:'Acerto do horário',request_id:'req-1'};
+const calls=[];const send=async next=>{calls.push(next);if(!next.history_conflicts_confirmed)throw failure();return {ok:true};};
+assert.deepEqual(await withHistoricalReview(send,payload,{approve:true,confirm:async text=>{assert.match(text,/intervalos sobrepostos/);assert.match(text,/Atividade fora do seu grupo/);return true;}}),{ok:true});
+assert.equal(calls.length,2);assert.equal(calls[1].history_token,review.token);assert.equal(calls[1].request_id,payload.request_id);assert.equal(payload.history_conflicts_confirmed,undefined,'Revisão não altera o payload original');
+let confirmed=false;
+await assert.rejects(withHistoricalReview(async()=>{throw failure();},payload,{approve:false,confirm:async()=>{confirmed=true;return true;}}),/autorização Revisar conflitos de histórico/);assert.equal(confirmed,false);
+await assert.rejects(withHistoricalReview(async()=>{throw failure();},payload,{approve:true,confirm:async()=>false}),/cancelada/);
+let staleCalls=0;await assert.rejects(withHistoricalReview(async()=>{staleCalls++;throw failure();},{...payload,history_conflicts_confirmed:true,history_token:'stale'},{approve:true,confirm:async()=>true}),/Revisar/);assert.equal(staleCalls,1,'Token obsoleto não produz reenvio automático');
+assert.match(historyReviewText(review,[{id:'a',name:'Ana'}]),/Ana/);
+
+const catalog=[{code:'material',label:'Material aguardando',active:true},{code:'old',label:'Motivo antigo',active:false},{code:'other',label:'Outro',active:true}];
+assert.deepEqual(impedimentValue({impediment:'Rótulo anterior',impediment_code:'material',impediment_note:'Pedido 21'},catalog),{code:'material',note:'Pedido 21'});
+assert.deepEqual(impedimentValue({impediment:'Texto legado livre'},catalog),{code:'other',note:'Texto legado livre'});
+assert.deepEqual(reformImpedimentPayload({block_kind:'Material aguardando',block_note:'Pedido 21'},{},catalog),{impediment_code:'material',impediment_note:'Pedido 21'});
+assert.deepEqual(reformImpedimentPayload({block_kind:'',block_note:''},{impediment_code:'material'},catalog),{impediment_code:'',impediment_note:''});
+assert.deepEqual(reformImpedimentPayload({block_kind:'Rótulo antigo',block_note:'Mesmo evento'},{block_kind:'Rótulo antigo',impediment_code:'material'},catalog),{impediment_code:'material',impediment_note:'Mesmo evento'});
+
+const stages=[{stage_id:'a',name:'A',status:'Programada',predecessors:[]},{stage_id:'b',name:'B',status:'Programada',predecessors:[],dependency_mode:'explicit'},{stage_id:'c',name:'C',status:'Programada',predecessors:['a'],dependency_mode:'explicit'},{stage_id:'d',name:'D',status:'Programada',predecessors:['c'],dependency_mode:'explicit'}];
+assert.equal(stageReady(stages,1),true,'Etapa independente não aguarda anterior');assert.equal(stageReady(stages,2),false);
+assert.deepEqual(stageDescendants(stages,0).map(s=>s.stage_id),['c','d'],'Ramo independente não será cancelado');
+stages[0].status='Encerrada';assert.equal(stageReady(stages,2),true);
+assert.deepEqual(stagePredecessors(stages,3).map(s=>s.stage_id),['c']);
+assert.equal(stageReady([{status:'Programada'},{status:'Programada'}],1),false,'Legado rotina permanece sequencial');
+assert.equal(stageReady([{status:'Programada'},{status:'Programada'}],1,{sequential:false}),true,'Legado centro de custo permanece independente');
+assert.match(dependencyFields(stages,2),/value="&quot;a&quot;" checked/);
+assert.throws(()=>removeDependencyStage(stages,2),/predecessora/);
+const draft=[{name:'A'},{name:'B'},{name:'C',dependency_mode:'explicit',predecessors:[0]}];
+removeDependencyStage(draft,1);assert.equal(draft.length,2);assert.deepEqual(draft[1].predecessors,[0]);
+console.log('V16.3 operações: histórico explícito/token/permissão/cancelamento, causa estável, dependências e paralelismo UI: OK');

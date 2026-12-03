@@ -1,0 +1,18 @@
+# PCM Maity V7.23.4 — Ciclo de vida TLS
+
+## Atualização
+Pare o servidor antigo, preserve o banco local e o corporate.json, faça backup e substitua os arquivos pela nova versão. Não copie o banco ativo ao OneDrive. Abra PCM_Server.exe. Os EXEs da versão anterior são reaproveitados: eles chamam corporate_server.py, que contém a lógica atualizada. Para preparação inicial ou mudança autorizada de IP, use PCM_Rede_Local.exe (em rede privada, com IP identificado). Se a preparação identificar múltiplos endereços ou bancos conflitantes, ela continua recusando escolhas ambíguas.
+
+## Política
+- Certificados locais novos gerados pela preparação automática têm 365 dias. Certificados antigos não têm seu período alterado; são substituídos por um novo par quando faltarem até 30 dias ou estiverem vencidos.
+- Verificação na partida e a cada 24 horas pelo supervisor. Alertas de validade nos níveis 30, 15, 7 e 1 dia. Normalmente a renovação ocorrerá no primeiro nível. Se a renovação em execução falhar, nova tentativa após uma hora; permanece o PEM anterior até a tentativa bem-sucedida.
+- Renovação automática exclusiva para pares autoassinados gerados pelo PCM, com marcador local de origem, verificação do perfil e da assinatura, e caminho dedicado. Pares antigos da V7.23.3 no diretório local padrão, com a estrutura e perfil exatos da geração anterior, podem ser reconhecidos. Se `tls_managed` for `false`, a renovação não ocorre. Outros PEMs, inclusive certificados de scripts externos ou importados, são monitorados sem substituição automática.
+- Cada renovação gera novo par em diretório independente, preserva os arquivos antigos e grava a configuração atomicamente, com backup local do JSON. Em execução, o supervisor realiza backup e solicita o encerramento normal do processo Python, iniciando-o com o novo PEM. Não força a interrupção se o processo não encerrar. Isso pode gerar indisponibilidade breve e requer atenção a trabalhos em andamento.
+- Certificados corporativos não são renovados automaticamente. No modo IIS, o TLS é gerenciado externamente; o PCM não lê o armazenamento de certificados do IIS. Certificados importados vencidos devem ser substituídos pela TI antes de iniciar. O painel indica a validade do PEM direto e o servidor local informa o estado TLS.
+- A renovação exige IP autorizado ainda presente; mudanças de IP requerem a preparação explícita com PCM_Rede_Local.exe. Não se altera automaticamente DNS, endereço público, firewall ou confiança no Windows.
+- Um certificado autoassinado novo pode exigir confiança novamente em cada cliente. Não é instalada uma CA, nem são ignorados erros TLS. Para produção use certificados gerenciados pela TI, preferencialmente emitidos por CA confiável.
+- Painel web: Administração > Desempenho do servidor > Segurança e recuperação. Exibe estado, dias restantes, vencimento e responsável pela renovação. Logs: diretório corporate do banco local, supervisor.log.
+- O banco, o motor de planejamento e o esquema 12 foram preservados. Nenhuma nova dependência além de cryptography, já utilizada pela preparação automática. Nenhum certificado/chave privada real é distribuído no ZIP.
+
+## Homologação
+Testes em Linux/CPython com bancos de demonstração: geração, limiares de aviso, reconhecimento legado, proteção de importados, alterações concorrentes de configuração, mudança de IP, renovação durante operação com HTTPS e encerramento do supervisor. A verificação de 24 horas foi acelerada no teste. Windows, IIS real, confiança em cada navegador, operação prolongada, regressão global e validação visual completa permanecem pendentes.

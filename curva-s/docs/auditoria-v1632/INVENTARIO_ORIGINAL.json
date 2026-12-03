@@ -1,0 +1,2972 @@
+{
+  "arquivo": "PCM_MAITY_V16.2.0_Homologacao_Apontamento_Frotas(1).zip",
+  "sha256": "6c1a86260e5ffac0f53e914b3329b86ced923ecf8706d77848e9708f3ef8b23a",
+  "arquivos": 741,
+  "bytes_descompactados": 24699035,
+  "inventario": [
+    {
+      "path": "INICIAR_PCM_LOCAL.cmd",
+      "bytes": 721
+    },
+    {
+      "path": "LEIA-PRIMEIRO.txt",
+      "bytes": 2913
+    },
+    {
+      "path": "codigo/.github/workflows/tests.yml",
+      "bytes": 2105
+    },
+    {
+      "path": "codigo/.gitignore",
+      "bytes": 355
+    },
+    {
+      "path": "codigo/CHANGELOG.md",
+      "bytes": 94121
+    },
+    {
+      "path": "codigo/Configurar_PCM_OneDrive.py",
+      "bytes": 18528
+    },
+    {
+      "path": "codigo/Gerar_Certificado_PCM_Automatico.py",
+      "bytes": 7190
+    },
+    {
+      "path": "codigo/Iniciar_Homologacao_PCM.exe",
+      "bytes": 8223232
+    },
+    {
+      "path": "codigo/LEIA-ME-HOMOLOGACAO.txt",
+      "bytes": 6429
+    },
+    {
+      "path": "codigo/LEIA-ME-PCM-PARAR.txt",
+      "bytes": 1760
+    },
+    {
+      "path": "codigo/LEIA-ME-VERSAO-0.txt",
+      "bytes": 417
+    },
+    {
+      "path": "codigo/LICENSE-jszip.txt",
+      "bytes": 33753
+    },
+    {
+      "path": "codigo/LICENSE-pptxgenjs.txt",
+      "bytes": 1081
+    },
+    {
+      "path": "codigo/LICENSE-three.txt",
+      "bytes": 1081
+    },
+    {
+      "path": "codigo/Limpar_Firewall_Homologacao.cmd",
+      "bytes": 65
+    },
+    {
+      "path": "codigo/MANIFESTO-INTEGRIDADE.sha256",
+      "bytes": 66181
+    },
+    {
+      "path": "codigo/MANUAL_GERAL_PCM.html",
+      "bytes": 113024
+    },
+    {
+      "path": "codigo/MANUAL_GERAL_PCM.md",
+      "bytes": 109482
+    },
+    {
+      "path": "codigo/PCM_Diagnostico.exe",
+      "bytes": 1802752
+    },
+    {
+      "path": "codigo/PCM_Gerenciador_Instalacao.cmd",
+      "bytes": 84
+    },
+    {
+      "path": "codigo/PCM_Parar.exe",
+      "bytes": 2680832
+    },
+    {
+      "path": "codigo/PCM_Server.exe",
+      "bytes": 1802752
+    },
+    {
+      "path": "codigo/README.md",
+      "bytes": 5361
+    },
+    {
+      "path": "codigo/Rodar_Testes.cmd",
+      "bytes": 238
+    },
+    {
+      "path": "codigo/SHA256SUMS",
+      "bytes": 341
+    },
+    {
+      "path": "codigo/Servidor_Oficina.cmd",
+      "bytes": 153
+    },
+    {
+      "path": "codigo/VERSION",
+      "bytes": 6
+    },
+    {
+      "path": "codigo/access.py",
+      "bytes": 12309
+    },
+    {
+      "path": "codigo/account_lifecycle.py",
+      "bytes": 14189
+    },
+    {
+      "path": "codigo/activity_hours.py",
+      "bytes": 5617
+    },
+    {
+      "path": "codigo/actual_times.py",
+      "bytes": 6923
+    },
+    {
+      "path": "codigo/admin_accounts_dialog.py",
+      "bytes": 6646
+    },
+    {
+      "path": "codigo/admission_staff.py",
+      "bytes": 10674
+    },
+    {
+      "path": "codigo/agenda_adherence.py",
+      "bytes": 6179
+    },
+    {
+      "path": "codigo/agenda_lifecycle.py",
+      "bytes": 11622
+    },
+    {
+      "path": "codigo/agenda_optimizer.py",
+      "bytes": 8469
+    },
+    {
+      "path": "codigo/agenda_stage_move.py",
+      "bytes": 4978
+    },
+    {
+      "path": "codigo/agenda_storage.py",
+      "bytes": 9141
+    },
+    {
+      "path": "codigo/app.py",
+      "bytes": 207131
+    },
+    {
+      "path": "codigo/audit.py",
+      "bytes": 6252
+    },
+    {
+      "path": "codigo/backup_engine.py",
+      "bytes": 6738
+    },
+    {
+      "path": "codigo/backup_schedule.py",
+      "bytes": 2367
+    },
+    {
+      "path": "codigo/balance_links.py",
+      "bytes": 4666
+    },
+    {
+      "path": "codigo/box_release.py",
+      "bytes": 30666
+    },
+    {
+      "path": "codigo/box_time.py",
+      "bytes": 7683
+    },
+    {
+      "path": "codigo/catalog.py",
+      "bytes": 21008
+    },
+    {
+      "path": "codigo/catalog_validation.py",
+      "bytes": 12068
+    },
+    {
+      "path": "codigo/certificate_center.py",
+      "bytes": 13624
+    },
+    {
+      "path": "codigo/certificate_lifecycle.py",
+      "bytes": 8158
+    },
+    {
+      "path": "codigo/command_receipt.py",
+      "bytes": 2113
+    },
+    {
+      "path": "codigo/commitment.py",
+      "bytes": 4053
+    },
+    {
+      "path": "codigo/company_reports.py",
+      "bytes": 7687
+    },
+    {
+      "path": "codigo/config_package.py",
+      "bytes": 9135
+    },
+    {
+      "path": "codigo/config_sections.py",
+      "bytes": 2692
+    },
+    {
+      "path": "codigo/consolidation.py",
+      "bytes": 10691
+    },
+    {
+      "path": "codigo/corporate.json.example",
+      "bytes": 588
+    },
+    {
+      "path": "codigo/corporate_autostart.py",
+      "bytes": 7763
+    },
+    {
+      "path": "codigo/corporate_server.py",
+      "bytes": 84497
+    },
+    {
+      "path": "codigo/corporate_setup.py",
+      "bytes": 21417
+    },
+    {
+      "path": "codigo/corporate_source/build.py",
+      "bytes": 3104
+    },
+    {
+      "path": "codigo/corporate_source/go.mod",
+      "bytes": 30
+    },
+    {
+      "path": "codigo/corporate_source/homologacao/main.go",
+      "bytes": 19867
+    },
+    {
+      "path": "codigo/corporate_source/homologacao/main_test.go",
+      "bytes": 2421
+    },
+    {
+      "path": "codigo/corporate_source/main.go",
+      "bytes": 2905
+    },
+    {
+      "path": "codigo/corporate_source/parar/main.go",
+      "bytes": 2437
+    },
+    {
+      "path": "codigo/cost_center.py",
+      "bytes": 21478
+    },
+    {
+      "path": "codigo/costs.py",
+      "bytes": 27228
+    },
+    {
+      "path": "codigo/data_maintenance.py",
+      "bytes": 5479
+    },
+    {
+      "path": "codigo/data_sources.py",
+      "bytes": 14218
+    },
+    {
+      "path": "codigo/date_revision.py",
+      "bytes": 4399
+    },
+    {
+      "path": "codigo/deployment.py",
+      "bytes": 3240
+    },
+    {
+      "path": "codigo/diagnostico_v16.py",
+      "bytes": 1245
+    },
+    {
+      "path": "codigo/docs/AUDITORIA-V15.md",
+      "bytes": 14604
+    },
+    {
+      "path": "codigo/docs/INICIALIZACAO_WINDOWS.md",
+      "bytes": 5418
+    },
+    {
+      "path": "codigo/docs/PORTABILIDADE_REDE.md",
+      "bytes": 3715
+    },
+    {
+      "path": "codigo/docs/PROGRAMACAO_INTEGRADA.md",
+      "bytes": 2612
+    },
+    {
+      "path": "codigo/docs/README.md",
+      "bytes": 2595
+    },
+    {
+      "path": "codigo/docs/RELEASE.md",
+      "bytes": 3769
+    },
+    {
+      "path": "codigo/docs/TESTES.md",
+      "bytes": 6755
+    },
+    {
+      "path": "codigo/docs/V13-SIMPLIFICACAO.md",
+      "bytes": 4019
+    },
+    {
+      "path": "codigo/docs/V13.0.1-CONSOLIDACAO.md",
+      "bytes": 3357
+    },
+    {
+      "path": "codigo/docs/V13.0.2-QUADRO-SEMANAL.md",
+      "bytes": 1286
+    },
+    {
+      "path": "codigo/docs/V13.0.3-EXPORTACAO-PAGINA.md",
+      "bytes": 2063
+    },
+    {
+      "path": "codigo/docs/V13.1-INTELIGENCIA-OPERACIONAL.md",
+      "bytes": 2147
+    },
+    {
+      "path": "codigo/docs/V13.1.1-APONTAMENTO-GRUPOS.md",
+      "bytes": 1272
+    },
+    {
+      "path": "codigo/docs/V13.1.2-ARRASTE-DATAS.md",
+      "bytes": 1578
+    },
+    {
+      "path": "codigo/docs/V13.1.3-ESTABILIZACAO.md",
+      "bytes": 5940
+    },
+    {
+      "path": "codigo/docs/V13.2.0-EVOLUCAO-INTEGRADA.md",
+      "bytes": 6022
+    },
+    {
+      "path": "codigo/docs/V14.0.0-CONSOLIDACAO.md",
+      "bytes": 2450
+    },
+    {
+      "path": "codigo/docs/V14.0.1-CORRECOES.md",
+      "bytes": 2281
+    },
+    {
+      "path": "codigo/docs/V14.1.0-OPERACIONAL.md",
+      "bytes": 3860
+    },
+    {
+      "path": "codigo/docs/V14.1.1-INTERFACE.md",
+      "bytes": 1896
+    },
+    {
+      "path": "codigo/docs/V14.1.2-NAVEGACAO.md",
+      "bytes": 1690
+    },
+    {
+      "path": "codigo/docs/V14.2.0-FECHAMENTO.md",
+      "bytes": 4984
+    },
+    {
+      "path": "codigo/docs/V14.3.0-QUALIDADE.md",
+      "bytes": 6277
+    },
+    {
+      "path": "codigo/docs/V15.3.0-INTEGRIDADE.md",
+      "bytes": 2322
+    },
+    {
+      "path": "codigo/docs/V15.3.1-PRIORIDADES.md",
+      "bytes": 2300
+    },
+    {
+      "path": "codigo/docs/V16-NUCLEO-OPERACIONAL.md",
+      "bytes": 4757
+    },
+    {
+      "path": "codigo/docs/V16.1.0-INTEGRACAO-FINANCEIRA.md",
+      "bytes": 11807
+    },
+    {
+      "path": "codigo/docs/V16.1.1-HISTORICO-FINANCEIRO.md",
+      "bytes": 8724
+    },
+    {
+      "path": "codigo/docs/V16.2.0-INTEGRIDADE-OPERACIONAL.md",
+      "bytes": 5884
+    },
+    {
+      "path": "codigo/docs/VALIDACAO_BACKUP_REAL_HOTFIX.md",
+      "bytes": 4395
+    },
+    {
+      "path": "codigo/docs/historico/LEIA-ME-CORRECAO.txt",
+      "bytes": 601
+    },
+    {
+      "path": "codigo/docs/historico/MANUAL_PCM_V7.23.5.html",
+      "bytes": 16582
+    },
+    {
+      "path": "codigo/docs/historico/MANUAL_PCM_V7.23.5.md",
+      "bytes": 13378
+    },
+    {
+      "path": "codigo/docs/historico/README_ate_V8.0.2.md",
+      "bytes": 98815
+    },
+    {
+      "path": "codigo/docs/historico/SEGURANCA_E_MONITORAMENTO_V7.22.0.md",
+      "bytes": 7655
+    },
+    {
+      "path": "codigo/docs/historico/notas/AGENDA_OFICINA_V11_4.md",
+      "bytes": 2487
+    },
+    {
+      "path": "codigo/docs/historico/notas/AGENDA_V11_3.md",
+      "bytes": 2281
+    },
+    {
+      "path": "codigo/docs/historico/notas/EQUIPES_ESCALAS_V11.md",
+      "bytes": 3991
+    },
+    {
+      "path": "codigo/docs/historico/notas/INTEGRACAO_V11_2.md",
+      "bytes": 3186
+    },
+    {
+      "path": "codigo/docs/historico/notas/OFICINA_DIGITAL_V10_3.md",
+      "bytes": 1569
+    },
+    {
+      "path": "codigo/docs/historico/notas/PCM_V12_1_SQLITE_GEMEO_DIGITAL.md",
+      "bytes": 3499
+    },
+    {
+      "path": "codigo/docs/historico/notas/PCM_V12_2_AGENDA_SIMPLES.md",
+      "bytes": 2874
+    },
+    {
+      "path": "codigo/docs/historico/notas/PCM_V12_3_GESTAO_OPERACIONAL.md",
+      "bytes": 6204
+    },
+    {
+      "path": "codigo/docs/historico/notas/PCM_V12_4_1_REDE.md",
+      "bytes": 5205
+    },
+    {
+      "path": "codigo/docs/historico/notas/PCM_V12_4_2_CRONOGRAMAS.md",
+      "bytes": 2792
+    },
+    {
+      "path": "codigo/docs/historico/notas/PCM_V12_4_HOMOLOGACAO.md",
+      "bytes": 4276
+    },
+    {
+      "path": "codigo/docs/historico/notas/PCM_V12_5_1_CORRECOES.md",
+      "bytes": 6427
+    },
+    {
+      "path": "codigo/docs/historico/notas/PCM_V12_5_2_TV.md",
+      "bytes": 1878
+    },
+    {
+      "path": "codigo/docs/historico/notas/PCM_V12_5_3_OPERACAO.md",
+      "bytes": 2432
+    },
+    {
+      "path": "codigo/docs/historico/notas/PCM_V12_5_4_AGENDA_PDF.md",
+      "bytes": 5634
+    },
+    {
+      "path": "codigo/docs/historico/notas/PCM_V12_5_5_EVOLUCAO.md",
+      "bytes": 5477
+    },
+    {
+      "path": "codigo/docs/historico/notas/PCM_V12_5_6_REVISAO.md",
+      "bytes": 4932
+    },
+    {
+      "path": "codigo/docs/historico/notas/PCM_V12_5_ESTABILIDADE.md",
+      "bytes": 7217
+    },
+    {
+      "path": "codigo/docs/historico/notas/PCM_V12_6_0.md",
+      "bytes": 9385
+    },
+    {
+      "path": "codigo/docs/historico/notas/PCM_V12_6_1.md",
+      "bytes": 8643
+    },
+    {
+      "path": "codigo/docs/historico/notas/PCM_V12_6_2.md",
+      "bytes": 9590
+    },
+    {
+      "path": "codigo/docs/historico/notas/PCM_V12_6_3.md",
+      "bytes": 6974
+    },
+    {
+      "path": "codigo/docs/historico/notas/PCM_V12_CENTRAL_PROGRAMACAO.md",
+      "bytes": 2808
+    },
+    {
+      "path": "codigo/docs/historico/notas/REVISAO_V12.1.1.md",
+      "bytes": 9955
+    },
+    {
+      "path": "codigo/docs/historico/notas/ROADMAP_PCM_V12.md",
+      "bytes": 3651
+    },
+    {
+      "path": "codigo/docs/historico/notas/ROADMAP_V10_1.md",
+      "bytes": 1999
+    },
+    {
+      "path": "codigo/docs/historico/notas/ROADMAP_V10_2.md",
+      "bytes": 2490
+    },
+    {
+      "path": "codigo/docs/historico/notas/ROADMAP_V10_4.md",
+      "bytes": 1117
+    },
+    {
+      "path": "codigo/docs/historico/revisoes/REVISAO_CONSOLIDADA.md",
+      "bytes": 3870
+    },
+    {
+      "path": "codigo/docs/historico/revisoes/REVISAO_V7.15.1.md",
+      "bytes": 1699
+    },
+    {
+      "path": "codigo/docs/historico/revisoes/REVISAO_V7.15.2.md",
+      "bytes": 1487
+    },
+    {
+      "path": "codigo/docs/historico/revisoes/REVISAO_V7.15.3.md",
+      "bytes": 806
+    },
+    {
+      "path": "codigo/docs/historico/revisoes/REVISAO_V7.15.4.md",
+      "bytes": 1544
+    },
+    {
+      "path": "codigo/docs/historico/revisoes/REVISAO_V7.16.0.md",
+      "bytes": 1526
+    },
+    {
+      "path": "codigo/docs/historico/revisoes/REVISAO_V7.17.0.md",
+      "bytes": 2523
+    },
+    {
+      "path": "codigo/docs/historico/revisoes/REVISAO_V7.17.1.md",
+      "bytes": 1035
+    },
+    {
+      "path": "codigo/docs/historico/revisoes/REVISAO_V7.18.0.md",
+      "bytes": 6557
+    },
+    {
+      "path": "codigo/docs/historico/revisoes/REVISAO_V7.18.1.md",
+      "bytes": 1645
+    },
+    {
+      "path": "codigo/docs/historico/revisoes/REVISAO_V7.18.2.md",
+      "bytes": 2130
+    },
+    {
+      "path": "codigo/docs/historico/revisoes/REVISAO_V7.18.3.md",
+      "bytes": 1564
+    },
+    {
+      "path": "codigo/docs/historico/revisoes/REVISAO_V7.18.4.md",
+      "bytes": 1415
+    },
+    {
+      "path": "codigo/docs/historico/revisoes/REVISAO_V7.18.5.md",
+      "bytes": 2702
+    },
+    {
+      "path": "codigo/docs/historico/revisoes/REVISAO_V7.19.0.md",
+      "bytes": 2790
+    },
+    {
+      "path": "codigo/docs/historico/revisoes/REVISAO_V7.19.1.md",
+      "bytes": 2992
+    },
+    {
+      "path": "codigo/docs/historico/revisoes/REVISAO_V7.19.2.md",
+      "bytes": 1830
+    },
+    {
+      "path": "codigo/docs/historico/revisoes/REVISAO_V7.20.0.md",
+      "bytes": 2820
+    },
+    {
+      "path": "codigo/docs/historico/revisoes/REVISAO_V7.21.0.md",
+      "bytes": 3029
+    },
+    {
+      "path": "codigo/docs/historico/revisoes/REVISAO_V7.21.1.md",
+      "bytes": 2175
+    },
+    {
+      "path": "codigo/docs/historico/revisoes/REVISAO_V7.21.2.md",
+      "bytes": 1949
+    },
+    {
+      "path": "codigo/docs/historico/revisoes/REVISAO_V7.21.3.md",
+      "bytes": 1406
+    },
+    {
+      "path": "codigo/docs/historico/servidor_corporativo/CORPORATE_SERVER_V7.23.0.md",
+      "bytes": 7034
+    },
+    {
+      "path": "codigo/docs/historico/servidor_corporativo/CORPORATE_SERVER_V7.23.1.md",
+      "bytes": 2720
+    },
+    {
+      "path": "codigo/docs/historico/servidor_corporativo/CORPORATE_SERVER_V7.23.2.md",
+      "bytes": 5809
+    },
+    {
+      "path": "codigo/docs/historico/servidor_corporativo/CORPORATE_SERVER_V7.23.3.md",
+      "bytes": 4217
+    },
+    {
+      "path": "codigo/docs/historico/servidor_corporativo/CORPORATE_SERVER_V7.23.4.md",
+      "bytes": 3739
+    },
+    {
+      "path": "codigo/docs/historico/teste_tv_local_v807.txt",
+      "bytes": 3770
+    },
+    {
+      "path": "codigo/docs/resultados/RESULTADOS_TESTES_V16.1.1.txt",
+      "bytes": 1934
+    },
+    {
+      "path": "codigo/docs/resultados/RESULTADOS_V16.2.0_CANDIDATA.txt",
+      "bytes": 2565
+    },
+    {
+      "path": "codigo/docs/v15/arquivos.tsv",
+      "bytes": 1079
+    },
+    {
+      "path": "codigo/docs/v15/comparativo-grupos.html",
+      "bytes": 7113
+    },
+    {
+      "path": "codigo/docs/v15/ensaio_baseline.py",
+      "bytes": 2068
+    },
+    {
+      "path": "codigo/docs/v15/execucao.txt",
+      "bytes": 24877
+    },
+    {
+      "path": "codigo/docs/v15/inventario.tsv",
+      "bytes": 65382
+    },
+    {
+      "path": "codigo/docs/v15/medir_agenda.py",
+      "bytes": 687
+    },
+    {
+      "path": "codigo/docs/v15/medir_diagnostico.py",
+      "bytes": 507
+    },
+    {
+      "path": "codigo/docs/v15/medir_operacao.py",
+      "bytes": 2763
+    },
+    {
+      "path": "codigo/docs/v15/resultado-baseline.txt",
+      "bytes": 149
+    },
+    {
+      "path": "codigo/docs/v15/testes-origem.txt",
+      "bytes": 1328
+    },
+    {
+      "path": "codigo/excel_import.py",
+      "bytes": 22942
+    },
+    {
+      "path": "codigo/excel_preview.py",
+      "bytes": 3964
+    },
+    {
+      "path": "codigo/execution_fields.py",
+      "bytes": 4089
+    },
+    {
+      "path": "codigo/execution_log.py",
+      "bytes": 5722
+    },
+    {
+      "path": "codigo/execution_policy.py",
+      "bytes": 1747
+    },
+    {
+      "path": "codigo/executor_exclusivity.py",
+      "bytes": 1405
+    },
+    {
+      "path": "codigo/finance_integrity.py",
+      "bytes": 4749
+    },
+    {
+      "path": "codigo/fleet_labels.py",
+      "bytes": 1971
+    },
+    {
+      "path": "codigo/fleet_passport.py",
+      "bytes": 8807
+    },
+    {
+      "path": "codigo/fleet_readiness.py",
+      "bytes": 4625
+    },
+    {
+      "path": "codigo/freshness.py",
+      "bytes": 6595
+    },
+    {
+      "path": "codigo/group_owners.py",
+      "bytes": 3118
+    },
+    {
+      "path": "codigo/hosting_manager.py",
+      "bytes": 6249
+    },
+    {
+      "path": "codigo/http_compression.py",
+      "bytes": 1469
+    },
+    {
+      "path": "codigo/http_transport.py",
+      "bytes": 9580
+    },
+    {
+      "path": "codigo/iis/GUIA_IIS.md",
+      "bytes": 7984
+    },
+    {
+      "path": "codigo/iis/provisionar.ps1",
+      "bytes": 4918
+    },
+    {
+      "path": "codigo/iis/web.config",
+      "bytes": 559
+    },
+    {
+      "path": "codigo/iniciar.py",
+      "bytes": 203
+    },
+    {
+      "path": "codigo/installation_lifecycle.py",
+      "bytes": 8526
+    },
+    {
+      "path": "codigo/layout.py",
+      "bytes": 14248
+    },
+    {
+      "path": "codigo/live_agenda.py",
+      "bytes": 12909
+    },
+    {
+      "path": "codigo/local_admin.py",
+      "bytes": 3434
+    },
+    {
+      "path": "codigo/mailer.py",
+      "bytes": 29413
+    },
+    {
+      "path": "codigo/maintenance_balance.py",
+      "bytes": 876
+    },
+    {
+      "path": "codigo/mobile_diagnostics.py",
+      "bytes": 16501
+    },
+    {
+      "path": "codigo/motor.py",
+      "bytes": 79846
+    },
+    {
+      "path": "codigo/movement_audit.py",
+      "bytes": 9781
+    },
+    {
+      "path": "codigo/names.py",
+      "bytes": 18574
+    },
+    {
+      "path": "codigo/network_diagnostics.py",
+      "bytes": 14601
+    },
+    {
+      "path": "codigo/network_portability.py",
+      "bytes": 14396
+    },
+    {
+      "path": "codigo/network_security.py",
+      "bytes": 8840
+    },
+    {
+      "path": "codigo/office_assets.py",
+      "bytes": 4845
+    },
+    {
+      "path": "codigo/office_catalog.py",
+      "bytes": 19731
+    },
+    {
+      "path": "codigo/oficina-planta.json",
+      "bytes": 5220
+    },
+    {
+      "path": "codigo/onedrive_support.py",
+      "bytes": 8274
+    },
+    {
+      "path": "codigo/operational_agenda.py",
+      "bytes": 27926
+    },
+    {
+      "path": "codigo/operational_crew.py",
+      "bytes": 3483
+    },
+    {
+      "path": "codigo/operational_dependencies.py",
+      "bytes": 877
+    },
+    {
+      "path": "codigo/operational_errors.py",
+      "bytes": 2362
+    },
+    {
+      "path": "codigo/operational_execution.py",
+      "bytes": 5609
+    },
+    {
+      "path": "codigo/operational_insights.py",
+      "bytes": 13606
+    },
+    {
+      "path": "codigo/operational_integrity.py",
+      "bytes": 6170
+    },
+    {
+      "path": "codigo/operational_metrics.py",
+      "bytes": 1106
+    },
+    {
+      "path": "codigo/operational_policy.py",
+      "bytes": 4586
+    },
+    {
+      "path": "codigo/operational_state.py",
+      "bytes": 1801
+    },
+    {
+      "path": "codigo/order_review.py",
+      "bytes": 5001
+    },
+    {
+      "path": "codigo/os_policy.py",
+      "bytes": 638
+    },
+    {
+      "path": "codigo/package-lock.json",
+      "bytes": 12037
+    },
+    {
+      "path": "codigo/package.json",
+      "bytes": 375
+    },
+    {
+      "path": "codigo/page_content.py",
+      "bytes": 11540
+    },
+    {
+      "path": "codigo/pcm_homologacao.py",
+      "bytes": 3992
+    },
+    {
+      "path": "codigo/pcm_install.py",
+      "bytes": 22919
+    },
+    {
+      "path": "codigo/pcm_parar.py",
+      "bytes": 7705
+    },
+    {
+      "path": "codigo/pdf_report.py",
+      "bytes": 17171
+    },
+    {
+      "path": "codigo/performance.py",
+      "bytes": 7755
+    },
+    {
+      "path": "codigo/physical_occupancy.py",
+      "bytes": 2143
+    },
+    {
+      "path": "codigo/physical_registry.py",
+      "bytes": 6127
+    },
+    {
+      "path": "codigo/physical_review.py",
+      "bytes": 3947
+    },
+    {
+      "path": "codigo/physical_visits.py",
+      "bytes": 3397
+    },
+    {
+      "path": "codigo/planning.py",
+      "bytes": 30685
+    },
+    {
+      "path": "codigo/planning_process.py",
+      "bytes": 9820
+    },
+    {
+      "path": "codigo/precedence_exception.py",
+      "bytes": 3867
+    },
+    {
+      "path": "codigo/preflight.py",
+      "bytes": 9695
+    },
+    {
+      "path": "codigo/progress.py",
+      "bytes": 1544
+    },
+    {
+      "path": "codigo/project_migration.py",
+      "bytes": 10996
+    },
+    {
+      "path": "codigo/pyproject.toml",
+      "bytes": 375
+    },
+    {
+      "path": "codigo/qrcode/LICENSE",
+      "bytes": 2143
+    },
+    {
+      "path": "codigo/qrcode/LUT.py",
+      "bytes": 3599
+    },
+    {
+      "path": "codigo/qrcode/__init__.py",
+      "bytes": 645
+    },
+    {
+      "path": "codigo/qrcode/base.py",
+      "bytes": 7288
+    },
+    {
+      "path": "codigo/qrcode/compat/__init__.py",
+      "bytes": 0
+    },
+    {
+      "path": "codigo/qrcode/compat/etree.py",
+      "bytes": 152
+    },
+    {
+      "path": "codigo/qrcode/compat/png.py",
+      "bytes": 171
+    },
+    {
+      "path": "codigo/qrcode/console_scripts.py",
+      "bytes": 5558
+    },
+    {
+      "path": "codigo/qrcode/constants.py",
+      "bytes": 106
+    },
+    {
+      "path": "codigo/qrcode/exceptions.py",
+      "bytes": 45
+    },
+    {
+      "path": "codigo/qrcode/image/__init__.py",
+      "bytes": 0
+    },
+    {
+      "path": "codigo/qrcode/image/base.py",
+      "bytes": 4965
+    },
+    {
+      "path": "codigo/qrcode/image/pil.py",
+      "bytes": 1589
+    },
+    {
+      "path": "codigo/qrcode/image/pure.py",
+      "bytes": 1525
+    },
+    {
+      "path": "codigo/qrcode/image/styledpil.py",
+      "bytes": 4951
+    },
+    {
+      "path": "codigo/qrcode/image/styles/__init__.py",
+      "bytes": 0
+    },
+    {
+      "path": "codigo/qrcode/image/styles/colormasks.py",
+      "bytes": 7936
+    },
+    {
+      "path": "codigo/qrcode/image/styles/moduledrawers/__init__.py",
+      "bytes": 430
+    },
+    {
+      "path": "codigo/qrcode/image/styles/moduledrawers/base.py",
+      "bytes": 1019
+    },
+    {
+      "path": "codigo/qrcode/image/styles/moduledrawers/pil.py",
+      "bytes": 9773
+    },
+    {
+      "path": "codigo/qrcode/image/styles/moduledrawers/svg.py",
+      "bytes": 3936
+    },
+    {
+      "path": "codigo/qrcode/image/svg.py",
+      "bytes": 5188
+    },
+    {
+      "path": "codigo/qrcode/main.py",
+      "bytes": 16869
+    },
+    {
+      "path": "codigo/qrcode/release.py",
+      "bytes": 1080
+    },
+    {
+      "path": "codigo/qrcode/util.py",
+      "bytes": 17103
+    },
+    {
+      "path": "codigo/recoverable_dialog.py",
+      "bytes": 2716
+    },
+    {
+      "path": "codigo/recovery_check.py",
+      "bytes": 3482
+    },
+    {
+      "path": "codigo/relational_model.py",
+      "bytes": 11774
+    },
+    {
+      "path": "codigo/release.json",
+      "bytes": 166
+    },
+    {
+      "path": "codigo/release_fingerprint.py",
+      "bytes": 1317
+    },
+    {
+      "path": "codigo/reliability.py",
+      "bytes": 38179
+    },
+    {
+      "path": "codigo/replan.py",
+      "bytes": 10765
+    },
+    {
+      "path": "codigo/report.py",
+      "bytes": 10616
+    },
+    {
+      "path": "codigo/requirements-dev.txt",
+      "bytes": 615
+    },
+    {
+      "path": "codigo/resource_review.py",
+      "bytes": 5691
+    },
+    {
+      "path": "codigo/routine_api.py",
+      "bytes": 8039
+    },
+    {
+      "path": "codigo/routine_lifecycle.py",
+      "bytes": 12944
+    },
+    {
+      "path": "codigo/routine_maintenance.py",
+      "bytes": 57114
+    },
+    {
+      "path": "codigo/routine_preview.py",
+      "bytes": 4932
+    },
+    {
+      "path": "codigo/routine_projection.py",
+      "bytes": 4697
+    },
+    {
+      "path": "codigo/scope.py",
+      "bytes": 11332
+    },
+    {
+      "path": "codigo/security-policy.json.example",
+      "bytes": 85
+    },
+    {
+      "path": "codigo/server_dashboard.py",
+      "bytes": 3218
+    },
+    {
+      "path": "codigo/server_policy.py",
+      "bytes": 2372
+    },
+    {
+      "path": "codigo/shift_events.py",
+      "bytes": 2392
+    },
+    {
+      "path": "codigo/smtp_secret.py",
+      "bytes": 2127
+    },
+    {
+      "path": "codigo/standards.py",
+      "bytes": 28328
+    },
+    {
+      "path": "codigo/start_confirmation.py",
+      "bytes": 1536
+    },
+    {
+      "path": "codigo/startup_runner.py",
+      "bytes": 3648
+    },
+    {
+      "path": "codigo/state_delta.py",
+      "bytes": 1291
+    },
+    {
+      "path": "codigo/static/access.css",
+      "bytes": 1572
+    },
+    {
+      "path": "codigo/static/advanced-planning.js",
+      "bytes": 2245
+    },
+    {
+      "path": "codigo/static/agenda-adherence.js",
+      "bytes": 7608
+    },
+    {
+      "path": "codigo/static/agenda-drag.js",
+      "bytes": 4556
+    },
+    {
+      "path": "codigo/static/agenda-intelligence.js",
+      "bytes": 8385
+    },
+    {
+      "path": "codigo/static/agenda-page-export.js",
+      "bytes": 15678
+    },
+    {
+      "path": "codigo/static/agenda-render.js",
+      "bytes": 1395
+    },
+    {
+      "path": "codigo/static/agenda-timeline.js",
+      "bytes": 9433
+    },
+    {
+      "path": "codigo/static/agenda-workspace.js",
+      "bytes": 11929
+    },
+    {
+      "path": "codigo/static/app.js",
+      "bytes": 784836
+    },
+    {
+      "path": "codigo/static/boot.js",
+      "bytes": 4929
+    },
+    {
+      "path": "codigo/static/box-queue.js",
+      "bytes": 7422
+    },
+    {
+      "path": "codigo/static/catalogo-cadastros.xlsx",
+      "bytes": 16395
+    },
+    {
+      "path": "codigo/static/command-center.js",
+      "bytes": 4207
+    },
+    {
+      "path": "codigo/static/completed.css",
+      "bytes": 7312
+    },
+    {
+      "path": "codigo/static/completed.js",
+      "bytes": 2547
+    },
+    {
+      "path": "codigo/static/components.css",
+      "bytes": 53162
+    },
+    {
+      "path": "codigo/static/cost-center-ui.js",
+      "bytes": 17136
+    },
+    {
+      "path": "codigo/static/cost-views.js",
+      "bytes": 10872
+    },
+    {
+      "path": "codigo/static/costs.js",
+      "bytes": 7286
+    },
+    {
+      "path": "codigo/static/csv.js",
+      "bytes": 317
+    },
+    {
+      "path": "codigo/static/data-source-ui.js",
+      "bytes": 7227
+    },
+    {
+      "path": "codigo/static/date-review.js",
+      "bytes": 1360
+    },
+    {
+      "path": "codigo/static/day-brief.js",
+      "bytes": 4549
+    },
+    {
+      "path": "codigo/static/decision-kpis.js",
+      "bytes": 1683
+    },
+    {
+      "path": "codigo/static/design-system.css",
+      "bytes": 15263
+    },
+    {
+      "path": "codigo/static/digital-twin-next.js",
+      "bytes": 3938
+    },
+    {
+      "path": "codigo/static/digital-twin.js",
+      "bytes": 4182
+    },
+    {
+      "path": "codigo/static/exception-center.js",
+      "bytes": 2591
+    },
+    {
+      "path": "codigo/static/execution-fields.js",
+      "bytes": 775
+    },
+    {
+      "path": "codigo/static/executive.css",
+      "bytes": 23065
+    },
+    {
+      "path": "codigo/static/executive.js",
+      "bytes": 4873
+    },
+    {
+      "path": "codigo/static/fleet-history.js",
+      "bytes": 1539
+    },
+    {
+      "path": "codigo/static/fleet-identity.js",
+      "bytes": 751
+    },
+    {
+      "path": "codigo/static/fleet-passport.js",
+      "bytes": 9699
+    },
+    {
+      "path": "codigo/static/fleet-stages.js",
+      "bytes": 3333
+    },
+    {
+      "path": "codigo/static/follow-up.js",
+      "bytes": 10975
+    },
+    {
+      "path": "codigo/static/fonts.js",
+      "bytes": 1708
+    },
+    {
+      "path": "codigo/static/group-performance.js",
+      "bytes": 11609
+    },
+    {
+      "path": "codigo/static/icons.js",
+      "bytes": 6322
+    },
+    {
+      "path": "codigo/static/impediments.js",
+      "bytes": 1208
+    },
+    {
+      "path": "codigo/static/index.html",
+      "bytes": 1391
+    },
+    {
+      "path": "codigo/static/interface.css",
+      "bytes": 23116
+    },
+    {
+      "path": "codigo/static/layout-page.js",
+      "bytes": 23315
+    },
+    {
+      "path": "codigo/static/layout.js",
+      "bytes": 8211
+    },
+    {
+      "path": "codigo/static/maintenance-dialog.js",
+      "bytes": 23468
+    },
+    {
+      "path": "codigo/static/maity-logo.png",
+      "bytes": 19852
+    },
+    {
+      "path": "codigo/static/mobile-check.css",
+      "bytes": 1127
+    },
+    {
+      "path": "codigo/static/mobile-check.html",
+      "bytes": 1816
+    },
+    {
+      "path": "codigo/static/mobile-check.js",
+      "bytes": 4300
+    },
+    {
+      "path": "codigo/static/mobile-module.js",
+      "bytes": 128
+    },
+    {
+      "path": "codigo/static/navigation.js",
+      "bytes": 931
+    },
+    {
+      "path": "codigo/static/numeric-standard.css",
+      "bytes": 12118
+    },
+    {
+      "path": "codigo/static/office-agenda.js",
+      "bytes": 6123
+    },
+    {
+      "path": "codigo/static/office-board.js",
+      "bytes": 3618
+    },
+    {
+      "path": "codigo/static/office-digital.css",
+      "bytes": 14396
+    },
+    {
+      "path": "codigo/static/office-icons.js",
+      "bytes": 3617
+    },
+    {
+      "path": "codigo/static/office-icons/01_colhedora_cana_john_deere.webp",
+      "bytes": 75250
+    },
+    {
+      "path": "codigo/static/office-icons/02_motobomba_tca_10_12.webp",
+      "bytes": 96218
+    },
+    {
+      "path": "codigo/static/office-icons/03_transbordo_santa_izabel_22t.webp",
+      "bytes": 109732
+    },
+    {
+      "path": "codigo/static/office-icons/04_caminhao_atego_2730_basculante.webp",
+      "bytes": 58614
+    },
+    {
+      "path": "codigo/static/office-icons/05_oficina_ar_condicionado.webp",
+      "bytes": 90912
+    },
+    {
+      "path": "codigo/static/office-icons/06_pa_carregadeira_l60w.webp",
+      "bytes": 68664
+    },
+    {
+      "path": "codigo/static/office-icons/07_motoniveladora_caterpillar.webp",
+      "bytes": 80926
+    },
+    {
+      "path": "codigo/static/office-icons/08_escavadeira_caterpillar.webp",
+      "bytes": 90228
+    },
+    {
+      "path": "codigo/static/office-icons/09_carretel_irrigabras.webp",
+      "bytes": 72476
+    },
+    {
+      "path": "codigo/static/office-icons/10_reboque_canavieiro.webp",
+      "bytes": 104502
+    },
+    {
+      "path": "codigo/static/office-icons/11_pit_stop_borracharia.webp",
+      "bytes": 85326
+    },
+    {
+      "path": "codigo/static/office-icons/12_eletrobomba_casa_vinhaca.webp",
+      "bytes": 80126
+    },
+    {
+      "path": "codigo/static/office-icons/13_trator_leve.webp",
+      "bytes": 5852
+    },
+    {
+      "path": "codigo/static/office-icons/14_trator_medio.webp",
+      "bytes": 5722
+    },
+    {
+      "path": "codigo/static/office-icons/15_trator_pesado.webp",
+      "bytes": 6174
+    },
+    {
+      "path": "codigo/static/office-icons/16_retroescavadeira.webp",
+      "bytes": 6316
+    },
+    {
+      "path": "codigo/static/office-icons/17_pulverizador.webp",
+      "bytes": 6408
+    },
+    {
+      "path": "codigo/static/office-icons/18_carregadeira_cana.webp",
+      "bytes": 6920
+    },
+    {
+      "path": "codigo/static/office-icons/19_caminhao_bau.webp",
+      "bytes": 5098
+    },
+    {
+      "path": "codigo/static/office-icons/20_caminhao_pipa.webp",
+      "bytes": 6104
+    },
+    {
+      "path": "codigo/static/office-icons/21_caminhao_munck.webp",
+      "bytes": 6976
+    },
+    {
+      "path": "codigo/static/office-icons/22_caminhao_prancha.webp",
+      "bytes": 5466
+    },
+    {
+      "path": "codigo/static/office-icons/23_caminhao_comboio.webp",
+      "bytes": 5832
+    },
+    {
+      "path": "codigo/static/office-icons/24_caminhao_calda.webp",
+      "bytes": 5862
+    },
+    {
+      "path": "codigo/static/office-icons/25_caminhao_servico.webp",
+      "bytes": 5112
+    },
+    {
+      "path": "codigo/static/office-icons/26_equipamento_servico.webp",
+      "bytes": 5576
+    },
+    {
+      "path": "codigo/static/office-icons/27_box_mecanica.webp",
+      "bytes": 6848
+    },
+    {
+      "path": "codigo/static/office-icons/28_box_eletrica.webp",
+      "bytes": 6562
+    },
+    {
+      "path": "codigo/static/office-icons/29_box_caldeiraria.webp",
+      "bytes": 7014
+    },
+    {
+      "path": "codigo/static/office-icons/30_box_lubrificacao.webp",
+      "bytes": 6672
+    },
+    {
+      "path": "codigo/static/office-icons/31_box_pintura.webp",
+      "bytes": 6824
+    },
+    {
+      "path": "codigo/static/office-icons/32_box_externo.webp",
+      "bytes": 4772
+    },
+    {
+      "path": "codigo/static/office-icons/33_box_caminhoes.webp",
+      "bytes": 6684
+    },
+    {
+      "path": "codigo/static/office-icons/34_box_carretel.webp",
+      "bytes": 6354
+    },
+    {
+      "path": "codigo/static/office-icons/35_box_colhedora.webp",
+      "bytes": 6966
+    },
+    {
+      "path": "codigo/static/office-icons/36_box_motobomba.webp",
+      "bytes": 6572
+    },
+    {
+      "path": "codigo/static/office-icons/37_box_maquinas.webp",
+      "bytes": 7020
+    },
+    {
+      "path": "codigo/static/office-icons/38_box_reboques.webp",
+      "bytes": 6264
+    },
+    {
+      "path": "codigo/static/office-icons/39_box_transbordos.webp",
+      "bytes": 6688
+    },
+    {
+      "path": "codigo/static/office-icons/40_box_eletrobomba.webp",
+      "bytes": 6848
+    },
+    {
+      "path": "codigo/static/office-icons/41_box_servico.webp",
+      "bytes": 6402
+    },
+    {
+      "path": "codigo/static/office-icons/42_area_vivencia.webp",
+      "bytes": 72278
+    },
+    {
+      "path": "codigo/static/office-icons/43_aplicador_vinhaca_nonino.webp",
+      "bytes": 110992
+    },
+    {
+      "path": "codigo/static/office-icons/44_tanque_vinhaca.webp",
+      "bytes": 59706
+    },
+    {
+      "path": "codigo/static/office-intelligence.js",
+      "bytes": 1808
+    },
+    {
+      "path": "codigo/static/office-shapes.js",
+      "bytes": 5826
+    },
+    {
+      "path": "codigo/static/office.js",
+      "bytes": 64862
+    },
+    {
+      "path": "codigo/static/operation.css",
+      "bytes": 56078
+    },
+    {
+      "path": "codigo/static/operational-decisions.js",
+      "bytes": 4815
+    },
+    {
+      "path": "codigo/static/operational-insights.js",
+      "bytes": 5517
+    },
+    {
+      "path": "codigo/static/operational-metrics.js",
+      "bytes": 3180
+    },
+    {
+      "path": "codigo/static/order-review.js",
+      "bytes": 3374
+    },
+    {
+      "path": "codigo/static/outbox-db.js",
+      "bytes": 3471
+    },
+    {
+      "path": "codigo/static/page-content.js",
+      "bytes": 16165
+    },
+    {
+      "path": "codigo/static/page-editor.js",
+      "bytes": 11519
+    },
+    {
+      "path": "codigo/static/performance.css",
+      "bytes": 2086
+    },
+    {
+      "path": "codigo/static/performance.js",
+      "bytes": 5870
+    },
+    {
+      "path": "codigo/static/personal-preferences.js",
+      "bytes": 1275
+    },
+    {
+      "path": "codigo/static/physical-chart.js",
+      "bytes": 17807
+    },
+    {
+      "path": "codigo/static/planning-intelligence.js",
+      "bytes": 2676
+    },
+    {
+      "path": "codigo/static/plant-editor.js",
+      "bytes": 31488
+    },
+    {
+      "path": "codigo/static/plant.css",
+      "bytes": 37305
+    },
+    {
+      "path": "codigo/static/plant2d.js",
+      "bytes": 7998
+    },
+    {
+      "path": "codigo/static/pptxgen-bundle.js",
+      "bytes": 460216
+    },
+    {
+      "path": "codigo/static/print.css",
+      "bytes": 5703
+    },
+    {
+      "path": "codigo/static/readiness.js",
+      "bytes": 773
+    },
+    {
+      "path": "codigo/static/refinement.css",
+      "bytes": 17109
+    },
+    {
+      "path": "codigo/static/reliability-bars.js",
+      "bytes": 1870
+    },
+    {
+      "path": "codigo/static/reliability-charts.js",
+      "bytes": 10840
+    },
+    {
+      "path": "codigo/static/reliability-stories.css",
+      "bytes": 2518
+    },
+    {
+      "path": "codigo/static/reliability-stories.js",
+      "bytes": 3181
+    },
+    {
+      "path": "codigo/static/reliability.js",
+      "bytes": 24094
+    },
+    {
+      "path": "codigo/static/resource-calendar.js",
+      "bytes": 702
+    },
+    {
+      "path": "codigo/static/responsive.css",
+      "bytes": 11711
+    },
+    {
+      "path": "codigo/static/routine-ui.js",
+      "bytes": 103672
+    },
+    {
+      "path": "codigo/static/routine.css",
+      "bytes": 42538
+    },
+    {
+      "path": "codigo/static/security.js",
+      "bytes": 5873
+    },
+    {
+      "path": "codigo/static/skip-days.js",
+      "bytes": 2682
+    },
+    {
+      "path": "codigo/static/style.css",
+      "bytes": 166181
+    },
+    {
+      "path": "codigo/static/team-occupancy.js",
+      "bytes": 10103
+    },
+    {
+      "path": "codigo/static/three.js",
+      "bytes": 1272972
+    },
+    {
+      "path": "codigo/static/tv-layout.js",
+      "bytes": 18096
+    },
+    {
+      "path": "codigo/static/tv-playlist-editor.js",
+      "bytes": 6916
+    },
+    {
+      "path": "codigo/static/tv-preferences.js",
+      "bytes": 4516
+    },
+    {
+      "path": "codigo/static/util.js",
+      "bytes": 1923
+    },
+    {
+      "path": "codigo/static/week-grid.js",
+      "bytes": 2065
+    },
+    {
+      "path": "codigo/static/week-overview.js",
+      "bytes": 5709
+    },
+    {
+      "path": "codigo/static/weekly-fleet-board.js",
+      "bytes": 6694
+    },
+    {
+      "path": "codigo/static/weekly-pdf.js",
+      "bytes": 7251
+    },
+    {
+      "path": "codigo/static/weekly-powerpoint.js",
+      "bytes": 28840
+    },
+    {
+      "path": "codigo/static/workspace.js",
+      "bytes": 4654
+    },
+    {
+      "path": "codigo/static/xlsx-writer.js",
+      "bytes": 8701
+    },
+    {
+      "path": "codigo/static_delivery.py",
+      "bytes": 5947
+    },
+    {
+      "path": "codigo/storage.py",
+      "bytes": 25410
+    },
+    {
+      "path": "codigo/targets.py",
+      "bytes": 5785
+    },
+    {
+      "path": "codigo/tests/browser_clock.mjs",
+      "bytes": 1538
+    },
+    {
+      "path": "codigo/tests/check_action_editor.mjs",
+      "bytes": 10145
+    },
+    {
+      "path": "codigo/tests/check_advanced_planning.mjs",
+      "bytes": 1502
+    },
+    {
+      "path": "codigo/tests/check_agenda_adherence.mjs",
+      "bytes": 2042
+    },
+    {
+      "path": "codigo/tests/check_agenda_compact_browser.py",
+      "bytes": 4415
+    },
+    {
+      "path": "codigo/tests/check_agenda_drag.mjs",
+      "bytes": 2293
+    },
+    {
+      "path": "codigo/tests/check_agenda_drag_browser.py",
+      "bytes": 4136
+    },
+    {
+      "path": "codigo/tests/check_agenda_intelligence.mjs",
+      "bytes": 1281
+    },
+    {
+      "path": "codigo/tests/check_agenda_page_export.mjs",
+      "bytes": 770
+    },
+    {
+      "path": "codigo/tests/check_agenda_timeline.mjs",
+      "bytes": 1645
+    },
+    {
+      "path": "codigo/tests/check_agenda_workspace.mjs",
+      "bytes": 3701
+    },
+    {
+      "path": "codigo/tests/check_all_pages_responsive_browser.py",
+      "bytes": 14737
+    },
+    {
+      "path": "codigo/tests/check_box_drag.mjs",
+      "bytes": 9496
+    },
+    {
+      "path": "codigo/tests/check_box_permanence.mjs",
+      "bytes": 3398
+    },
+    {
+      "path": "codigo/tests/check_box_queue.mjs",
+      "bytes": 13984
+    },
+    {
+      "path": "codigo/tests/check_box_queue_logic.mjs",
+      "bytes": 6361
+    },
+    {
+      "path": "codigo/tests/check_browser_clock.mjs",
+      "bytes": 1300
+    },
+    {
+      "path": "codigo/tests/check_command_center.mjs",
+      "bytes": 1874
+    },
+    {
+      "path": "codigo/tests/check_completed_fleets.mjs",
+      "bytes": 1976
+    },
+    {
+      "path": "codigo/tests/check_corporate_powerpoint.mjs",
+      "bytes": 1531
+    },
+    {
+      "path": "codigo/tests/check_costs.mjs",
+      "bytes": 16982
+    },
+    {
+      "path": "codigo/tests/check_costs_logic.mjs",
+      "bytes": 4951
+    },
+    {
+      "path": "codigo/tests/check_day_brief.mjs",
+      "bytes": 1759
+    },
+    {
+      "path": "codigo/tests/check_decision_kpis.mjs",
+      "bytes": 1114
+    },
+    {
+      "path": "codigo/tests/check_delivery_curve.mjs",
+      "bytes": 1563
+    },
+    {
+      "path": "codigo/tests/check_delivery_curve_browser.py",
+      "bytes": 3495
+    },
+    {
+      "path": "codigo/tests/check_delivery_tv_deck.py",
+      "bytes": 4375
+    },
+    {
+      "path": "codigo/tests/check_digital_office.mjs",
+      "bytes": 3834
+    },
+    {
+      "path": "codigo/tests/check_digital_twin.mjs",
+      "bytes": 1525
+    },
+    {
+      "path": "codigo/tests/check_executive.mjs",
+      "bytes": 2034
+    },
+    {
+      "path": "codigo/tests/check_executive_tv_browser.py",
+      "bytes": 2653
+    },
+    {
+      "path": "codigo/tests/check_executive_view.mjs",
+      "bytes": 5266
+    },
+    {
+      "path": "codigo/tests/check_filters_responsive_browser.py",
+      "bytes": 3490
+    },
+    {
+      "path": "codigo/tests/check_fleet_history_tv.mjs",
+      "bytes": 1914
+    },
+    {
+      "path": "codigo/tests/check_fleet_identity.mjs",
+      "bytes": 2374
+    },
+    {
+      "path": "codigo/tests/check_fleet_stages_logic.mjs",
+      "bytes": 3509
+    },
+    {
+      "path": "codigo/tests/check_follow_up.mjs",
+      "bytes": 13390
+    },
+    {
+      "path": "codigo/tests/check_frotas_boxes.mjs",
+      "bytes": 22569
+    },
+    {
+      "path": "codigo/tests/check_frotas_cartoes.mjs",
+      "bytes": 11012
+    },
+    {
+      "path": "codigo/tests/check_group_performance.mjs",
+      "bytes": 2423
+    },
+    {
+      "path": "codigo/tests/check_header_responsive_browser.py",
+      "bytes": 3268
+    },
+    {
+      "path": "codigo/tests/check_impediments.mjs",
+      "bytes": 1627
+    },
+    {
+      "path": "codigo/tests/check_layout_print_browser.py",
+      "bytes": 12197
+    },
+    {
+      "path": "codigo/tests/check_metrics.mjs",
+      "bytes": 1606
+    },
+    {
+      "path": "codigo/tests/check_movement_719.mjs",
+      "bytes": 1376
+    },
+    {
+      "path": "codigo/tests/check_names.mjs",
+      "bytes": 1015
+    },
+    {
+      "path": "codigo/tests/check_nav.mjs",
+      "bytes": 12318
+    },
+    {
+      "path": "codigo/tests/check_office.mjs",
+      "bytes": 26966
+    },
+    {
+      "path": "codigo/tests/check_office_agenda.mjs",
+      "bytes": 2585
+    },
+    {
+      "path": "codigo/tests/check_office_intelligence.mjs",
+      "bytes": 1850
+    },
+    {
+      "path": "codigo/tests/check_office_page.mjs",
+      "bytes": 15382
+    },
+    {
+      "path": "codigo/tests/check_operation_menu.mjs",
+      "bytes": 608
+    },
+    {
+      "path": "codigo/tests/check_operational_decisions.mjs",
+      "bytes": 991
+    },
+    {
+      "path": "codigo/tests/check_operational_insights.mjs",
+      "bytes": 1006
+    },
+    {
+      "path": "codigo/tests/check_operational_metrics.mjs",
+      "bytes": 1581
+    },
+    {
+      "path": "codigo/tests/check_operational_week_views.mjs",
+      "bytes": 1771
+    },
+    {
+      "path": "codigo/tests/check_outbox_db.mjs",
+      "bytes": 2520
+    },
+    {
+      "path": "codigo/tests/check_outbox_db_browser.py",
+      "bytes": 2442
+    },
+    {
+      "path": "codigo/tests/check_page_content_dom.py",
+      "bytes": 2461
+    },
+    {
+      "path": "codigo/tests/check_passport_pause.mjs",
+      "bytes": 2720
+    },
+    {
+      "path": "codigo/tests/check_performance_view.mjs",
+      "bytes": 1675
+    },
+    {
+      "path": "codigo/tests/check_plant_editor.mjs",
+      "bytes": 7618
+    },
+    {
+      "path": "codigo/tests/check_replan.mjs",
+      "bytes": 22773
+    },
+    {
+      "path": "codigo/tests/check_round_662.mjs",
+      "bytes": 12939
+    },
+    {
+      "path": "codigo/tests/check_round_663.mjs",
+      "bytes": 12996
+    },
+    {
+      "path": "codigo/tests/check_round_670.mjs",
+      "bytes": 15726
+    },
+    {
+      "path": "codigo/tests/check_round_680.mjs",
+      "bytes": 14724
+    },
+    {
+      "path": "codigo/tests/check_round_690.mjs",
+      "bytes": 27899
+    },
+    {
+      "path": "codigo/tests/check_round_692.mjs",
+      "bytes": 9212
+    },
+    {
+      "path": "codigo/tests/check_round_693.mjs",
+      "bytes": 14116
+    },
+    {
+      "path": "codigo/tests/check_round_694.mjs",
+      "bytes": 9194
+    },
+    {
+      "path": "codigo/tests/check_routine_interaction_browser.py",
+      "bytes": 4921
+    },
+    {
+      "path": "codigo/tests/check_service_stay.mjs",
+      "bytes": 5416
+    },
+    {
+      "path": "codigo/tests/check_service_stay_browser.py",
+      "bytes": 3079
+    },
+    {
+      "path": "codigo/tests/check_stage_entry_points.mjs",
+      "bytes": 3862
+    },
+    {
+      "path": "codigo/tests/check_storytelling.mjs",
+      "bytes": 2670
+    },
+    {
+      "path": "codigo/tests/check_storytelling_browser.py",
+      "bytes": 2284
+    },
+    {
+      "path": "codigo/tests/check_team_delays.mjs",
+      "bytes": 2036
+    },
+    {
+      "path": "codigo/tests/check_tv.mjs",
+      "bytes": 15668
+    },
+    {
+      "path": "codigo/tests/check_tv_adaptive_queue_browser.py",
+      "bytes": 2900
+    },
+    {
+      "path": "codigo/tests/check_tv_admin_http_browser.py",
+      "bytes": 6915
+    },
+    {
+      "path": "codigo/tests/check_tv_all_boxes.mjs",
+      "bytes": 4571
+    },
+    {
+      "path": "codigo/tests/check_tv_all_boxes_browser.py",
+      "bytes": 3232
+    },
+    {
+      "path": "codigo/tests/check_tv_card_limits_browser.py",
+      "bytes": 5901
+    },
+    {
+      "path": "codigo/tests/check_tv_cards.mjs",
+      "bytes": 606
+    },
+    {
+      "path": "codigo/tests/check_tv_filters_restore.mjs",
+      "bytes": 1861
+    },
+    {
+      "path": "codigo/tests/check_tv_grouped_admin_browser.py",
+      "bytes": 2870
+    },
+    {
+      "path": "codigo/tests/check_tv_pages.mjs",
+      "bytes": 16726
+    },
+    {
+      "path": "codigo/tests/check_tv_pagination_browser.py",
+      "bytes": 3903
+    },
+    {
+      "path": "codigo/tests/check_tv_preferences.mjs",
+      "bytes": 1534
+    },
+    {
+      "path": "codigo/tests/check_tv_preferences_browser.py",
+      "bytes": 171
+    },
+    {
+      "path": "codigo/tests/check_tv_queue_frames_browser.py",
+      "bytes": 6137
+    },
+    {
+      "path": "codigo/tests/check_tv_scroll_rc2.py",
+      "bytes": 228
+    },
+    {
+      "path": "codigo/tests/check_tv_separate_boxes_browser.py",
+      "bytes": 3214
+    },
+    {
+      "path": "codigo/tests/check_twin_control_next.mjs",
+      "bytes": 1219
+    },
+    {
+      "path": "codigo/tests/check_user_names.mjs",
+      "bytes": 8074
+    },
+    {
+      "path": "codigo/tests/check_v12618_export.mjs",
+      "bytes": 2661
+    },
+    {
+      "path": "codigo/tests/check_v1401_fixes.mjs",
+      "bytes": 1975
+    },
+    {
+      "path": "codigo/tests/check_v1411_ui.mjs",
+      "bytes": 2295
+    },
+    {
+      "path": "codigo/tests/check_v1412_navigation.mjs",
+      "bytes": 764
+    },
+    {
+      "path": "codigo/tests/check_v143_quality.mjs",
+      "bytes": 1588
+    },
+    {
+      "path": "codigo/tests/check_v143_quality_browser.py",
+      "bytes": 1483
+    },
+    {
+      "path": "codigo/tests/check_v150_consolidation.mjs",
+      "bytes": 1430
+    },
+    {
+      "path": "codigo/tests/check_v16_exceptions.mjs",
+      "bytes": 949
+    },
+    {
+      "path": "codigo/tests/check_v9_logic.mjs",
+      "bytes": 1517
+    },
+    {
+      "path": "codigo/tests/check_visible_queue.mjs",
+      "bytes": 4221
+    },
+    {
+      "path": "codigo/tests/check_week_shared_tv.mjs",
+      "bytes": 1283
+    },
+    {
+      "path": "codigo/tests/check_weekly_axis.mjs",
+      "bytes": 833
+    },
+    {
+      "path": "codigo/tests/check_weekly_fleet_board.mjs",
+      "bytes": 2870
+    },
+    {
+      "path": "codigo/tests/check_weekly_pdf.mjs",
+      "bytes": 1981
+    },
+    {
+      "path": "codigo/tests/check_weekly_powerpoint.mjs",
+      "bytes": 2119
+    },
+    {
+      "path": "codigo/tests/check_workspace.mjs",
+      "bytes": 1049
+    },
+    {
+      "path": "codigo/tests/fixtures.py",
+      "bytes": 7693
+    },
+    {
+      "path": "codigo/tests/qa_agenda_homologacao.py",
+      "bytes": 3732
+    },
+    {
+      "path": "codigo/tests/qa_agenda_pdf.py",
+      "bytes": 3238
+    },
+    {
+      "path": "codigo/tests/qa_corporate_setup_gui.py",
+      "bytes": 1784
+    },
+    {
+      "path": "codigo/tests/qa_demo_server.py",
+      "bytes": 7368
+    },
+    {
+      "path": "codigo/tests/qa_digital_office.py",
+      "bytes": 6255
+    },
+    {
+      "path": "codigo/tests/qa_network_portability_gui.py",
+      "bytes": 1241
+    },
+    {
+      "path": "codigo/tests/qa_onedrive_wizard.py",
+      "bytes": 1919
+    },
+    {
+      "path": "codigo/tests/qa_performance_browser.py",
+      "bytes": 2575
+    },
+    {
+      "path": "codigo/tests/qa_queue_server.py",
+      "bytes": 6306
+    },
+    {
+      "path": "codigo/tests/qa_recoverable_dialog_gui.py",
+      "bytes": 2813
+    },
+    {
+      "path": "codigo/tests/qa_refactor_browser.py",
+      "bytes": 2612
+    },
+    {
+      "path": "codigo/tests/qa_replan_server.py",
+      "bytes": 6208
+    },
+    {
+      "path": "codigo/tests/qa_scheduled_startup.py",
+      "bytes": 3575
+    },
+    {
+      "path": "codigo/tests/qa_scheduled_startup_gui.py",
+      "bytes": 2075
+    },
+    {
+      "path": "codigo/tests/qa_server_dashboard_gui.py",
+      "bytes": 5025
+    },
+    {
+      "path": "codigo/tests/qa_tv_geometry.py",
+      "bytes": 2386
+    },
+    {
+      "path": "codigo/tests/run_all.py",
+      "bytes": 19425
+    },
+    {
+      "path": "codigo/tests/run_module.py",
+      "bytes": 1911
+    },
+    {
+      "path": "codigo/tests/support.py",
+      "bytes": 4387
+    },
+    {
+      "path": "codigo/tests/test_activity_hours.py",
+      "bytes": 2116
+    },
+    {
+      "path": "codigo/tests/test_actual_times.py",
+      "bytes": 2857
+    },
+    {
+      "path": "codigo/tests/test_admission_staff.py",
+      "bytes": 6502
+    },
+    {
+      "path": "codigo/tests/test_agenda_causes.py",
+      "bytes": 4161
+    },
+    {
+      "path": "codigo/tests/test_agenda_drag_dates.py",
+      "bytes": 2469
+    },
+    {
+      "path": "codigo/tests/test_agenda_intelligence.py",
+      "bytes": 2243
+    },
+    {
+      "path": "codigo/tests/test_agenda_lifecycle.py",
+      "bytes": 4242
+    },
+    {
+      "path": "codigo/tests/test_agenda_optimizer.py",
+      "bytes": 4661
+    },
+    {
+      "path": "codigo/tests/test_agenda_stage_move.py",
+      "bytes": 2685
+    },
+    {
+      "path": "codigo/tests/test_agenda_storage.py",
+      "bytes": 4027
+    },
+    {
+      "path": "codigo/tests/test_api_compression.py",
+      "bytes": 7531
+    },
+    {
+      "path": "codigo/tests/test_block_presentation.py",
+      "bytes": 961
+    },
+    {
+      "path": "codigo/tests/test_box_exit.py",
+      "bytes": 36895
+    },
+    {
+      "path": "codigo/tests/test_box_flow.py",
+      "bytes": 16165
+    },
+    {
+      "path": "codigo/tests/test_box_pressure.py",
+      "bytes": 6950
+    },
+    {
+      "path": "codigo/tests/test_box_time.py",
+      "bytes": 5483
+    },
+    {
+      "path": "codigo/tests/test_cc_execution.py",
+      "bytes": 5000
+    },
+    {
+      "path": "codigo/tests/test_certificate_center.py",
+      "bytes": 4977
+    },
+    {
+      "path": "codigo/tests/test_certificate_lifecycle.py",
+      "bytes": 6342
+    },
+    {
+      "path": "codigo/tests/test_config_package.py",
+      "bytes": 1485
+    },
+    {
+      "path": "codigo/tests/test_confirmed_entry_queue.py",
+      "bytes": 4089
+    },
+    {
+      "path": "codigo/tests/test_consolidation.py",
+      "bytes": 5468
+    },
+    {
+      "path": "codigo/tests/test_consolidation_guardrails.py",
+      "bytes": 3781
+    },
+    {
+      "path": "codigo/tests/test_corporate_autostart.py",
+      "bytes": 6493
+    },
+    {
+      "path": "codigo/tests/test_corporate_server.py",
+      "bytes": 4179
+    },
+    {
+      "path": "codigo/tests/test_corporate_setup.py",
+      "bytes": 2899
+    },
+    {
+      "path": "codigo/tests/test_costs.py",
+      "bytes": 21398
+    },
+    {
+      "path": "codigo/tests/test_curva.py",
+      "bytes": 106600
+    },
+    {
+      "path": "codigo/tests/test_data_maintenance.py",
+      "bytes": 6048
+    },
+    {
+      "path": "codigo/tests/test_date_revision.py",
+      "bytes": 3126
+    },
+    {
+      "path": "codigo/tests/test_deployment.py",
+      "bytes": 6241
+    },
+    {
+      "path": "codigo/tests/test_dispatch_priorities.py",
+      "bytes": 2192
+    },
+    {
+      "path": "codigo/tests/test_engine.py",
+      "bytes": 30943
+    },
+    {
+      "path": "codigo/tests/test_excel_preview.py",
+      "bytes": 8986
+    },
+    {
+      "path": "codigo/tests/test_excel_slot.py",
+      "bytes": 1893
+    },
+    {
+      "path": "codigo/tests/test_execution_log.py",
+      "bytes": 3574
+    },
+    {
+      "path": "codigo/tests/test_executor_exclusivity.py",
+      "bytes": 3106
+    },
+    {
+      "path": "codigo/tests/test_fleet_readiness.py",
+      "bytes": 3489
+    },
+    {
+      "path": "codigo/tests/test_followup.py",
+      "bytes": 21438
+    },
+    {
+      "path": "codigo/tests/test_hosting_manager.py",
+      "bytes": 1790
+    },
+    {
+      "path": "codigo/tests/test_installation_lifecycle.py",
+      "bytes": 3961
+    },
+    {
+      "path": "codigo/tests/test_integrated_planning.py",
+      "bytes": 6501
+    },
+    {
+      "path": "codigo/tests/test_integrity_consolidation.py",
+      "bytes": 20783
+    },
+    {
+      "path": "codigo/tests/test_launchers.py",
+      "bytes": 1291
+    },
+    {
+      "path": "codigo/tests/test_legacy_box_specialty.py",
+      "bytes": 571
+    },
+    {
+      "path": "codigo/tests/test_live_agenda.py",
+      "bytes": 4494
+    },
+    {
+      "path": "codigo/tests/test_mail.py",
+      "bytes": 25360
+    },
+    {
+      "path": "codigo/tests/test_mobile_diagnostics.py",
+      "bytes": 4054
+    },
+    {
+      "path": "codigo/tests/test_movement_719.py",
+      "bytes": 1552
+    },
+    {
+      "path": "codigo/tests/test_movement_audit.py",
+      "bytes": 6287
+    },
+    {
+      "path": "codigo/tests/test_names.py",
+      "bytes": 34193
+    },
+    {
+      "path": "codigo/tests/test_network_diagnostics.py",
+      "bytes": 3138
+    },
+    {
+      "path": "codigo/tests/test_network_portability.py",
+      "bytes": 7933
+    },
+    {
+      "path": "codigo/tests/test_network_security.py",
+      "bytes": 3180
+    },
+    {
+      "path": "codigo/tests/test_onedrive_support.py",
+      "bytes": 7325
+    },
+    {
+      "path": "codigo/tests/test_operational_agenda.py",
+      "bytes": 5979
+    },
+    {
+      "path": "codigo/tests/test_operational_foundation.py",
+      "bytes": 2938
+    },
+    {
+      "path": "codigo/tests/test_operational_insights.py",
+      "bytes": 4762
+    },
+    {
+      "path": "codigo/tests/test_operational_integrity.py",
+      "bytes": 4133
+    },
+    {
+      "path": "codigo/tests/test_operational_metrics.py",
+      "bytes": 2780
+    },
+    {
+      "path": "codigo/tests/test_operational_priority.py",
+      "bytes": 2306
+    },
+    {
+      "path": "codigo/tests/test_outbox_receipts.py",
+      "bytes": 1281
+    },
+    {
+      "path": "codigo/tests/test_pause_reason.py",
+      "bytes": 3192
+    },
+    {
+      "path": "codigo/tests/test_pcm_connect.py",
+      "bytes": 2892
+    },
+    {
+      "path": "codigo/tests/test_pcm_install.py",
+      "bytes": 6008
+    },
+    {
+      "path": "codigo/tests/test_pcm_parar.py",
+      "bytes": 3038
+    },
+    {
+      "path": "codigo/tests/test_performance.py",
+      "bytes": 4793
+    },
+    {
+      "path": "codigo/tests/test_physical_weight.py",
+      "bytes": 870
+    },
+    {
+      "path": "codigo/tests/test_planning_process.py",
+      "bytes": 16893
+    },
+    {
+      "path": "codigo/tests/test_plant_layout.py",
+      "bytes": 17690
+    },
+    {
+      "path": "codigo/tests/test_precedence_exception.py",
+      "bytes": 6676
+    },
+    {
+      "path": "codigo/tests/test_progress_outside.py",
+      "bytes": 4330
+    },
+    {
+      "path": "codigo/tests/test_project_migration.py",
+      "bytes": 7958
+    },
+    {
+      "path": "codigo/tests/test_recovery_check.py",
+      "bytes": 1460
+    },
+    {
+      "path": "codigo/tests/test_refactor_718.py",
+      "bytes": 4935
+    },
+    {
+      "path": "codigo/tests/test_release_package.py",
+      "bytes": 8383
+    },
+    {
+      "path": "codigo/tests/test_release_version.py",
+      "bytes": 1686
+    },
+    {
+      "path": "codigo/tests/test_reliability_model01.py",
+      "bytes": 5483
+    },
+    {
+      "path": "codigo/tests/test_replan.py",
+      "bytes": 24901
+    },
+    {
+      "path": "codigo/tests/test_resource_gates.py",
+      "bytes": 3285
+    },
+    {
+      "path": "codigo/tests/test_resource_review.py",
+      "bytes": 2238
+    },
+    {
+      "path": "codigo/tests/test_response_after_commit.py",
+      "bytes": 2959
+    },
+    {
+      "path": "codigo/tests/test_retired_sections.py",
+      "bytes": 1879
+    },
+    {
+      "path": "codigo/tests/test_routine_http.py",
+      "bytes": 10500
+    },
+    {
+      "path": "codigo/tests/test_routine_late_execution.py",
+      "bytes": 4503
+    },
+    {
+      "path": "codigo/tests/test_routine_lifecycle.py",
+      "bytes": 4987
+    },
+    {
+      "path": "codigo/tests/test_routine_maintenance.py",
+      "bytes": 10871
+    },
+    {
+      "path": "codigo/tests/test_routine_reopen.py",
+      "bytes": 1198
+    },
+    {
+      "path": "codigo/tests/test_routine_reservation_edit.py",
+      "bytes": 2603
+    },
+    {
+      "path": "codigo/tests/test_routine_weekly_revision.py",
+      "bytes": 3384
+    },
+    {
+      "path": "codigo/tests/test_scheduled_startup.py",
+      "bytes": 6397
+    },
+    {
+      "path": "codigo/tests/test_scope.py",
+      "bytes": 42015
+    },
+    {
+      "path": "codigo/tests/test_security_headers.py",
+      "bytes": 4815
+    },
+    {
+      "path": "codigo/tests/test_server_dashboard.py",
+      "bytes": 1522
+    },
+    {
+      "path": "codigo/tests/test_server_policy.py",
+      "bytes": 5316
+    },
+    {
+      "path": "codigo/tests/test_stability_1313.py",
+      "bytes": 938
+    },
+    {
+      "path": "codigo/tests/test_stable_permanence.py",
+      "bytes": 1443
+    },
+    {
+      "path": "codigo/tests/test_standards.py",
+      "bytes": 18292
+    },
+    {
+      "path": "codigo/tests/test_start_confirmation.py",
+      "bytes": 4166
+    },
+    {
+      "path": "codigo/tests/test_static_delivery.py",
+      "bytes": 4716
+    },
+    {
+      "path": "codigo/tests/test_storage_indexes.py",
+      "bytes": 2144
+    },
+    {
+      "path": "codigo/tests/test_tv_card_settings.py",
+      "bytes": 2074
+    },
+    {
+      "path": "codigo/tests/test_tv_schedule_v10.py",
+      "bytes": 829
+    },
+    {
+      "path": "codigo/tests/test_unc_database_uri.py",
+      "bytes": 3123
+    },
+    {
+      "path": "codigo/tests/test_update_center.py",
+      "bytes": 6379
+    },
+    {
+      "path": "codigo/tests/test_update_http_transport.py",
+      "bytes": 1488
+    },
+    {
+      "path": "codigo/tests/test_v105_safety.py",
+      "bytes": 2834
+    },
+    {
+      "path": "codigo/tests/test_v1251_admission.py",
+      "bytes": 2087
+    },
+    {
+      "path": "codigo/tests/test_v1255_extensions.py",
+      "bytes": 6022
+    },
+    {
+      "path": "codigo/tests/test_v125_stability.py",
+      "bytes": 4147
+    },
+    {
+      "path": "codigo/tests/test_v1261_features.py",
+      "bytes": 17600
+    },
+    {
+      "path": "codigo/tests/test_v1262_features.py",
+      "bytes": 12681
+    },
+    {
+      "path": "codigo/tests/test_v1263_layout.py",
+      "bytes": 3206
+    },
+    {
+      "path": "codigo/tests/test_v126_accounts.py",
+      "bytes": 13405
+    },
+    {
+      "path": "codigo/tests/test_v126_rules.py",
+      "bytes": 10120
+    },
+    {
+      "path": "codigo/tests/test_v1301_consolidation.py",
+      "bytes": 2686
+    },
+    {
+      "path": "codigo/tests/test_v13_simplification.py",
+      "bytes": 4640
+    },
+    {
+      "path": "codigo/tests/test_v1401_fixes.py",
+      "bytes": 2113
+    },
+    {
+      "path": "codigo/tests/test_v141_operational.py",
+      "bytes": 4529
+    },
+    {
+      "path": "codigo/tests/test_v143_quality.py",
+      "bytes": 4730
+    },
+    {
+      "path": "codigo/tests/test_v150_consolidation.py",
+      "bytes": 1939
+    },
+    {
+      "path": "codigo/tests/test_v1611_balance.py",
+      "bytes": 5783
+    },
+    {
+      "path": "codigo/tests/test_v161_financial.py",
+      "bytes": 7973
+    },
+    {
+      "path": "codigo/tests/test_v162_integrity.py",
+      "bytes": 7117
+    },
+    {
+      "path": "codigo/tests/test_v16_core.py",
+      "bytes": 4850
+    },
+    {
+      "path": "codigo/tests/test_v9_features.py",
+      "bytes": 3360
+    },
+    {
+      "path": "codigo/tests/test_v9_http.py",
+      "bytes": 3375
+    },
+    {
+      "path": "codigo/tests/test_version_manager.py",
+      "bytes": 10207
+    },
+    {
+      "path": "codigo/tests/test_windows_startup.py",
+      "bytes": 699
+    },
+    {
+      "path": "codigo/tests/test_workhours.py",
+      "bytes": 13044
+    },
+    {
+      "path": "codigo/tools/empacotar_release.py",
+      "bytes": 11036
+    },
+    {
+      "path": "codigo/tools/ensaiar_integridade.py",
+      "bytes": 3596
+    },
+    {
+      "path": "codigo/tools/gerar_manual_html.py",
+      "bytes": 2099
+    },
+    {
+      "path": "codigo/tv_registry.py",
+      "bytes": 2189
+    },
+    {
+      "path": "codigo/unified_admission.py",
+      "bytes": 9182
+    },
+    {
+      "path": "codigo/update_center.py",
+      "bytes": 22142
+    },
+    {
+      "path": "codigo/vendor/defusedxml-0.7.1-py2.py3-none-any.whl",
+      "bytes": 25604
+    },
+    {
+      "path": "codigo/vendor/et_xmlfile-2.0.0-py3-none-any.whl",
+      "bytes": 18059
+    },
+    {
+      "path": "codigo/vendor/openpyxl-3.1.5-py2.py3-none-any.whl",
+      "bytes": 250910
+    },
+    {
+      "path": "codigo/version_manager.py",
+      "bytes": 20172
+    },
+    {
+      "path": "codigo/visit_cache.py",
+      "bytes": 552
+    },
+    {
+      "path": "codigo/windows_startup.py",
+      "bytes": 16903
+    },
+    {
+      "path": "codigo/workhours.py",
+      "bytes": 2284
+    },
+    {
+      "path": "iniciar_local.py",
+      "bytes": 4934
+    },
+    {
+      "path": "validacao/Avanco_1991.png",
+      "bytes": 37525
+    },
+    {
+      "path": "validacao/Conferencia_Base.txt",
+      "bytes": 422
+    },
+    {
+      "path": "validacao/Ensaio_Navegador.txt",
+      "bytes": 801
+    },
+    {
+      "path": "validacao/Ensaio_Operacao.txt",
+      "bytes": 1435
+    },
+    {
+      "path": "validacao/Ensaio_Passaporte.txt",
+      "bytes": 452
+    },
+    {
+      "path": "validacao/Ensaio_Pausa_Saida.txt",
+      "bytes": 1110
+    },
+    {
+      "path": "validacao/Etapa_1991.png",
+      "bytes": 48210
+    },
+    {
+      "path": "validacao/GATE.txt",
+      "bytes": 390
+    },
+    {
+      "path": "validacao/Matriz_V16.2_Apontamento_Frotas.md",
+      "bytes": 5444
+    },
+    {
+      "path": "validacao/RESULTADO_OFICIAL.txt",
+      "bytes": 1442
+    },
+    {
+      "path": "validacao/Testes_Focais.txt",
+      "bytes": 11821
+    },
+    {
+      "path": "validacao/Validacao_Apontamento_Frotas.md",
+      "bytes": 8048
+    },
+    {
+      "path": "validacao/alteracoes.patch",
+      "bytes": 93507
+    },
+    {
+      "path": "validacao/historico_45ea67f0d335/Validacao_Interface_Frotas.md",
+      "bytes": 8226
+    },
+    {
+      "path": "validacao/historico_53b50d1e3bba/Validacao_Visual_Custos.md",
+      "bytes": 7425
+    },
+    {
+      "path": "validacao/historico_653a8edb1f90/Validacao_Operacao.md",
+      "bytes": 9039
+    },
+    {
+      "path": "validacao/historico_8c3de722e601/Matriz_Integridade_PCM_MAITY.md",
+      "bytes": 14507
+    },
+    {
+      "path": "validacao/historico_8c3de722e601/Relatorio_Validacao_PCM_MAITY.md",
+      "bytes": 8046
+    },
+    {
+      "path": "validacao/historico_90bf48f3d6e2/Validacao_Fila_por_Box.md",
+      "bytes": 4675
+    },
+    {
+      "path": "validacao/historico_a0e3c0406eac/Diagnostico_Fila_por_Box_V16.2.0.md",
+      "bytes": 2549
+    },
+    {
+      "path": "validacao/reproduzir_passaporte.py",
+      "bytes": 4745
+    }
+  ]
+}

@@ -1,0 +1,394 @@
+{
+  "title": "Medição operacional PCM V16.3.3 × V16.3.4",
+  "workload": {
+    "fleets": 48,
+    "stages_per_fleet": 6,
+    "activities": 288,
+    "clients": 4,
+    "requests_per_client_per_phase": 12,
+    "reference_date": "2026-12-02",
+    "dataset_sha256": "22f96dcd032b1d2024cd7c18c09710036ca4e2461d7570f5dbda5754a28ad948"
+  },
+  "baseline": {
+    "version": "16.3.3",
+    "code": "ccbe74a7ee7572e5783524cc",
+    "measured_at": "2026-12-02T11:56:57.290524+00:00",
+    "environment": {
+      "python": "3.12.16",
+      "system": "Linux",
+      "transport": "HTTP loopback, gzip; sem navegador ou rede da oficina"
+    },
+    "workload": {
+      "fleets": 48,
+      "stages_per_fleet": 6,
+      "activities": 288,
+      "clients": 4,
+      "requests_per_client_per_phase": 12,
+      "reference_date": "2026-12-02",
+      "dataset_sha256": "22f96dcd032b1d2024cd7c18c09710036ca4e2461d7570f5dbda5754a28ad948"
+    },
+    "cold_state": {
+      "requests": 1,
+      "statuses": {
+        "200": 1
+      },
+      "mean_ms": 60.33,
+      "p50_ms": 60.33,
+      "p95_ms": 60.33,
+      "max_ms": 60.33,
+      "received_bytes": 19679,
+      "decoded_bytes": 376985
+    },
+    "phases": {
+      "leitura": {
+        "requests": 48,
+        "statuses": {
+          "200": 48
+        },
+        "mean_ms": 61.31,
+        "p50_ms": 58.4,
+        "p95_ms": 84.88,
+        "max_ms": 88.87,
+        "received_bytes": 944616,
+        "decoded_bytes": 18095280,
+        "elapsed_seconds": 0.765,
+        "requests_per_second": 62.73,
+        "routes": {
+          "/api/state": {
+            "requests": 48,
+            "statuses": {
+              "200": 48
+            },
+            "mean_ms": 61.31,
+            "p50_ms": 58.4,
+            "p95_ms": 84.88,
+            "max_ms": 88.87,
+            "received_bytes": 944616,
+            "decoded_bytes": 18095280
+          }
+        }
+      },
+      "leitura_e_gravacao": {
+        "requests": 48,
+        "statuses": {
+          "200": 48
+        },
+        "mean_ms": 137.4,
+        "p50_ms": 139.41,
+        "p95_ms": 225.3,
+        "max_ms": 270.05,
+        "received_bytes": 717445,
+        "decoded_bytes": 13674948,
+        "elapsed_seconds": 1.702,
+        "requests_per_second": 28.2,
+        "routes": {
+          "/api/actual": {
+            "requests": 12,
+            "statuses": {
+              "200": 12
+            },
+            "mean_ms": 93.17,
+            "p50_ms": 77.77,
+            "p95_ms": 197.56,
+            "max_ms": 197.56,
+            "received_bytes": 336,
+            "decoded_bytes": 336
+          },
+          "/api/state": {
+            "requests": 36,
+            "statuses": {
+              "200": 36
+            },
+            "mean_ms": 152.15,
+            "p50_ms": 157.34,
+            "p95_ms": 231.95,
+            "max_ms": 270.05,
+            "received_bytes": 717109,
+            "decoded_bytes": 13674612
+          }
+        }
+      }
+    },
+    "integrity": {
+      "confirmed_records": 4,
+      "approved_plans": 1
+    },
+    "monitor": {
+      "window_seconds": 300,
+      "uptime_seconds": 3,
+      "active_requests": 0,
+      "connections": 0,
+      "rejected_total": 0,
+      "users_recent": 4,
+      "editors_recent": 4,
+      "requests": 104,
+      "requests_total": 104,
+      "errors_5xx": 0,
+      "disconnects": 0,
+      "conflicts": 0,
+      "database_busy": 0,
+      "unauthorized": 0,
+      "mean_ms": 94.1,
+      "p95_ms": 222.6,
+      "truncated": false,
+      "cpu_pct": 16.0,
+      "slow_routes": [
+        {
+          "route": "/api/state",
+          "count": 88,
+          "mean_ms": 94.9,
+          "errors": 0
+        },
+        {
+          "route": "/api/actual",
+          "count": 12,
+          "mean_ms": 89.8,
+          "errors": 0
+        },
+        {
+          "route": "/api/login",
+          "count": 4,
+          "mean_ms": 88.3,
+          "errors": 0
+        }
+      ]
+    },
+    "state_cache": {
+      "hits": 58,
+      "misses": 30,
+      "entries": 8,
+      "bytes": 2745696,
+      "max_age_seconds": 2
+    },
+    "limitations": [
+      "Base sintética descartável; não representa volume, rede ou hardware corporativo.",
+      "Não mede renderização, interação, TV/3D nem execução nativa em Windows.",
+      "Amostra curta sem SLA de produção; repetir com carga representativa."
+    ]
+  },
+  "candidate": {
+    "version": "16.3.4",
+    "code": "fa6fed4127e3401396a9c14e",
+    "measured_at": "2026-12-02T12:21:06.639164+00:00",
+    "environment": {
+      "python": "3.12.16",
+      "system": "Linux",
+      "transport": "HTTP loopback, gzip; sem navegador ou rede da oficina"
+    },
+    "workload": {
+      "fleets": 48,
+      "stages_per_fleet": 6,
+      "activities": 288,
+      "clients": 4,
+      "requests_per_client_per_phase": 12,
+      "reference_date": "2026-12-02",
+      "dataset_sha256": "22f96dcd032b1d2024cd7c18c09710036ca4e2461d7570f5dbda5754a28ad948"
+    },
+    "cold_state": {
+      "requests": 1,
+      "statuses": {
+        "200": 1
+      },
+      "mean_ms": 40.91,
+      "p50_ms": 40.91,
+      "p95_ms": 40.91,
+      "max_ms": 40.91,
+      "received_bytes": 19972,
+      "decoded_bytes": 387289
+    },
+    "phases": {
+      "leitura": {
+        "requests": 48,
+        "statuses": {
+          "200": 48
+        },
+        "mean_ms": 61.4,
+        "p50_ms": 61.29,
+        "p95_ms": 83.6,
+        "max_ms": 92.26,
+        "received_bytes": 958644,
+        "decoded_bytes": 18589872,
+        "elapsed_seconds": 0.759,
+        "requests_per_second": 63.25,
+        "routes": {
+          "/api/state": {
+            "requests": 48,
+            "statuses": {
+              "200": 48
+            },
+            "mean_ms": 61.4,
+            "p50_ms": 61.29,
+            "p95_ms": 83.6,
+            "max_ms": 92.26,
+            "received_bytes": 958644,
+            "decoded_bytes": 18589872
+          }
+        }
+      },
+      "leitura_e_gravacao": {
+        "requests": 48,
+        "statuses": {
+          "200": 48
+        },
+        "mean_ms": 117.18,
+        "p50_ms": 120.4,
+        "p95_ms": 194.99,
+        "max_ms": 226.49,
+        "received_bytes": 729504,
+        "decoded_bytes": 14046788,
+        "elapsed_seconds": 1.504,
+        "requests_per_second": 31.92,
+        "routes": {
+          "/api/actual": {
+            "requests": 12,
+            "statuses": {
+              "200": 12
+            },
+            "mean_ms": 86.11,
+            "p50_ms": 78.47,
+            "p95_ms": 148.97,
+            "max_ms": 148.97,
+            "received_bytes": 1980,
+            "decoded_bytes": 1980
+          },
+          "/api/state": {
+            "requests": 36,
+            "statuses": {
+              "200": 36
+            },
+            "mean_ms": 127.53,
+            "p50_ms": 139.28,
+            "p95_ms": 195.41,
+            "max_ms": 226.49,
+            "received_bytes": 727524,
+            "decoded_bytes": 14044808
+          }
+        }
+      }
+    },
+    "integrity": {
+      "confirmed_records": 4,
+      "approved_plans": 1
+    },
+    "monitor": {
+      "window_seconds": 300,
+      "uptime_seconds": 2,
+      "active_requests": 0,
+      "connections": 0,
+      "rejected_total": 0,
+      "users_recent": 4,
+      "editors_recent": 4,
+      "requests": 104,
+      "requests_total": 104,
+      "errors_5xx": 0,
+      "disconnects": 0,
+      "conflicts": 0,
+      "database_busy": 0,
+      "unauthorized": 0,
+      "mean_ms": 84.3,
+      "p95_ms": 193.8,
+      "truncated": false,
+      "cpu_pct": 16.3,
+      "slow_routes": [
+        {
+          "route": "/api/login",
+          "count": 4,
+          "mean_ms": 90.9,
+          "p95_ms": 98.0,
+          "max_ms": 98.0,
+          "errors": 0
+        },
+        {
+          "route": "/api/state",
+          "count": 88,
+          "mean_ms": 84.1,
+          "p95_ms": 193.9,
+          "max_ms": 229.3,
+          "errors": 0
+        },
+        {
+          "route": "/api/actual",
+          "count": 12,
+          "mean_ms": 83.1,
+          "p95_ms": 146.2,
+          "max_ms": 146.2,
+          "errors": 0
+        }
+      ]
+    },
+    "state_cache": {
+      "hits": 57,
+      "misses": 31,
+      "entries": 8,
+      "bytes": 2824288,
+      "max_age_seconds": 2
+    },
+    "limitations": [
+      "Base sintética descartável; não representa volume, rede ou hardware corporativo.",
+      "Não mede renderização, interação, TV/3D nem execução nativa em Windows.",
+      "Amostra curta sem SLA de produção; repetir com carga representativa."
+    ]
+  },
+  "comparability": {
+    "same_workload": true,
+    "same_environment": true,
+    "independent_sequential_runs": true,
+    "production_capacity_claim": false
+  },
+  "changes": {
+    "leitura": {
+      "mean_ms": {
+        "baseline": 61.31,
+        "candidate": 61.4,
+        "relative_pct": 0.15
+      },
+      "p95_ms": {
+        "baseline": 84.88,
+        "candidate": 83.6,
+        "relative_pct": -1.51
+      },
+      "requests_per_second": {
+        "baseline": 62.73,
+        "candidate": 63.25,
+        "relative_pct": 0.83
+      },
+      "received_bytes": {
+        "baseline": 944616,
+        "candidate": 958644,
+        "relative_pct": 1.49
+      },
+      "decoded_bytes": {
+        "baseline": 18095280,
+        "candidate": 18589872,
+        "relative_pct": 2.73
+      }
+    },
+    "leitura_e_gravacao": {
+      "mean_ms": {
+        "baseline": 137.4,
+        "candidate": 117.18,
+        "relative_pct": -14.72
+      },
+      "p95_ms": {
+        "baseline": 225.3,
+        "candidate": 194.99,
+        "relative_pct": -13.45
+      },
+      "requests_per_second": {
+        "baseline": 28.2,
+        "candidate": 31.92,
+        "relative_pct": 13.19
+      },
+      "received_bytes": {
+        "baseline": 717445,
+        "candidate": 729504,
+        "relative_pct": 1.68
+      },
+      "decoded_bytes": {
+        "baseline": 13674948,
+        "candidate": 14046788,
+        "relative_pct": 2.72
+      }
+    }
+  }
+}

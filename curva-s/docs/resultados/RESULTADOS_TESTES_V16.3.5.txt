@@ -1,0 +1,10 @@
+PCM V16.3.5 — validação automática (tests/run_all.py)
+2026-12-02 10:16 · Python 3.12.16 · Node v24.22.3 · Linux 6.18.64
+Código: 34fe2c52f32e7c35d0646751
+- static: 3 verificações: OK
+- python: 1580 testes (1 pulado pelo próprio teste) em 155 módulos: OK
+- node: 77 verificações: OK
+Não executado nesta rodada:
+- browser · 43 verificações de navegador: não pedido: use --browser
+- static · go vet + go test (iniciadores): Compilador Go não disponível (necessário para verificar os iniciadores)
+Duração: 110 s. Este relatório não substitui a homologação em Windows, IIS e com os usuários.

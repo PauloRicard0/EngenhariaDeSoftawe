@@ -1,0 +1,2 @@
+Baseline idêntica após início, avanço, suspensão, reprogramação e retomada.
+Backup conferido: 20 tabelas, 0 violações de chave estrangeira.

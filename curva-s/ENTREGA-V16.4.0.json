@@ -1,0 +1,60 @@
+{
+  "product_id": "pcm-maity",
+  "technical_version": "16.4.0",
+  "commercial_version": "0.9.0",
+  "schema": 22,
+  "channel": "entrega-final",
+  "date": "2026-12-02",
+  "package": "PCM_MAITY_V16.4.0_Final.zip",
+  "package_root": "curva-s/",
+  "launcher": "curva-s/PCM_Server.exe",
+  "integrity_sidecar": "PCM_MAITY_V16.4.0_Final.zip.sha256",
+  "signature": {
+    "status": "unsigned",
+    "algorithm_required_by_update_center": "Ed25519",
+    "sha256_is_signature": false
+  },
+  "validation": {
+    "status": "not_run",
+    "reason": "user_request",
+    "functional_tests": "not_run",
+    "automated_tests": "not_run",
+    "browser": "not_run",
+    "windows": "not_run",
+    "go_build": "not_run",
+    "production_certification": false,
+    "historical_reports_apply_to_current_release": false
+  },
+  "delivery_conditions": {
+    "existing_features_preserved": true,
+    "historical_documents_preserved": true,
+    "windows_executables_recompiled": false,
+    "production_data_included": false
+  },
+  "update": {
+    "entrypoint": "new_extracted_PCM_Server.exe",
+    "ui": "Gerenciador de versões",
+    "action": "Atualizar usando o banco operacional atual",
+    "schema_migration": "independent_copy",
+    "previous_database_preserved": true,
+    "server_left_stopped_after_activation": true,
+    "signed_update_center_supports_schema_change": false,
+    "direct_activation_blocked_when_signing_policy_active": true,
+    "signed_migration_procedure": "requires_corporate_IT_owner"
+  },
+  "manuals": [
+    "docs/ATUALIZACAO_PCM_SERVER_V16.4.0.html",
+    "docs/ATUALIZACAO_PCM_SERVER_V16.4.0.md",
+    "docs/V16.4.0-ENTREGA-FINAL.md",
+    "MANUAL_GERAL_PCM.html"
+  ],
+  "known_limits": [
+    "No functional validation performed for this release",
+    "Legacy shift/calendar data remains explicitly estimated when historical evidence is absent",
+    "Queue eligibility history is not reconstructed; ready_seconds is not measured",
+    "Reliability coverage population and failure-event mappings require explicit operator confirmation",
+    "Large controller decomposition remains incremental",
+    "No unapproved removal of navigation, themes, CSS or historical documents",
+    "Rollback after new writes requires preserving both databases and reconciliation"
+  ]
+}

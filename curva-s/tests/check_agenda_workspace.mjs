@@ -1,0 +1,42 @@
+import assert from 'node:assert/strict';
+import {agendaSummary,waitingReforms,weeklyBoard,dayLoad,occupancyDay} from '../static/agenda-workspace.js';
+import {timeline} from '../static/agenda-timeline.js';
+const day='2026-11-30',data={today:day,grants:['plan'],config:{calendar:{weekdays:[0,1,2,3,4],holidays:[],shifts:[['07:30','11:30'],['12:30','16:30']]},equipment:[{fleet:'A',equipment:'Trator'},{fleet:'B',equipment:'Reboque'}],resources:{teams:[{id:'T',capacity:1}],people:[{id:'P',team:'T'}],boxes:[{id:'M',capacity:1}]}},baseline:{plan:{rows:[{id:'b',fleet:'B',start:day+'T07:30',activity:'Revisão'}]}},operational_agenda:{enabled:true,entries:{}},actual:{},routine_orders:[],agenda_commitments:[]};
+const rows=[{id:'a',type:'Reforma',fleet:'A',people:['P'],box:'M',day,h:4,start:day+'T07:30',end:day+'T11:30',name:'Mecânica',status:'Não iniciada'}],works=()=>true;
+assert.equal(waitingReforms(data,day).length,1);assert.equal(waitingReforms({...data,actual:{b:{status:'Encerrada'}}},day).length,0);
+assert.equal(agendaSummary(data,day,rows,[{capacity:40,total:4}],[],day+'T09:00',1).free,36);
+assert.match(dayLoad(data,day,rows,works),/50% ocupado/);
+assert.match(weeklyBoard(data,[day],rows,waitingReforms(data,day),rows,works,()=>'<p>atividade</p>'),/data-drag-waiting="B"/);
+const daily=timeline([],data,[day],'people',{daily:true,allRows:rows,works});
+assert.match(daily,/data-time="12:30"/);assert.doesNotMatch(daily,/data-time="07:30"/);assert.match(daily,/agenda-break/);
+assert.doesNotMatch(timeline([],{...data,scope:true},[day],'people',{daily:true,allRows:rows,works}),/agenda-free-window/);
+console.log('Agenda PDF: fila, HH, ocupação, intervalo de turno e janelas fora de filtro aprovados.');
+
+// Occupied HH are unioned per technician, not duplicated by activity overlap, and lunch is excluded.
+const duplicate={...rows[0],id:'dup',start:day+'T09:30',end:day+'T13:30',h:4};
+let load=occupancyDay(data,day,[...rows,duplicate],works);
+assert.equal(load.used,5);assert.equal(load.overlap,2);assert.equal(load.outside,1);assert.equal(load.capacity,8);assert.equal(load.load,63);
+const two={...data,config:{...data.config,resources:{...data.config.resources,teams:[{id:'T',capacity:2}],people:[{id:'P',team:'T'},{id:'Q',team:'T'}]}}};
+assert.equal(occupancyDay(two,day,rows,works).load,25);
+assert.equal(occupancyDay(two,day,rows,works,new Set(['P'])).load,50);
+assert.equal(occupancyDay(two,day,rows,works,new Set(['Q'])).load,0);
+assert.equal(occupancyDay(two,day,rows,()=>false).capacity,0);
+assert.equal(occupancyDay(two,day,rows,()=>false).outside,4);
+assert.doesNotMatch(weeklyBoard(data,[day],rows,[],rows,works,()=>'<p>atividade</p>'),/class="weekly-waiting"/);
+assert.match(weeklyBoard(data,[day],rows,[],rows,works,()=>'<p>atividade</p>'),/--days:1/);
+console.log('Ocupação: intervalos sobrepostos, almoço, técnico filtrado, folga e quadro sem fila: OK');
+
+const limited=structuredClone(two);
+limited.config.resources.teams[0].capacity=1;
+const simultaneous=occupancyDay(limited,day,[{...rows[0],people:['P','Q']}],works);
+assert.equal(simultaneous.load,50);
+assert.equal(simultaneous.excess,4);
+const mixed=structuredClone(two);
+mixed.config.resources.people[0].shifts=[['06:00','09:00'],['09:15','12:00'],['13:00','15:00'],['15:15','18:00']];
+assert.equal(occupancyDay(mixed,day,[],works).capacity,18.5);
+mixed.config.resources.teams[0].capacity=1;
+assert.equal(occupancyDay(mixed,day,[],works).capacity,11.5);
+const customDay=timeline([],mixed,[day],'people',{daily:true,works});
+assert.match(customDay,/data-person="P" data-time="06:00"/);
+assert.match(customDay,/Fora da jornada · 09:00–09:15/);
+assert.match(customDay,/data-person="Q" data-time="07:30"/);

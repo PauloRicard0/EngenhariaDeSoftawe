@@ -1,0 +1,11 @@
+import assert from 'node:assert/strict';
+import {workLinks,findWork,occupancySnapshot} from '../static/workspace.js';
+assert.deepEqual(workLinks('administrador',r=>r==='layout'),[['layout','Layout e TV']]);
+assert.deepEqual(workLinks('tv',()=>true),[]);
+const rows=[{fleet:'1',os:'0005',equipment:'Colhedora',box:'B',status:'running'},{fleet:'2',os:'0020',equipment:'Reboque',box:'B',status:'done'},{fleet:'3',box:'B',block:'material'},{fleet:'4',box:'C',status:'running'}];
+assert.equal(findWork(rows,'0005',()=> 'Mecânica').rows[0].fleet,'1');
+assert.equal(findWork(rows,'mecanica',()=> 'Mecânica',2).total,4);
+assert.equal(findWork(rows,'',()=> '').total,0);
+const result=occupancySnapshot([{id:'B',capacity:4,actual:[{fleet:'1'},{fleet:'2'},{fleet:'3'},{fleet:'4'},{fleet:'5',inferred:true}]}],rows,r=>r.status==='done',r=>r.status==='running')[0];
+assert.deepEqual(result,{box:'B',capacity:4,running:1,blocked:1,release:1,unknown:1,suggested:1,free:0,excess:1});
+console.log('Workspace: acesso, busca, classificação de ocupação — OK');

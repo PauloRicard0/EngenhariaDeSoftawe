@@ -1,0 +1,9 @@
+# Dependências só dos testes e da análise estática. O sistema em si usa apenas a biblioteca padrão do Python.
+#   python -m pip install -r requirements-dev.txt
+freezegun==1.5.5   # relógio fixo nos testes (tests/support.py)
+ruff==0.17.6       # análise estática: importações e variáveis sem uso, nomes indefinidos (pyproject.toml)
+cryptography==50.0.0  # cobre o cofre de SMTP gerenciado em teste fora do Windows
+
+# Só para as verificações em navegador escritas em Python (python tests/run_all.py --browser). Precisam também de um Chrome ou
+# Chromium (defina CHROME_PATH se não estiver no caminho padrão) e, para as em Node, de `npm install` (package.json).
+# playwright==1.63.0

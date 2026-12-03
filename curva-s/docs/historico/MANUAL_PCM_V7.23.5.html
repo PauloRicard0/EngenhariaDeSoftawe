@@ -1,0 +1,164 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>PCM Maity | Manual V7.23.5</title><style>body{margin:0;background:#e9f1eb;color:#183b2d;font:16px/1.65 system-ui,Segoe UI,Arial}main{max-width:1040px;margin:28px auto;background:#fff;padding:40px 52px;border-radius:12px;border:1px solid #d0dfd5}h1{font-size:32px;color:#164c37;line-height:1.2}h2{margin-top:36px;border-bottom:2px solid #a6c5b2;padding-bottom:8px;font-size:24px}h3{font-size:19px}pre{background:#16382c;color:#e8f5ea;padding:18px;overflow:auto;border-radius:6px;white-space:pre-wrap;word-break:break-word}code{font-family:Consolas,monospace}p code,td code{background:#eaf1ec;padding:2px 4px}table{border-collapse:collapse;width:100%;font-size:14px}td,th{border:1px solid #d8e4dc;padding:9px;text-align:left;vertical-align:top}th{background:#164c37;color:white}tr:nth-child(even){background:#f3f7f4}a{color:#176c47}li{margin:5px 0}@media(max-width:650px){main{padding:20px;margin:0;border-radius:0}table{display:block;overflow:auto}}@media print{body{background:white}main{margin:0;padding:0;border:0}pre{color:#183b2d;background:#edf3ee}h2,h3{break-after:avoid}tr{break-inside:avoid}}</style></head><body><main><h1>PCM Maity | Manual de implantação V7.23.5</h1>
+<p><strong>Instalação do zero, atualização e migração Direct → IIS</strong><br />
+Uma instância operacional por conta Windows. Python 3.11+ (64 bits recomendado). A base deve pertencer ao PCM e estar no esquema 12; o instalador não cria banco vazio nem faz migração de esquema. Use a conta de execução definitiva do servidor desde o início. A base real não acompanha o ZIP.</p>
+<h2>1. Instalação do zero (modo Direct)</h2>
+<ol>
+<li>Encerre todas as instâncias anteriores do PCM. Não execute a mesma base em dois computadores. Garanta uma cópia íntegra da base e que a sincronização da origem tenha terminado.</li>
+<li>Extraia o ZIP em uma pasta de trabalho, inclusive no OneDrive corporativo, com os arquivos disponíveis localmente. Coloque <strong>apenas a base operacional</strong> em <code>curva-s\dados\oficina.sqlite3</code>. O nome pode ser diferente se for o único arquivo SQLite válido em <code>dados</code> ou na raiz do projeto. Não coloque outras cópias na mesma pasta.</li>
+<li>No Windows, execute <strong>PCM_Server.exe</strong> (o executável existente chama o novo código Python) ou, no terminal dentro de <code>curva-s</code>, execute:</li>
+</ol>
+<pre><code class="language-powershell">py -3 pcm_install.py
+</code></pre>
+<p>O Python detecta a base, verifica integridade e esquema, escolhe a interface privada se inequívoca, prepara uma cópia consistente local, instala <code>cryptography</code> se necessário, gera o certificado de teste de 365 dias, configura a réplica e salva a configuração persistente. A biblioteca requer acesso a um repositório Python autorizado se não estiver instalada. O PCM inicia o supervisor, que abre a aplicação no navegador após o backend responder. A primeira instalação registra a autorização explícita implícita no uso deste instalador de implantação, destinado à TI; não é uma autorização independente da empresa.</p>
+<p>Se o Python não estiver instalado, instale Python 3.11+ aprovado pela TI; o executável não instala o interpretador. A primeira configuração não pede respostas quando existe apenas uma base válida e um IPv4 privado elegível. Se houver mais de uma base ou rede, indique explicitamente:</p>
+<pre><code class="language-powershell">py -3 pcm_install.py iniciar --banco &quot;D:\Bases\oficina.sqlite3&quot; --ip 192.168.3.63
+</code></pre>
+<p>O IP acima é exemplo; use um IP efetivamente atribuído à máquina. Para usar outra porta ou uma pasta de réplica específica, acrescente <code>--porta 8081 --replica &quot;D:\PCM_Backups&quot;</code>. A pasta de réplica deve ser autorizada e independente da pasta do banco. Se a pasta do projeto não estiver no OneDrive, a réplica padrão é local e não substitui uma cópia externa.</p>
+<h2>2. Armazenamento e atualização</h2>
+<table>
+<thead>
+<tr>
+  <th>Local</th>
+  <th>Função</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td><code>%LOCALAPPDATA%\PCM-Maity\dados\oficina.sqlite3</code></td>
+  <td>Banco ativo padrão (não sincronizado)</td>
+</tr>
+<tr>
+  <td><code>%LOCALAPPDATA%\PCM-Maity\config\corporate.json</code></td>
+  <td>Configuração permanente</td>
+</tr>
+<tr>
+  <td><code>%LOCALAPPDATA%\PCM-Maity\config_last_good.json</code></td>
+  <td>Última configuração gravada com sucesso</td>
+</tr>
+<tr>
+  <td><code>%LOCALAPPDATA%\PCM-Maity\config_backups</code></td>
+  <td>Configurações anteriores</td>
+</tr>
+<tr>
+  <td><code>%LOCALAPPDATA%\PCM-Maity\certificados_teste</code></td>
+  <td>Certificados e chaves locais, separados por versão</td>
+</tr>
+<tr>
+  <td>Pasta irmã <code>PCM_Backups</code> do projeto OneDrive</td>
+  <td>Réplicas verificadas de 30 min, diárias e de encerramento</td>
+</tr>
+<tr>
+  <td>Pasta do banco <code>corporate</code> e <code>backups</code></td>
+  <td>Logs do supervisor, estado e cópias locais</td>
+</tr>
+</tbody>
+</table>
+<p>A partir desta versão, <code>corporate.json</code> não precisa ficar dentro da pasta distribuída. Configuração válida de versões anteriores é importada uma vez; o exemplo não é utilizado. Se a configuração permanente for apagada, a última cópia válida é recuperada. Se o banco configurado estiver ausente, o instalador não adota outra cópia silenciosamente. Se houver duas bases sem configuração inequívoca, escolha a operacional pelo caminho (a existente no destino padrão nunca será sobrescrita). Uma nova pasta de projeto com o mesmo usuário Windows reutiliza a mesma instalação. Para outra conta ou servidor, migre a base e configure o novo ambiente de forma controlada.</p>
+<p>Para atualizar: pare o servidor, aguarde o backup final, arquive o pacote antigo, extraia o pacote novo e execute <code>PCM_Server.exe</code>. Não apague <code>%LOCALAPPDATA%\PCM-Maity</code>, a réplica nem os arquivos do banco operacional. O instalador não reinicializa os usuários ou o planejamento. Ao copiar a base pela primeira vez, sessões antigas são encerradas; faça novo login. A sincronização OneDrive é externa e precisa ser conferida. Certificados de teste próprios são renovados 30 dias antes de expirar, ou quando o IP muda; certificados corporativos importados não são substituídos. A confiança nos clientes continua necessária.</p>
+<h2>3. Comandos Python</h2>
+<p>Execute sempre a partir da pasta <code>curva-s</code>, usando a mesma conta Windows do servidor.</p>
+<table>
+<thead>
+<tr>
+  <th>Comando (<code>py -3 pcm_install.py ...</code>)</th>
+  <th>Efeito</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td><code>iniciar</code> ou sem argumento</td>
+  <td>Prepara e abre o painel, com partida automática por padrão</td>
+</tr>
+<tr>
+  <td><code>preparar</code></td>
+  <td>Configura, sem iniciar o servidor</td>
+</tr>
+<tr>
+  <td><code>iniciar --sem-navegador</code></td>
+  <td>Supervisor em primeiro plano, sem GUI; use outro terminal para parar</td>
+</tr>
+<tr>
+  <td><code>diagnostico</code></td>
+  <td>Mostra configuração e estado do processo</td>
+</tr>
+<tr>
+  <td><code>parar</code></td>
+  <td>Solicita encerramento normal, aguarda liberação do banco</td>
+</tr>
+<tr>
+  <td><code>iis --url ... --pasta-iis ...</code></td>
+  <td>Para o supervisor se estiver ativo, prepara proxy e troca o modo</td>
+</tr>
+<tr>
+  <td><code>direct --ip ... --iniciar</code></td>
+  <td>Volta ao modo Direct e abre o painel de partida</td>
+</tr>
+<tr>
+  <td><code>verificar-iis</code></td>
+  <td>Confere backend local e HTTPS público com TLS confiável</td>
+</tr>
+<tr>
+  <td><code>manual</code></td>
+  <td>Abre este manual HTML</td>
+</tr>
+<tr>
+  <td><code>--help</code></td>
+  <td>Lista as opções</td>
+</tr>
+</tbody>
+</table>
+<p><code>PCM_Server.exe</code> mantém o painel de parada, diagnóstico, backup, configuração manual, restauração e manual. Se ocorrer erro, não force o processo nem ignore a mensagem: revise o diagnóstico e os logs. Se a porta ainda estiver ocupada, aguarde o encerramento das conexões e tente novamente, ou escolha uma porta livre aprovada. Não utilize <code>iniciar.py</code> ou outro iniciador antigo para abrir a base de produção.</p>
+<h2>4. Direct versus IIS</h2>
+<p><strong>Direct:</strong> navegador → HTTPS/IP:8081 → servidor Python → SQLite local. Certificado PEM de teste é gerado e gerenciado pelo PCM. Para produção, utilize certificado confiável administrado pela TI, firewall restrito às redes autorizadas e identidade adequada de serviço.</p>
+<p><strong>IIS:</strong> navegador → HTTPS/DNS:443 → IIS/ARR → HTTP 127.0.0.1:8081 → servidor Python → o mesmo SQLite local. TLS é encerrado no IIS. O backend não escuta na rede. A URL pública deve ser a real, sem caminho adicional. O Python não é executado dentro do IIS; o IIS é proxy reverso.</p>
+<h3>4.1 Pré-requisitos de infraestrutura</h3>
+<ul>
+<li>IIS instalado no mesmo Windows do backend, com módulos de administração <code>WebAdministration</code> e <code>IISAdministration</code>, URL Rewrite 2 e Application Request Routing (ARR) para a opção automática.</li>
+<li>Nome DNS interno aprovado, resolvendo para o servidor, e certificado corporativo válido com chave privada em <code>Cert:\LocalMachine\My</code> e SAN compatível com o DNS.</li>
+<li>Uma conta de execução autorizada com acesso à pasta local do PCM e à réplica. Para provisionar o IIS, abra um terminal elevado <strong>na mesma conta</strong> ou faça a configuração de IIS separadamente e mantenha a aplicação na conta original.</li>
+<li>Porta HTTPS publicada liberada apenas nas redes autorizadas. Backend 8081 exclusivamente loopback. Nunca publique a pasta do código ou da base como raiz de site.</li>
+<li>Política de execução deve permitir o script assinado/aprovado pela TI. Se a execução do script PowerShell estiver bloqueada pela política, use o procedimento manual; o Python não desativa a política.</li>
+</ul>
+<h3>4.2 Migração automática (IIS e módulos já instalados)</h3>
+<p>No PowerShell elevado, consulte certificados disponíveis:</p>
+<pre><code class="language-powershell">Get-ChildItem Cert:\LocalMachine\My | Select-Object Subject, Thumbprint, NotAfter, HasPrivateKey
+</code></pre>
+<p>Substitua os três valores de exemplo (DNS, diretório e thumbprint) pelos valores aprovados:</p>
+<pre><code class="language-powershell">py -3 pcm_install.py iis --url &quot;https://pcm.seudominio.interno&quot; --pasta-iis &quot;C:\inetpub\PCM-Maity&quot; --provisionar-iis --thumbprint &quot;THUMBPRINT_HEXADECIMAL_DE_40_CARACTERES&quot; --iniciar
+</code></pre>
+<p>O comando faz pré-verificações administrativas, prepara <code>web.config</code> em raiz dedicada, encerra o PCM com segurança, configura o backend em loopback, cria backup da configuração IIS, habilita o proxy ARR no nível do servidor, permite a variável <code>HTTP_X_PCM_CLIENT_IP</code>, cria um pool dedicado e um site HTTPS com SNI e certificado indicado, e inicia o PCM. O provisionador usa comandos nativos PowerShell chamados pelo Python. Não substitui sites, pools ou vínculos existentes; diante de conflito, interrompe. As duas alterações globais (ARR e variável permitida) são explicitamente autorizadas pelo parâmetro <code>--provisionar-iis</code>. Se houver falha, revise a configuração global e o backup IIS; o programa não restaura a configuração global automaticamente porque pode haver outras alterações simultâneas. A configuração anterior do PCM é recuperada em caso de falha do provisionamento se a base permanecer a mesma; reinicie conforme o modo anterior. O site criado pode precisar de revisão/limpeza manual se a falha impedir a remoção automática.</p>
+<h3>4.3 Migração manual (IIS já administrado ou opção automática indisponível)</h3>
+<pre><code class="language-powershell">py -3 pcm_install.py iis --url &quot;https://pcm.seudominio.interno&quot; --pasta-iis &quot;C:\inetpub\PCM-Maity&quot;
+</code></pre>
+<p>No IIS Manager:</p>
+<ol>
+<li>No servidor, abra Application Request Routing Cache → Server Proxy Settings e habilite Enable proxy.</li>
+<li>Em URL Rewrite → View Server Variables, permita <code>HTTP_X_PCM_CLIENT_IP</code>. O proxy sobrescreve esse cabeçalho com o endereço observado no IIS.</li>
+<li>Crie site dedicado apontando para a pasta com <strong>somente</strong> <code>web.config</code>. Use um application pool dedicado (No Managed Code). Mantenha autenticação anônima para o PCM fazer login e perfis. O proxy encaminha para <code>http://127.0.0.1:8081</code> (ou a porta escolhida).</li>
+<li>Configure vínculo HTTPS com DNS real, certificado corporativo e SNI quando aplicável. Não use a pasta do projeto nem a do banco como raiz IIS. Não deixe HTTP público para o PCM.</li>
+<li>Inicie pelo <code>PCM_Server.exe</code> ou <code>py -3 pcm_install.py iniciar</code>. O servidor deve escutar exclusivamente em <code>127.0.0.1</code> no modo IIS.</li>
+<li>Valide limites de upload e timeout ARR para os arquivos Excel e recálculos reais; teste com base de homologação. Consulte também <code>iis/GUIA_IIS.md</code> para detalhes adicionais (use os comandos novos deste manual para o backend).</li>
+</ol>
+<h3>4.4 Validação e reversão</h3>
+<pre><code class="language-powershell">py -3 pcm_install.py verificar-iis
+</code></pre>
+<p>O comando confere o backend e consulta <code>/healthz</code> na URL HTTPS pública, com validação TLS normal. Teste de outro dispositivo, autenticação, gravação de uma pendência em homologação, sessão, recálculo e backup. Erro 502: verifique o backend, o ARR, o <code>web.config</code> e os logs. Não desative a verificação TLS para contornar um certificado inválido.</p>
+<p>Para voltar a Direct, interrompa o site PCM dedicado no IIS para evitar apresentar um proxy sem backend; não pare sites alheios. Execute:</p>
+<pre><code class="language-powershell">py -3 pcm_install.py direct --ip 192.168.3.63 --iniciar
+</code></pre>
+<p>O comando retorna ao modo direto com o mesmo banco e reutiliza o PEM válido compatível. Se necessário, cria novo certificado <strong>de teste</strong> gerenciado pelo PCM. O site IIS e seus certificados não são removidos automaticamente. Confira as regras de firewall e a nova URL. O backend não deve ficar aberto em dois modos simultaneamente.</p>
+<h2>5. Continuidade operacional e limites</h2>
+<ul>
+<li>Para iniciar após o boot sem sessão interativa, configure uma tarefa do Agendador de Tarefas com a conta de serviço autorizada e <code>python.exe</code> + caminho absoluto de <code>pcm_install.py iniciar --sem-navegador</code>; use a pasta do projeto como diretório inicial e política de instância única, sem limite de duração. O OneDrive precisa de um cliente de sincronização operante nessa conta; para servidor sem sessão, prefira réplica corporativa gerenciada, por exemplo SMB autorizado, e teste permissões e recuperação.</li>
+<li>A instalação não modifica firewall, DNS, política de execução, confiança global dos certificados, direitos administrativos nem instala automaticamente extensões de IIS. Esses requisitos dependem do ambiente Windows. O PEM autoassinado não é certificado corporativo confiável.</li>
+<li>Restore: selecione uma cópia íntegra no painel “Restaurar em cópia” e valide separadamente. Nunca sobrescreva a base ativa. A recuperação de configuração não recupera arquivos apagados de banco que não possuem backup.</li>
+<li>O instalador e a troca do backend foram testados em Linux com SQLite de demonstração e pasta simulada OneDrive. A execução nativa Windows, provisionamento efetivo do IIS/ARR, confiança TLS de clientes e sincronização remota devem ser homologados no ambiente alvo.</li>
+</ul>
+<h2>Referências técnicas Microsoft</h2>
+<ul>
+<li><a href="https://learn.microsoft.com/en-us/iis/extensions/url-rewrite-module/reverse-proxy-with-url-rewrite-v2-and-application-request-routing">Proxy reverso com URL Rewrite e ARR</a></li>
+<li><a href="https://learn.microsoft.com/en-us/powershell/module/iisadministration/new-iissite">New-IISSite</a></li>
+<li><a href="https://learn.microsoft.com/en-us/iis/extensions/url-rewrite-module/url-rewrite-module-configuration-reference">Referência de URL Rewrite</a></li>
+<li><a href="https://learn.microsoft.com/en-us/powershell/module/webadministration/">WebAdministration</a></li>
+</ul>
+</main></body></html>

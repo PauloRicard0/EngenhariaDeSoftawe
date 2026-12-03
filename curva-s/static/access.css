@@ -1,0 +1,18 @@
+/* PCM 12.6 — telas de acesso: entrar, recuperar, parear TV, configuração pendente e troca obrigatória de senha. */
+.login-panel{width:min(100%,418px);display:grid;gap:18px}
+.login-panel>form{width:100%;padding:0;border:0;box-shadow:none;background:none;display:grid;gap:18px}
+.login-links{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;border-top:1px solid var(--line);padding-top:12px}
+.link-button{min-height:36px;padding:4px 2px;border:0;background:none;color:var(--visual);font-weight:650;text-decoration:underline;
+ text-underline-offset:3px;cursor:pointer}
+.link-button:hover,.link-button:focus-visible{color:var(--text)}
+.caps-warning{color:var(--amber,#b54708);font-size:var(--fs-xs);font-weight:700}
+.env-badge{justify-self:start;margin:0;padding:3px 10px;border-radius:999px;background:var(--amber-soft,#fff4e0);color:var(--amber,#b54708);
+ font-size:var(--fs-xs);font-weight:800;letter-spacing:.06em;text-transform:uppercase}
+.setup-steps{margin:0;padding-left:20px;display:grid;gap:6px;line-height:1.45}
+.login-panel .hint{color:var(--muted);font-size:var(--fs-xs);line-height:1.5}
+.login-panel code{font-size:.78rem;overflow-wrap:anywhere}
+.login-control input[name=new_password],.login-control input[name=repeat_password],.login-control input[name=current_password]{padding-right:53px}
+.forgot-options{display:grid;gap:12px}
+.forgot-options section{border:1px solid var(--line);border-radius:var(--r-md,10px);padding:12px 14px}
+.forgot-options h3{font-size:.95rem;margin:0 0 4px}
+.forgot-options p{margin:0 0 8px;color:var(--muted)}

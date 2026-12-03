@@ -1,0 +1,18 @@
+# PCM Maity — V7.15.0 consolidada
+
+Base: V7.11.0. Não substitua a pasta `dados` da instalação. Encerre o servidor, faça backup do SQLite, extraia os arquivos e reinicie. Atualize o navegador (Ctrl+F5).
+
+## Entregas
+- V7.11: filas liberadas, entrada manual, permanência em dias úteis, alertas de vaga e saída planejada quando válida.
+- V7.12: camadas de fila real, ocupação, avanço físico, permanência e atividades na planta 2D/3D. Selecione a camada na Oficina ou na TV. A cor de permanência é crítica acima do planejado, atenção a partir de 80% do prazo, azul quando não há comparação confirmada.
+- V7.13: Curva S preservada; SPI físico (realizado/planejado) e painel de esforço em HH. O planejado soma as cargas aprovadas até o dia atual, multiplicadas pelo número de executantes. HH reais são acumuladas por atividade, informadas no editor em **Horas e perdas (opcional)**. A eficiência usa somente a amostra com HH informadas e esforço aprovado: esforço padrão total × avanço físico / HH apontadas. O indicador de cobertura evita interpretar ausência como zero. Não confundir backlog, duração e HH.
+- V7.14: horas acumuladas de perda por atividade, classificadas pelo motivo principal cadastrado. Alterar o motivo reclassifica o total acumulado da atividade. Não é um histórico de eventos de parada ou uma medida de tempo único da oficina. O painel de causas do atraso permanece separado (backlog pendente, não horas de espera observadas).
+- V7.15: telas próprias de HH, perdas e permanência no Modo TV; filas longas divididas em blocos de até cinco frotas com posição oficial mantida. Programação de TV personalizada continua configurável em Administração > Layout e aparência. Para playlist versão 2, novas telas são inseridas junto à evolução física e ao detalhamento de ativos, quando esses painéis estavam selecionados. Para configurações antigas sem esses pontos, habilite as novas telas manualmente.
+
+## Regras e limites
+- Os novos apontamentos são opcionais, versionados e armazenados no JSON do registro existente. Não há necessidade de migração de tabela SQLite. Campos vazios removem o valor informado; 0 é medição explícita. Edições rápidas que não enviam esses campos preservam o registro anterior. Informar somente horas efetivamente trabalhadas; não converter intervalo de permanência em HH. Os totais são acumulados na data atual, não uma série histórica diária de HH/perdas. O editor não recupera o antigo campo `labor_hours`, que já havia sido descontinuado.
+- A baseline e o motor não foram alterados. Não existe liberação automática nova. O pacote não inclui banco operacional.
+- Validação em navegador não concluída. Testar em cópia antes de publicar na rede.
+
+## Revisão técnica do motor (V8.0 ainda não liberada)
+A função `schedule` trabalha em intervalos de calendário, preserva precedência TI/II, continuidade de equipes, capacidade simultânea e reservas de box. Já usa cache em `required_work` para cadeias de dependência. Os pontos que merecem perfil de desempenho são `preserves_bound_work` (reconstrução de requisitos e conjuntos de recursos) e `observe_entry` (varredura de frotas anteriores na sequência). A revisão deve comparar com a mesma base e mesma janela, registrar duração, passagens, alocações, conflitos e data final. Otimizar primeiro consultas repetidas por chave e índices de elegibilidade, invalidando cache quando a disponibilidade mudar. Não alterar precedências, prioridades ou continuidade sem prova de equivalência. Não foi realizado benchmark operacional ou reescrita do motor nesta entrega. A bateria ampla de testes ultrapassou o tempo disponível; os testes isolados de novas medições, layout e permanência (15) passaram, bem como as verificações JS de fila, permanência e métricas.

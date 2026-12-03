@@ -1,0 +1,30 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {rankingCards} from '../static/reliability.js';
+import {navigationLinks} from '../static/navigation.js';
+const source=name=>readFileSync(new URL('../static/'+name,import.meta.url),'utf8');
+const rows=[{equipment:'1759',group:'Caminhões',availability:0,mtbf:null,mttr:null,exposure_hours:2160,failures:0,closed_failures:0},{equipment:'<1>',group:'Grupo <2>',availability:99,mtbf:123,mttr:4,exposure_hours:100,failures:3,closed_failures:2}];
+for(const key of ['availability','mtbf','mttr']){
+ const html=rankingCards(rows,key,90);
+ assert.equal((html.match(/class="rel-rank-card"/g)||[]).length,2);
+ assert.match(html,/data-rel-fleet="1759"/);assert.match(html,/&lt;1&gt;/);assert.match(html,/—/);assert.doesNotMatch(html,/<table/);
+ assert.match(html,/Falhas \/ encerradas/);
+}
+assert.match(rankingCards(rows,'availability',90),/rel-rank-main is-low/);
+assert.match(rankingCards(rows,'mttr',90),/<small>MTTR<\/small>/);
+const nav=navigationLinks([['week','Programação'],['gantt','Gantt']],'week',([id,title])=>`<a href="#${id}">${title}</a>`);
+assert.doesNotMatch(nav,/Mais opções|<details/);assert.match(nav,/#week/);assert.match(nav,/#gantt/);
+const app=source('app.js'),editor=app.slice(app.indexOf('function actualEditorFields'),app.indexOf('const saveActualRecord'));
+assert.doesNotMatch(editor,/remaining_hours|reported_hh|correction_reason|actual-owner|area\('Observações'/);
+assert.match(app,/const values=actualDatePayload\(obj,row\)/);
+assert.match(app,/notes:row.notes\|\|'',\.\.\.values/);
+assert.match(editor,/exceptionFields\(r\)/);assert.match(editor,/executorsGroup\(r,\{compact:true\}\)/);
+assert.match(editor,/fold\('Planejamento'/);assert.match(editor,/fold\('Dependências'/);assert.match(editor,/fold\('Histórico'/);
+assert.doesNotMatch(editor,/planningContextHtml|actualDelay/);
+assert.doesNotMatch(source('maintenance-dialog.js'),/Saldo estimado|Observações|remaining\.value|notes\.value/);
+const deck=app.slice(app.indexOf('function prepareTvDeck'),app.indexOf('function paintTvPosition'));
+assert.doesNotMatch(deck,/addEventListener\(type,tvHold/);
+assert.match(app,/['"]tv-pause['"]:\(\)=>toggleTvRotation/);
+assert.match(app,/editedForms.has\(form\)&&savingForm\(form\)/);
+console.log('V14.1.1: cartões, navegação, formulários e contrato de atualização verificados.');
+if(process.env.PCM_RANK_FIXTURE)process.stdout.write(rankingCards(Array.from({length:10},(_,i)=>({...rows[i%2],equipment:String(1759+i)})),'availability',90));

@@ -1,0 +1,16 @@
+import assert from 'node:assert/strict';
+import {expandPlaylist,normalizeTv} from '../static/tv-preferences.js';
+const allowed=expandPlaylist(['executive','overview','queue']);
+assert.deepEqual(allowed,['executive','executive_performance','executive_deliveries','executive_groups','executive_today','executive_week','overview','queue']);
+assert.equal(normalizeTv(null,allowed,{dwell:21,refresh:40}).durations.queue,21);
+assert.equal(normalizeTv(null,allowed,{dwell:21,refresh:40}).refreshSeconds,40);
+const prefs=normalizeTv({playlist:['queue','forbidden','executive_groups','queue'],durations:{queue:0,executive_groups:999},refreshSeconds:1,refreshEnabled:false,autoplay:false},allowed);
+assert.deepEqual(prefs.playlist,['queue','executive_groups']);
+assert.equal(prefs.durations.queue,5);assert.equal(prefs.durations.executive_groups,300);assert.equal(prefs.refreshSeconds,10);assert.equal(prefs.refreshEnabled,false);assert.equal(prefs.autoplay,false);
+assert.deepEqual(normalizeTv({playlist:['forbidden']},allowed).playlist,allowed);
+console.log('Preferências TV: ordem, telas executivas, limites, permissões e controles independentes: OK');
+const {configuredPlaylist,cardSettings}=await import('../static/tv-preferences.js');
+assert.deepEqual(configuredPlaylist({playlist:['executive','queue'],explicitPlaylist:true}),['executive','queue']);
+assert.equal(configuredPlaylist({playlist:['executive','queue']}).length,7);
+assert.equal(cardSettings({autoQueue:false}).autoQueue,false);
+assert.equal(cardSettings().autoQueue,true);

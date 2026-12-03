@@ -1,0 +1,13 @@
+import assert from 'node:assert/strict';
+import {releaseEstimates,simulateDelay,activeImpediments,controlPanel} from '../static/agenda-intelligence.js';
+const now='2026-11-27T08:00:00';
+const a={fleet:'A',box:'B',start:'2026-11-27T07:30:00',end:'2026-11-27T16:30:00'};
+const b={fleet:'B',box:'B',start:'2026-11-30T07:30:00',end:'2026-11-30T16:30:00'};
+const d={config:{resources:{boxes:[{id:'B',name:'Box B',capacity:1}]},calendar:{weekdays:[0,1,2,3,4],holidays:[]}},box_positions:{A:{box:'B',inferred:false}},operational_agenda:{entries:{A:{...a,stays:[a],rows:[{...a,id:'A|1'}]},B:{...b,stays:[b],rows:[{...b,id:'B|1'}]}}},actual:{'A|1':{status:'Em andamento'}},tasks:[{id:'A|1',fleet:'A',activity:'Mecânica'}],routine_orders:[],pages:['office','actions']};
+assert.equal(releaseEstimates(d,now)[0].end,a.end);
+assert.deepEqual(simulateDelay(d,'A',1,now).affected,['B']);
+assert.equal(simulateDelay(d,'A',1,now).end,'2026-11-30T16:30:00');
+d.config.resources.boxes[0].capacity=2;assert.deepEqual(simulateDelay(d,'A',1,now).affected,[]);
+d.actual['A|1'].block='Material';assert.equal(releaseEstimates(d,now)[0].end,null);assert.equal(activeImpediments(d)[0].hours,null);
+assert.match(controlPanel(d,now),/Central de controle operacional/);
+console.log('Agenda intelligence: OK');

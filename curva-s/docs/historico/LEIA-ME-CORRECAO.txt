@@ -1,0 +1,9 @@
+PCM V7.23.2 - correção de inicialização
+
+1. Pare o PCM_Server.exe pelo botão Parar.
+2. Extraia este ZIP dentro da pasta curva-s, substituindo os arquivos estáticos.
+3. Inicie novamente e pressione Ctrl+F5.
+4. Se falhar, consulte /healthz e /api/session e envie o erro do Console (F12).
+Não apague os dados do navegador: podem conter apontamentos pendentes.
+O banco, configuração, certificado e executável não são modificados.
+Testes: sintaxe JS e HTTP sobre TLS aprovados em banco de teste. Navegação Chromium bloqueada por política do ambiente; causa exata no Windows não confirmada.

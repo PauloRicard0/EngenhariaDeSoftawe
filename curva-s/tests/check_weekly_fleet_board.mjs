@@ -1,0 +1,21 @@
+import assert from 'node:assert/strict';
+import {groupDayFleets,fleetDayCards,tvWeeklyBoard,boardDays,boardGroupRows} from '../static/weekly-fleet-board.js';
+import {weeklyBoard} from '../static/agenda-workspace.js';
+import {add} from '../static/util.js';
+const day='2026-11-30',next='2026-12-01';
+const data={today:day,grants:[],scope:{},config:{calendar:{weekdays:[0,1,2,3,4]},equipment:[{fleet:'50',equipment:'Motobomba',class:'Motobomba'}],resources:{people:[{id:'1',name:'Francisco'}]}}};
+const row=(id,start,type='Reforma',fleet='50',d=day)=>({id,order:id,stageIndex:0,day:d,start:d+'T'+start,end:d+'T16:30',h:1,people:['1'],type,fleet,name:id,status:id==='a'?'Encerrada':'Não iniciada',os:'OS-1'});
+const rows=[row('b','14:30','Corretiva'),row('a','07:30'),row('c','09:30','Preventiva'),row('d','07:30','Reforma','50',next),row('e','07:30','Reforma','7')];
+assert.deepEqual(groupDayFleets(rows,day).map(g=>g.rows.map(r=>r.id)),[['a','c','b'],['e']]);
+const cards=fleetDayCards(data,rows,day);assert.equal((cards.match(/data-board-fleet="50"/g)||[]).length,1);assert.match(cards,/1\/3 atividades concluídas/);assert.match(cards,/class="weekly-fleet-fold" data-board-fold="2026-11-30\|fleet:50"/);assert.doesNotMatch(cards,/<details[^>]*\sopen(?:[\s>]|=)/);assert.ok(cards.indexOf('07:30')<cards.indexOf('09:30'));assert.ok(cards.indexOf('09:30')<cards.indexOf('14:30'));assert.match(cards,/O.S. OS-1/);
+const days=boardDays(data,day,rows,add);assert.equal(days.length,5);assert.equal(boardDays(data,day,[...rows,row('f','07:30','Reforma','50','2026-12-05')],add).length,6);
+const tv=tvWeeklyBoard(data,days,rows);assert.equal((tv.match(/data-board-fleet="50"/g)||[]).length,2);assert.doesNotMatch(tv,/<button/);assert.match(tv,/Sem programação/);assert.match(tv,/Hoje/);
+const web=weeklyBoard(data,days,rows,[],rows,()=>true,r=>`<button data-id="${r.id}">${r.name}</button>`);assert.equal((web.match(/data-board-fleet="50"/g)||[]).length,2);assert.match(web,/data-id="b"/);assert.match(web,/data-id="c"/);
+console.log('Quadro semanal: agrupamento por dia/frota, modalidades mistas, horários, ações individuais, fim de semana e TV somente leitura: OK');
+
+data.config.equipment[0].group='Motobombas';data.config.equipment.push({fleet:'7',equipment:'Reboque',group:'Reboques'});
+assert.deepEqual(boardGroupRows(data,rows,days).map(([g,rs])=>[g,rs.length]),[['Motobombas',4],['Reboques',1]]);
+const grouped=tvWeeklyBoard(data,days,rows);assert.match(grouped,/data-board-group="Motobombas"/);assert.match(grouped,/data-board-group="Reboques"/);assert.equal((grouped.match(/data-board-fleet="50"/g)||[]).length,2);
+const emptyWeek=weeklyBoard({...data,grants:['plan'],operational_agenda:{enabled:true}},days,[],[{fleet:'7'}],[],()=>true,()=>'',null);
+assert.match(emptyWeek,/data-board-group="Reboques"/);
+assert.match(emptyWeek,/data-routine-day="2026-11-30"/);

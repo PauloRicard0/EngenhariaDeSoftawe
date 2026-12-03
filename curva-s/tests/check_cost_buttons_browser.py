@@ -1,0 +1,186 @@
+"""Run the cost chart actions and navigation against a disposable PCM database."""
+from datetime import datetime, timezone
+import os
+from pathlib import Path
+import socket
+import subprocess
+import sys
+
+from playwright.sync_api import expect, sync_playwright
+
+
+ROOT = Path(__file__).resolve().parents[1]
+SEED = """
+with store.db(True, actor='Conferência fictícia') as db:
+    db.execute('INSERT INTO cost_plan VALUES(?,?,?,?)',('QA-101',1000,'Conferência fictícia',now()))
+"""
+
+
+def check_cost_buttons(page, origin):
+    errors = []
+    page.on('pageerror', lambda error: errors.append(str(error)))
+    page.clock.set_fixed_time(datetime(2026, 11, 26, 17, tzinfo=timezone.utc))
+    page.goto(origin + '/#costs')
+    page.locator('#login-user').fill('admin')
+    page.locator('#login-password').fill('admin-pass-2026')
+    page.locator('.login-submit').click()
+    controls = page.locator('#cost-curve-controls')
+    expect(controls).to_contain_text('Escopo com orçamento indisponível.')
+    expect(controls).to_contain_text('aguarda aprovação')
+    expect(controls.get_by_role('button', name='Escopo com orçamento')).to_have_count(0)
+    expect(page.locator('#cost-curve')).to_contain_text('Sem custos realizados com data até 26/11/2026')
+
+    controls.get_by_role('button', name='Abrir orçamento de trabalho').click()
+    expect(page.locator('#finance-costs-root #cost-plan-form')).to_be_visible()
+    expect(page.locator('button[data-id="planejado"]')).to_have_attribute('aria-pressed', 'true')
+    page.go_back()
+    page.get_by_role('button', name='O.S. para conferir').click()
+    expect(page.locator('#finance-cost-order-review')).to_be_visible()
+    expect(page.locator('button[data-id="conferir-os"]')).to_have_attribute('aria-pressed', 'true')
+    page.go_back()
+
+    fields = page.locator('#filters')
+    fields.locator('[name="group"]').select_option('Irrigação')
+    fields.locator('[name="class"]').select_option('Motobombas')
+    fields.locator('[name="fleet"]').select_option('QA-101')
+    fields.locator('[name="curveMode"]').select_option('weekly')
+    fields.locator('[name="search"]').fill('Motobomba TCA')
+    fields.locator('[name="search"]').press('Enter')
+    expect(controls.get_by_role('button', name='Limpar filtros dos custos')).to_be_visible()
+    page.get_by_role('button', name='Conferir avanço físico').click()
+    expect(page.locator('.workspace')).to_have_attribute('data-page', 'curve')
+    for field, value in (('group', 'Irrigação'), ('class', 'Motobombas'), ('curveMode', 'weekly'), ('search', 'Motobomba TCA')):
+        expect(fields.locator(f'[name="{field}"]')).to_have_value(value)
+    expect(page.locator('#chart svg.chart')).to_be_visible()
+    page.go_back()
+    expect(page.locator('.workspace')).to_have_attribute('data-page', 'costs')
+    expect(fields.locator('[name="fleet"]')).to_have_value('QA-101')
+    expect(fields.locator('[name="curveMode"]')).to_have_value('weekly')
+    expect(fields.locator('[name="search"]')).to_have_value('Motobomba TCA')
+    controls.get_by_role('button', name='Limpar filtros dos custos').click()
+    expect(fields.locator('[name="fleet"]')).to_have_value('')
+    expect(fields.locator('[name="group"]')).to_be_focused()
+    expect(fields.locator('[name="curveMode"]')).to_have_value('weekly')
+
+    with page.expect_popup() as opened:
+        page.get_by_role('link', name='Manual de custos e orçamento').click()
+    manual = opened.value
+    expect(manual.locator('#curva-s-financeira-e-orcamento')).to_be_visible()
+    manual.close()
+
+    answer = page.request.post(origin + '/api/cost-plan', headers={'Origin': origin}, data={
+        'action': 'approve_financial', 'expected_budget': {'QA-101': 1000}, 'expected': None,
+        'budget_window': {'start': '2026-11-10', 'end': '2026-12-10'}, 'budget_reason': 'Cenário fictício de testes',
+    })
+    assert answer.ok, answer.json()
+    page.reload()
+    planned = controls.get_by_role('button', name='Escopo com orçamento')
+    total = controls.get_by_role('button', name='Realizado total')
+    expect(planned).to_have_attribute('aria-pressed', 'true')
+    expect(page.locator('#cost-curve .plot-series.plot-planned')).to_be_visible()
+    total.focus()
+    total.press('Space')
+    expect(total).to_be_focused()
+    expect(total).to_have_attribute('aria-pressed', 'true')
+    expect(page.locator('#cost-curve')).to_contain_text('Sem custos realizados com data')
+    expect(page.locator('#cost-curve-note')).to_contain_text('consultar o planejado')
+    planned.click()
+    expect(page.locator('#cost-curve .plot-series.plot-planned')).to_be_visible()
+    fields.locator('[name="fleet"]').select_option('QA-109')
+    expect(controls).to_contain_text('As frotas deste recorte estão sem orçamento aprovado.')
+    expect(planned).to_have_count(0)
+    controls.get_by_role('button', name='Limpar filtros dos custos').click()
+    expect(planned).to_be_enabled()
+    fields.locator('[name="search"]').fill('zz frota inexistente')
+    fields.locator('[name="search"]').press('Enter')
+    expect(controls).to_contain_text('Nenhuma frota corresponde aos filtros.')
+    assert not errors, errors
+    for width in (1366, 390, 320):
+        page.set_viewport_size({'width': width, 'height': 800})
+        overflow = page.evaluate('document.documentElement.scrollWidth-document.documentElement.clientWidth')
+        assert overflow <= 2, (width, overflow)
+
+
+def check_cost_tv(page, origin):
+    page.set_viewport_size({'width': 897, 'height': 624})
+    state = page.request.get(origin + '/api/state').json()
+    state['layout']['tv'].update(playlist=['costs'], profiles={})
+    saved = page.request.post(origin + '/api/layout', headers={'Origin': origin}, data={
+        'revision': state['revision'], 'layout': state['layout'],
+    })
+    assert saved.ok, saved.text()
+    page.reload()
+    page.locator('[data-action="tv-start"]').click()
+
+    position = page.locator('#tv-position')
+    chart = page.locator('.tv-deck #cost-curve svg')
+    expect(page.locator('.tv-deck > .tv-slide')).to_have_count(3)
+    expect(position).to_have_text('Curva S financeira')
+    expect(chart).to_be_visible()
+    expect(page.locator('.tv-deck .financial-kpis,.tv-deck .financial-context')).to_have_count(0)
+    for width, height in ((897, 624), (1366, 768), (640, 480)):
+        page.set_viewport_size({'width': width, 'height': height})
+        page.wait_for_function('''([width,height]) => {
+            const container = document.querySelector('.tv-deck');
+            const deck = container.getBoundingClientRect();
+            const chart = document.querySelector('#cost-curve svg').getBoundingClientRect();
+            const root = document.documentElement;
+            return root.clientWidth === width && root.clientHeight === height &&
+                container.style.getPropertyValue('--tv-frame-height') === `${container.clientHeight}px` &&
+                chart.height >= 180 && chart.top >= deck.top && chart.bottom < deck.bottom - 2;
+        }''', arg=[width,height])
+        expect(position).to_have_text('Curva S financeira')
+    page.locator('[data-action="tv-next"]').click()
+    expect(position).to_have_text('Grupos e desvios')
+    groups = page.locator('[data-tv-page="costs-groups"] table')
+    expect(groups).to_be_in_viewport()
+    expect(groups).to_contain_text('Irrigação')
+    page.locator('[data-action="tv-next"]').click()
+    expect(position).to_have_text('Equipamentos mais caros')
+    expect(page.locator('[data-tv-page="costs-equipment"] p.empty')).to_be_in_viewport()
+    page.locator('[data-action="tv-prev"]').click()
+    expect(position).to_have_text('Grupos e desvios')
+    page.locator('[data-action="tv-prev"]').click()
+    expect(position).to_have_text('Curva S financeira')
+
+    def without_costs(route):
+        original = route.fetch().json()
+        original.update(plan={}, planned_days={}, real_days={}, lines=[], cut_totals={})
+        route.fulfill(json=original)
+
+    page.route('**/api/costs', without_costs)
+    page.set_viewport_size({'width': 897, 'height': 624})
+    page.reload()
+    page.locator('[data-action="tv-start"]').click()
+    expect(page.locator('.tv-deck #costs-root')).to_contain_text('Sem custos datados no recorte.')
+    expect(chart).to_have_count(0)
+
+
+def main():
+    fixture = ROOT / 'tests' / 'qa_demo_server.py'
+    wrapper = (f'from pathlib import Path\np=Path({str(fixture)!r})\n'
+               f'source=p.read_text().replace("server = BoundedServer",{SEED + chr(10) + "server = BoundedServer"!r},1)\n'
+               'exec(compile(source,str(p),"exec"),{"__file__":str(p),"__name__":"__main__"})')
+    with socket.socket() as sock:
+        sock.bind(('127.0.0.1', 0))
+        port = sock.getsockname()[1]
+    origin = f'http://127.0.0.1:{port}'
+    with subprocess.Popen([sys.executable, '-c', wrapper, str(port)], cwd=ROOT, stdout=subprocess.PIPE,
+                          stderr=subprocess.STDOUT, text=True) as server:
+        try:
+            assert server.stdout.readline().strip() == 'READY', 'Servidor fictício não iniciou'
+            with sync_playwright() as runner:
+                browser = runner.chromium.launch(executable_path=os.environ.get('CHROME_PATH', '/usr/bin/chromium'),
+                                                 args=['--no-sandbox', '--disable-dev-shm-usage'])
+                page = browser.new_page(viewport={'width': 1366, 'height': 800}, reduced_motion='reduce')
+                check_cost_buttons(page, origin)
+                check_cost_tv(page, origin)
+                browser.close()
+        finally:
+            server.terminate()
+            server.wait(timeout=10)
+    print('Chromium: aprovação, filtros e retorno, escopos por teclado, manual, conferência de O.S. e páginas de TV conferidos.')
+
+
+if __name__ == '__main__':
+    main()

@@ -1,0 +1,10 @@
+# V7.18.2 — Liberação excepcional de atividade
+
+- Editor: seção Liberação excepcional. Exige permissões `edit` e `approve`, justificativa e registro ainda não iniciado. Salva apenas a autorização, em operação online versionada, sem salvar outras alterações do formulário. Autor, horário, dependências e regras autorizadas são registrados no apontamento e na auditoria. Revogação antes do início; não autoriza alterações futuras da regra de dependência nem início anterior à autorização.
+- Fila: considera dependências expressamente autorizadas; tempo de espera da exceção contado desde a autorização. A entrada física continua manual. A autorização não transfere equipamentos, não encerra predecessoras nem altera o plano. Uma atividade em execução em outro box precisa ser pausada ou concluída antes da movimentação excepcional.
+- Início excepcional: valida posição confirmada quando há box definido, capacidade/classe, executantes cadastrados, folga, ausência, calendário e vínculos com outras atividades em andamento. Não aceita início excepcional no futuro. O controle de escalas não é um sistema completo de exclusividade individual ou intervalos sobrepostos em toda a aplicação; o controle de correção histórica de precedência anterior continua disponível para aprovadores.
+- Armazenamento: JSON do apontamento, sem migração de esquema. O motor e o peso físico não foram alterados. O histórico de autorizações/revogações está na auditoria; o registro atual mostra a última autorização. O envio exige conexão, não entra na fila offline.
+- Limitações: a ordem de entrada continua preferencial, não obrigatória; permissões existentes mantidas. A aprovação operacional não substitui avaliação técnica/de segurança de execução simultânea. Validação visual completa e regressão geral pendentes.
+
+## Testes
+7 novos testes Python (incluindo HTTP), 14 de pressão de box, 15 de fluxo, 42 de saída/movimentação, 12 de expediente: 90 aprovados. Sintaxe Python e JavaScript conferida. Não constitui homologação do banco operacional.

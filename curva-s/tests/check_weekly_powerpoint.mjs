@@ -1,0 +1,12 @@
+import assert from 'node:assert/strict';
+import {exportRange,exportProjection} from '../static/weekly-powerpoint.js';
+const day='2026-11-30',data={config:{calendar:{weekdays:[0,1,2,3,4],holidays:[],shifts:[['07:30','11:30'],['12:30','16:30']]},equipment:[{fleet:'A',group:'Tratores'},{fleet:'B',group:'Caminhões'}],resources:{people:[{id:'P',team:'T',name:'Técnico'}],teams:[{id:'T',capacity:1}],boxes:[{id:'B',capacity:1}]}},operational_agenda:{enabled:true},agenda_commitments:[{id:'A',fleet:'A',group:'Tratores',type:'Reforma',end:day+'T11:30',teams:['T'],people:['P']}]};
+const a={id:'A',type:'Reforma',fleet:'A',day,h:4,start:day+'T07:30',end:day+'T11:30',people:['P'],box:'B',name:'Revisão',status:'Encerrada'};
+const b={...a,id:'B',fleet:'B',start:day+'T09:30',end:day+'T13:30'};
+const rows=(w,filtered)=>w===day?(filtered?[a]:[a,b]):[];
+assert.equal(exportRange('selected',day).end,'2026-12-06');assert.equal(exportRange('next',day).start,'2026-12-07');assert.equal(exportRange('custom',day,'2026-12-06','2026-12-08').days.length,3);assert.throws(()=>exportRange('custom',day,'2026-02-30','2026-03-01'));assert.throws(()=>exportRange('custom',day,'2026-01-01','2026-04-01'));
+const p=exportProjection(data,exportRange('selected',day),{group:'Tratores'},rows,(_,d)=>d===day,day+'T16:00');
+assert.equal(p.rows.length,1);assert.equal(p.corporateStats[0].used,5);assert.equal(p.used,4);assert.equal(p.capacity,8);assert.equal(p.closed,1);assert.equal(p.conflicts.length,1);assert.equal(p.missed.length,1);assert.equal(p.delays[0].group,'Tratores');assert.equal(p.fleetCount,1);assert.equal(p.filterText,'Grupo: Tratores');
+const q=exportProjection(data,exportRange('selected',day),null,rows,(_,d)=>d===day,day+'T16:00');assert.equal(q.used,5);assert.equal(q.fleetCount,2);assert.equal(q.conflicts.length,1);
+const empty=exportProjection(data,exportRange('next',day),null,rows,()=>false,day+'T16:00');assert.equal(empty.rows.length,0);assert.equal(empty.capacity,0);assert.equal(empty.missed.length,0);
+console.log('PowerPoint: períodos, filtros, HH sem dupla contagem, conflitos cruzados e recorte vazio: OK');

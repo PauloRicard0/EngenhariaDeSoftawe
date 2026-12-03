@@ -1,0 +1,60 @@
+PCM-MAITY V16.2.0 — CANDIDATA, NÃO HOMOLOGAÇÃO INTEGRAL
+
+Testes direcionados: 344 execuções aprovadas em 39 módulos. Não somar os ciclos intermediários.
+Módulos indisponíveis (freezegun): operational_metrics, start_confirmation, executor_exclusivity, workhours, scope, costs, update_center, box_exit, box_pressure, v126_rules.
+Sintaxe Python: 328 arquivos compilados.
+Regressões legadas corrigidas: test_v1255_extensions (esquema vigente); test_date_revision (O.S. válida na fixture); test_v13_simplification (resolver impedimento antes da retomada, inclusive testes de capacidade e feriado).
+Sem banco produtivo, homologação visual/browser, Windows/IIS/Android, teste de carga HTTP ou assinatura digital. Executáveis Windows preservados.
+
+Módulos:
+v162_integrity: 11 testes; OK
+v161_financial: 10 testes; OK
+v1611_balance: 7 testes; OK
+v16_core: 5 testes; OK
+routine_maintenance: 15 testes; OK
+cc_execution: 6 testes; OK
+routine_lifecycle: 23 testes; OK
+routine_http: 1 testes; OK
+routine_reopen: 1 testes; OK
+routine_late_execution: 20 testes; OK
+routine_reservation_edit: 2 testes; OK
+routine_weekly_revision: 3 testes; OK
+operational_priority: 12 testes; OK
+admission_staff: 9 testes; OK
+operational_agenda: 7 testes; OK
+agenda_optimizer: 13 testes; OK
+agenda_lifecycle: 6 testes; OK
+agenda_intelligence: 9 testes; OK
+agenda_stage_move: 8 testes; OK
+agenda_storage: 10 testes; OK
+agenda_drag_dates: 23 testes; OK
+live_agenda: 25 testes; OK
+resource_gates: 4 testes; OK
+resource_review: 2 testes; OK
+v1251_admission: 26 testes; OK
+v1255_extensions: 3 testes; OK
+v150_consolidation: 3 testes; OK
+v143_quality: 4 testes; OK
+v141_operational: 7 testes; OK
+recovery_check: 2 testes; OK
+release_version: 3 testes; OK
+storage_indexes: 2 testes; OK
+physical_weight: 1 testes; OK
+project_migration: 12 testes; OK
+operational_metrics: 1 testes; NÃO CARREGADO (freezegun)
+start_confirmation: 1 testes; NÃO CARREGADO (freezegun)
+executor_exclusivity: 1 testes; NÃO CARREGADO (freezegun)
+workhours: 1 testes; NÃO CARREGADO (freezegun)
+scope: 1 testes; NÃO CARREGADO (freezegun)
+costs: 1 testes; NÃO CARREGADO (freezegun)
+update_center: 1 testes; NÃO CARREGADO (freezegun)
+box_exit: 1 testes; NÃO CARREGADO (freezegun)
+box_flow: 15 testes; OK
+box_pressure: 1 testes; NÃO CARREGADO (freezegun)
+box_time: 5 testes; OK
+date_revision: 1 testes; OK
+v126_rules: 1 testes; NÃO CARREGADO (freezegun)
+v13_simplification: 6 testes; OK
+version_manager: 22 testes; OK
+
+Sintaxe JavaScript: app.js, routine-ui.js e cost-center-ui.js aprovados com node --check.

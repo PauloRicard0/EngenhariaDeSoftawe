@@ -1,0 +1,13 @@
+# V7.20.0 — Resumo Geral da Reforma
+
+Base: V7.19.2. Nova tela Painéis > Resumo Geral. Usuários com acesso à Curva S têm acesso ao resumo; a tela é inicial para os perfis que já iniciavam na Curva S. Encarregados continuam iniciando em Frotas. A rota histórica #overview permanece redirecionada à Curva S.
+
+- Escopo: frotas distintas com atividades ativas retornadas pelo servidor, no recorte de acesso da conta. Equipamento sem atividades no escopo não entra na contagem. Filtros selecionam a frota inteira; não recortam suas etapas. Finalizada exige todas as etapas encerradas com término real válido até a data de corte; em reforma exige início real válido ou conclusão parcial; restante não iniciada.
+- Prazo: última data aprovada de uma frota somente quando todas as etapas têm referência aprovada; entregas sem referência ficam explicitamente separadas. Desvio de quantidade não é apresentado para escopo com prazo incompleto. Série semanal de entregas (segunda a domingo) conta frotas distintas, com realizado até hoje. A semana atual do plano inclui o restante da semana. Avanço físico vem da API /api/physical, exatamente como a Curva S; não se calcula pela contagem de etapas nem pelas horas efetivamente trabalhadas.
+- Situação operacional: frotas distintas com etapas vencidas, impedimentos, fila operacional e posições confirmadas. Categorias podem se sobrepor. Acesso ao detalhe e à tela Manutenções finalizadas respeita permissão de Frotas.
+- Modo TV: nova opção Resumo geral da reforma; blocos de situação, avanço e prazos, evolução de entregas e grupos paginados. Preserva playlists já salvas; habilite a nova tela em Layout e aparência se sua playlist já existir. Usa o mesmo intervalo de atualização configurado.
+- Exportação: botão Salvar relatório em PDF abre a impressão do navegador; escolha Salvar como PDF. Não é um novo endpoint de geração de PDF. Respeita permissão Imprimir abas. Não altera o relatório semanal existente.
+- Nenhuma alteração no esquema SQLite, motor, baseline, regras de movimentação ou registro de HH.
+
+## Validação e limites
+Testes puros de agregação e de renderização isolada do resumo e do Modo TV; 22 testes de configuração visual/plantas, 1 teste de peso físico, teste de frotas concluídas; JavaScript e Python verificados. Chromium isolado: 120 frotas, 17 grupos, 6 slides a 1920×1080, 1366×768 e 1024×768, sem overflow horizontal nos cartões. Não comprova encaixe vertical da aplicação completa. A navegação HTTP local no Chromium foi bloqueada por ERR_BLOCKED_BY_ADMINISTRATOR. A bateria de escopo excedeu o limite de execução, e a regressão completa e a impressão real em PDF não foram homologadas. Teste com uma cópia do banco da oficina antes de substituir a instalação.

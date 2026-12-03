@@ -1,0 +1,13 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+const src=readFileSync(new URL('../static/impediments.js',import.meta.url),'utf8');
+const {activeImpediments,impedimentsByFleet,impedimentLabel}=await import('data:text/javascript;base64,'+Buffer.from(src).toString('base64'));
+const event=(reason,hours,scope='total',end=null)=>({reason,hours,scope,end,start:'2026-11-25T07:30:00'});
+const rows=[{id:'a',fleet:'1',impediment_history:[event('Anterior',10,'total','2026-11-25T09:30:00'),event('Material',2)]},{id:'b',fleet:'1',impediment_history:[event('Ferramenta',4,'partial')]},{id:'c',fleet:'2',block_kind:'Legado'},{id:'d',fleet:'3',impediment_history:[event('Fechado',8,'total','2026-11-25T09:30:00')]},{id:'e',fleet:'4',done:true,block:'Antigo'},{id:'f',fleet:'5',impediment_history:[{...event('Sem início',1),legacy_start_unknown:true}]}];
+const result=activeImpediments([...rows,rows[0]],r=>r.done);
+assert.deepEqual(result.map(e=>e.reason),['Ferramenta','Material','Legado','Sem início']);
+assert.equal(result[2].hours,null);assert.equal(result[3].hours,null);assert.equal(result[3].start,'');
+assert.equal(impedimentsByFleet(result).size,3);assert.equal(impedimentsByFleet(result).get('1').length,2);
+assert.equal(impedimentLabel(impedimentsByFleet(result).get('1')),'Ferramenta (parcial) · Material (total)');
+assert.equal(activeImpediments([{id:'a',fleet:'1',impediment_history:[event('Material',2,'total','2026-11-25T09:30:00')]}],()=>false).length,0);
+console.log('OK: impedimentos ativos, paradas totais/parciais, legado sem início, encerramento, ordenação e deduplicação.');

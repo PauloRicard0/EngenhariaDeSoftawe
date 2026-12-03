@@ -1,0 +1,186 @@
+/* PCM 0 — presentation layer. Uses the active theme; no data or business rules. */
+.login-info{background:linear-gradient(145deg,#123828,#0c4935);color:#f4faf6}.login-info::before,.login-info::after{display:none}.login-identity{margin:auto}.login-form form{box-shadow:0 12px 40px #00000012;border-radius:14px}.login-mark{margin-bottom:20px}.login-form .login-heading p{margin:6px 0 0}
+/* A panel header is on the same surface as its content, regardless of TV theme. */
+#shell .flow-panel>.panel-head{background:var(--surface)!important;color:var(--text)!important;align-items:center;padding:10px 0 12px;border-bottom:1px solid var(--line);margin:0 0 12px;position:relative;top:auto}
+#shell .flow-panel>.panel-head h2{color:var(--text)!important;font-size:clamp(18px,1.5vw,26px);line-height:1.2;margin:0}
+.flow-panel>.panel-head>div{min-width:0}.flow-method{margin:8px 0;color:var(--muted);font-size:.83rem}.flow-method>summary{cursor:pointer;font-weight:600}.flow-method[open]>.panel-copy{margin:8px 0;line-height:1.45}
+#shell .flow-panel :is(.stay-summary,.flow-queue-summary){display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:8px;padding:0;margin:0 0 12px}
+#shell .flow-panel :is(.stay-summary,.flow-queue-summary)>span{display:grid;gap:4px;padding:10px 12px;background:var(--subtle);border:1px solid var(--line);border-radius:8px;color:var(--muted);font-size:.82rem;line-height:1.2}
+#shell .flow-panel :is(.stay-summary,.flow-queue-summary)>span>b{font-size:1.55rem;color:var(--text);line-height:1.1;font-variant-numeric:tabular-nums}
+#shell .flow-panel .stay-summary>.red>b{color:var(--red)}
+#shell .flow-panel .compact-queue-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,315px),1fr));gap:12px;align-items:start}
+#shell .flow-panel .queue-station{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px;gap:9px;min-width:0;box-shadow:none}
+#shell .flow-panel .queue-station>header{background:var(--subtle);color:var(--text);padding:9px 10px;border-radius:6px;gap:8px;align-items:center;min-height:38px}
+#shell .flow-panel .queue-station>header strong{color:var(--text);font-size:1rem;line-height:1.2}#shell .flow-panel .queue-station>header b{color:var(--text);background:var(--surface);font-size:.8rem;white-space:normal}
+#shell .flow-panel .station-mini-metrics{display:flex;flex-wrap:wrap;gap:8px 14px;line-height:1.35}#shell .flow-panel .station-mini-metrics b{color:var(--text);font-variant-numeric:tabular-nums}
+#shell .flow-panel .queue-tickets{gap:6px}#shell .flow-panel .queue-ticket{padding:8px;min-height:42px;background:var(--bg);color:var(--text);border-radius:6px;gap:7px}
+#shell .flow-panel .ticket-name :is(strong,button){font-size:.95rem;color:var(--text)}#shell .flow-panel .ticket-time{font-size:.85rem}
+#shell .flow-panel .stay-ticket{display:grid;grid-template-columns:minmax(0,1fr);padding:10px;gap:7px}#shell .flow-panel .stay-meter{grid-template-columns:80px minmax(0,1fr) 64px;gap:8px;font-size:.82rem}#shell .flow-panel .stay-track{height:9px}#shell .flow-panel .stay-ticket-status{flex-wrap:wrap;gap:5px}
+#shell.tv-mode .flow-panel .queue-station{padding:9px;gap:6px}#shell.tv-mode .flow-panel .queue-ticket{min-height:36px;padding:6px}#shell.tv-mode .flow-panel .flow-method{display:none}#shell.tv-mode .flow-panel .stay-summary>span{padding:7px 9px}#shell.tv-mode .flow-panel .compact-queue-grid{gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,clamp(240px,23vw,420px)),1fr))}
+/* Comparative ranking: a continuous list rather than a mosaic. */
+#shell .exec-groups,#shell.tv-mode .tv-exec-groups .exec-groups{display:grid;grid-template-columns:minmax(0,1fr);grid-auto-rows:auto;align-content:start;gap:0;overflow-y:auto;min-height:0}
+#shell .exec-groups .exec-group,#shell.tv-mode .tv-exec-groups .exec-groups .exec-group{display:grid;grid-template-columns:minmax(150px,1fr) minmax(110px,1.2fr) minmax(190px,.9fr);gap:14px;align-items:center;justify-content:initial;padding:10px 8px;border:0;border-bottom:1px solid var(--line);border-radius:0;background:transparent;min-width:0}
+
+#shell .exec-groups .exec-group>:is(button,div:first-child){display:flex;justify-content:space-between;align-items:center;gap:8px;min-width:0;padding:0;background:transparent;border:0;text-align:left}
+#shell .exec-groups .exec-group-name>b{font-size:.93rem;line-height:1.15}#shell .exec-groups .exec-group-name>small{font-size:.75rem}#shell .exec-groups .exec-group-pct{font-size:1.13rem;font-weight:750;color:var(--text)}
+#shell .exec-groups .exec-stacked{height:14px;min-width:0;border-radius:4px}#shell .exec-groups .exec-group-counts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}#shell .exec-groups .exec-group-stat{display:grid;grid-template-columns:7px 1fr;gap:2px 4px}#shell .exec-groups .exec-group-stat small{font-size:.69rem;grid-column:1/-1}#shell .exec-groups .exec-group-stat b{font-size:.9rem}
+#shell.tv-mode .tv-exec-groups .exec-group{padding:clamp(3px,.45vh,8px) 8px;gap:12px}#shell.tv-mode .tv-exec-groups .exec-group-name>b{font-size:clamp(12px,1.1vw,20px)}#shell.tv-mode .tv-exec-groups .exec-group-name>small{font-size:clamp(10px,.8vw,15px)}#shell.tv-mode .tv-exec-groups .exec-group-pct{font-size:clamp(14px,1.3vw,24px)}#shell.tv-mode .tv-exec-groups .exec-group-stat small{font-size:clamp(9px,.7vw,13px)}
+/* Operational detail: key information first, expandable technical sections. */
+#shell .digital-inspector-list{grid-template-columns:minmax(0,1fr);gap:0}#shell .digital-inspector-list>div{display:grid;grid-template-columns:minmax(90px,1fr) minmax(0,1.4fr);gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}#shell .digital-inspector-list dd{margin:0;overflow-wrap:anywhere;text-align:right}#shell .office-inspector-fold{border:1px solid var(--line);border-radius:7px;padding:9px 10px;background:var(--surface);margin:6px 0}#shell .office-inspector-fold>summary{cursor:pointer;font-size:.85rem;font-weight:650;color:var(--text)}#shell .office-inspector-fold[open]>summary{margin-bottom:8px}#shell .digital-inspector-metrics>div{padding:10px;border-radius:7px}#shell .digital-inspector-heading h3{font-size:1.5rem}
+/* Agenda — shared status colors, grouped controls, quieter support information. */
+#shell .agenda-workspace{gap:12px}#shell .agenda-workspace>.panel-head{padding:0 0 10px;border-bottom:1px solid var(--line);background:var(--surface);color:var(--text)}#shell .agenda-workspace>.panel-head h2{font-size:1.2rem;color:var(--text)}#shell .agenda-workspace .week-controls{gap:10px;flex-wrap:wrap;padding:10px;background:var(--subtle);border:1px solid var(--line);border-radius:8px}#shell .agenda-workspace .week-views{display:flex;gap:4px;flex-wrap:wrap}#shell .agenda-workspace .week-views button{padding:7px 10px;min-height:34px;border-radius:6px}#shell .agenda-workspace .week-views button[aria-pressed=true]{background:var(--visual-soft);color:var(--visual);border-color:var(--visual);font-weight:700}
+#shell .agenda-workspace .agenda-filter{border:1px solid var(--line);border-radius:8px;padding:9px 12px}#shell .agenda-workspace .agenda-filter>summary{cursor:pointer;font-weight:650}#shell .agenda-workspace .agenda-filter[open] .routine-controls{margin-top:12px;gap:9px}#shell .agenda-workspace .week-legend{margin:0;gap:10px}#shell .agenda-workspace .routine-message:empty{display:none}#shell .agenda-workspace .agenda-empty-add{min-height:32px}#shell .agenda-workspace .agenda-empty-add:focus-visible{opacity:1;border-color:var(--visual)}
+@media(max-width:700px){#shell .exec-groups .exec-group,#shell.tv-mode .tv-exec-groups .exec-groups .exec-group{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}#shell .exec-groups .exec-group>:first-child{grid-column:1/-1}#shell .flow-panel .compact-queue-grid{grid-template-columns:minmax(0,1fr)}#shell .flow-panel .stay-meter{grid-template-columns:65px minmax(0,1fr) 55px}.login-form form{padding:24px}}
+/* TV: two aligned comparative columns, not individual cards, for large group counts. */
+@media(min-width:981px){
+ #shell.tv-mode .tv-exec-groups .exec-groups{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-flow:column;grid-template-rows:repeat(var(--group-rows,9),minmax(min-content,1fr));column-gap:20px;row-gap:0}
+ #shell.tv-mode .tv-exec-groups .exec-groups .exec-group{grid-template-columns:minmax(110px,1fr) minmax(52px,.6fr) minmax(95px,.75fr);gap:6px;align-content:center;min-height:0}
+ #shell.tv-mode .tv-exec-groups .exec-group-stat small{font-size:0;line-height:0}
+ #shell.tv-mode .tv-exec-groups .exec-group-stat{grid-template-columns:6px 1fr;gap:3px}
+ #shell.tv-mode .tv-exec-groups .exec-group-stat b{font-size:clamp(11px,1vw,18px)}
+ #shell.tv-mode .tv-exec-groups .exec-group-name>b{font-size:clamp(11px,1.05vw,19px)}
+ #shell.tv-mode .tv-exec-groups .exec-group-name>small{font-size:clamp(9px,.8vw,14px)}
+ #shell.tv-mode .tv-exec-groups .exec-group .exec-stacked{height:10px}
+}
+
+/* V0.2.1 — operational agenda stays a true grid even at narrow widths.
+   All rules are scoped; the approved schedule and other responsive tables keep their behavior. */
+#shell .agenda-workspace{gap:8px}
+#shell .agenda-workspace .week-controls{padding:6px 8px;gap:6px}
+#shell .agenda-workspace .agenda-filter{padding:6px 8px}
+#shell .agenda-workspace .agenda-filter .routine-controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,125px),1fr));gap:5px 8px;margin-top:6px}
+#shell .agenda-workspace .agenda-filter .routine-controls label{min-width:0;max-width:none;font-size:11px}
+#shell .agenda-workspace .agenda-filter select{width:100%;min-width:0;font-size:12px;padding:4px;min-height:30px}
+#shell .agenda-workspace .agenda-kpis-new>article{padding:8px;gap:3px}
+#shell .agenda-workspace .agenda-kpis-new strong{font-size:clamp(18px,2vw,24px)}
+#shell .agenda-workspace .agenda-grid-panel{min-width:0;padding:8px}
+#shell .agenda-main.agenda-no-selection:not(.agenda-main-daily){grid-template-columns:minmax(0,1fr)}
+#shell .agenda-main-daily.agenda-no-selection{grid-template-columns:minmax(135px,18%) minmax(0,1fr)}
+#shell .operational-week-grid{overflow:hidden;max-height:none;border:1px solid var(--line);border-radius:7px}
+#shell .operational-week-grid>.table-wrap{overflow:auto;max-height:min(65vh,680px);border:0;position:relative;overscroll-behavior-x:contain;overscroll-behavior-y:auto}
+#shell .operational-week-grid table{display:table;table-layout:fixed;width:100%;min-width:980px;border-collapse:separate;border-spacing:0}
+#shell .operational-week-grid thead{display:table-header-group}
+#shell .operational-week-grid tbody{display:table-row-group}
+#shell .operational-week-grid tr{display:table-row}
+#shell .operational-week-grid :is(th,td){display:table-cell;box-sizing:border-box;padding:5px 6px;text-align:center;vertical-align:top;border-right:1px solid var(--line);border-bottom:1px solid var(--line);white-space:normal;min-width:0}
+#shell .operational-week-grid th{position:sticky;top:0;z-index:4;background:var(--surface);font-size:11px;vertical-align:middle}
+#shell .operational-week-grid th:first-child,#shell .operational-week-grid td:first-child{width:112px;position:sticky;left:0;background:var(--surface);z-index:2;vertical-align:middle}
+#shell .operational-week-grid th:nth-child(2),#shell .operational-week-grid td:nth-child(2){width:120px;position:sticky;left:112px;background:var(--surface);z-index:2;vertical-align:middle}
+#shell .operational-week-grid thead th:nth-child(-n+2){z-index:5}
+#shell .operational-week-grid .operational-week-cell{display:flex;flex-direction:column;gap:4px;min-width:0;min-height:40px;padding:0;align-items:stretch}
+#shell .agenda-person-load{display:block;text-align:center;font-size:10px;line-height:1.2;font-variant-numeric:tabular-nums;color:var(--muted);white-space:nowrap}
+#shell .agenda-day-load{white-space:normal;font-weight:500;font-size:10px;margin:3px 0 0}
+#shell .agenda-kanban-scroll{max-width:100%;overflow:auto;overscroll-behavior-x:contain;overscroll-behavior-y:auto}
+#shell .agenda-kanban{grid-template-columns:repeat(var(--lanes,6),minmax(148px,1fr));min-width:calc(var(--lanes,6)*155px);gap:6px}
+#shell .agenda-kanban-lane{padding:6px;gap:5px;min-width:0;border-radius:7px;align-items:stretch}
+#shell .agenda-kanban-lane>header{position:sticky;top:0;text-align:center;border-bottom:1px solid var(--line);background:var(--surface);padding:4px 0;z-index:1}
+/* Explicit card layout resets shared generic button rules that caused overflow in the kanban. */
+#shell .agenda-workspace :is(.operational-week-cell,.agenda-kanban-lane)>.week-entry{position:relative;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto auto;align-items:start;justify-items:stretch;justify-content:stretch;gap:3px;width:100%;min-width:0;max-width:100%;min-height:0;margin:0;padding:6px 7px;box-sizing:border-box;overflow:hidden;text-align:left;line-height:1.2;white-space:normal;font-size:11px;border:1px solid var(--line);border-left:3px solid var(--category);border-radius:5px;background:color-mix(in srgb,var(--category) 8%,var(--surface));color:var(--text)}
+#shell .agenda-workspace :is(.operational-week-cell,.agenda-kanban-lane)>.week-entry>*{position:static;inset:auto;transform:none;float:none;grid-column:1;grid-row:auto;display:block;min-width:0;max-width:100%;width:auto;margin:0;overflow:hidden;text-overflow:ellipsis;white-space:normal;text-align:left}
+#shell .agenda-workspace :is(.operational-week-cell,.agenda-kanban-lane)>.week-entry>.week-entry-heading{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:2px 4px}
+#shell .agenda-workspace .week-entry-heading>*{position:static;transform:none;inset:auto;min-width:0;max-width:100%}
+#shell .agenda-workspace .week-entry-heading>strong{font-size:13px;line-height:1.1}
+#shell .agenda-workspace .week-entry .week-status{font-size:9px;gap:2px;white-space:normal;line-height:1.1}
+#shell .agenda-workspace .week-entry .week-status .dot{width:6px;height:6px;flex:none}
+#shell .agenda-workspace .week-entry .week-time{font-size:10px;overflow-wrap:normal;line-height:1.2}
+#shell .agenda-workspace :is(.operational-week-cell,.agenda-kanban-lane)>.week-entry>.week-activity{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow-wrap:anywhere;font-size:11px;font-weight:600}
+#shell .agenda-workspace .week-entry :is(.week-team-name,.day-technicians){font-size:10px;line-height:1.15}
+#shell .agenda-workspace .agenda-empty-add{min-height:24px;padding:3px 5px}
+#shell .agenda-workspace .agenda-selection{padding:8px;min-width:0}
+/* Compact queue and physical stay panels, with no hidden fleet rows. Existing TV pagination measures real geometry. */
+#shell .flow-panel>.panel-head{padding:5px 0 7px;margin-bottom:6px}
+#shell .flow-panel :is(.stay-summary,.flow-queue-summary){gap:5px;margin-bottom:6px}
+#shell .flow-panel :is(.stay-summary,.flow-queue-summary)>span{padding:5px 8px;gap:2px;font-size:11px}
+#shell .flow-panel :is(.stay-summary,.flow-queue-summary)>span>b{font-size:19px}
+#shell .flow-panel .compact-queue-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:6px}
+#shell .flow-panel .queue-station{padding:6px;gap:4px;border-radius:7px}
+#shell .flow-panel .queue-station>header{min-height:0;padding:5px 6px;gap:4px}
+#shell .flow-panel .queue-station>header strong{font-size:14px}
+#shell .flow-panel .queue-station>header b{font-size:11px}
+#shell .flow-panel .station-mini-metrics{gap:3px 8px;font-size:10px;line-height:1.2}
+#shell .flow-panel .queue-tickets{gap:4px}
+#shell .flow-panel .queue-ticket{padding:5px;min-height:30px;gap:4px;font-size:11px}
+#shell .flow-panel .ticket-name :is(strong,button){font-size:13px}
+#shell .flow-panel .ticket-time{font-size:12px}
+#shell .flow-panel .stay-ticket{padding:5px;gap:3px}
+#shell .flow-panel .stay-ticket .stay-ticket-head{grid-template-columns:26px minmax(0,1fr) minmax(44px,.65fr) 48px;gap:4px}
+#shell .flow-panel .stay-ticket .ticket-fleet-art{width:26px;height:20px}
+#shell .flow-panel .stay-ticket .stay-ticket-person{grid-row:auto;grid-column:auto;text-align:center;font-size:10px}
+#shell .flow-panel .stay-ticket .stay-ticket-person small{display:none}
+#shell .flow-panel .stay-ticket .stay-ticket-progress{grid-row:auto;grid-column:auto;font-size:11px}
+#shell .flow-panel .stay-ticket .stay-status,#shell .flow-panel .stay-ticket .stay-presence{font-size:10px;white-space:normal;line-height:1.15}
+#shell .flow-panel .stay-ticket-status{gap:2px 4px}
+#shell .flow-panel .stay-ticket .stay-meters{display:grid;grid-template-columns:minmax(0,1fr);gap:2px}
+#shell .flow-panel .stay-ticket .stay-meter{grid-template-columns:52px minmax(0,1fr) 52px;gap:4px;font-size:10px;line-height:1.15}
+#shell .flow-panel .stay-ticket .stay-track{height:5px}
+#shell .flow-panel .stay-gap,#shell .flow-panel .stay-ticket footer small{font-size:10px;line-height:1.15}
+#shell .flow-panel .stay-ticket footer{gap:2px;border-top:1px solid var(--line);padding-top:2px}
+#shell .flow-panel .flow-method{margin:3px 0;font-size:11px}
+#shell.tv-mode .flow-panel .queue-station{padding:5px;gap:4px}
+#shell.tv-mode .flow-panel .queue-ticket{padding:4px;min-height:28px}
+#shell.tv-mode .flow-panel .compact-queue-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:6px}
+#shell.tv-mode .flow-panel .stay-summary>span{padding:4px 7px}
+@media(max-width:700px){#shell .agenda-main-daily.agenda-no-selection{grid-template-columns:minmax(0,1fr)}#shell .operational-week-grid>.table-wrap{max-height:60vh}#shell .flow-panel .compact-queue-grid{grid-template-columns:minmax(0,1fr)}}
+#shell .week-grid .week-group-label.is-repeat{opacity:1;font-weight:500}
+#shell .week-grid tbody tr:has(.is-first):not(:first-child)>td{border-top:3px solid var(--surface)}
+#shell .agenda-workspace :is(.agenda-team-band,.agenda-head .agenda-date,.agenda-label,.agenda-kanban-lane>header){background:#155a43;color:white}
+#shell .agenda-workspace .agenda-team-band{border-top:3px solid var(--surface);padding:4px 8px;background:#134b39}
+#shell .agenda-workspace :is(.agenda-day-load,.agenda-hours,.agenda-label small,.agenda-date b,.agenda-kanban-lane>header small){color:inherit}
+#shell .agenda-workspace .agenda-kanban-lane>header{border-radius:5px;padding:7px 4px}
+#shell .agenda-workspace .agenda-timeline-scroll,#shell .agenda-grid-panel>.table-wrap{max-height:none}
+#shell .agenda-timeline.daily .agenda-cell{background:none;align-content:start;padding:4px 6px}
+#shell .agenda-timeline.daily .agenda-track{height:37px;border-block:1px solid var(--line);background:repeating-linear-gradient(to right,var(--line) 0 1px,transparent 1px var(--hour-width))}
+#shell .agenda-timeline.daily .agenda-bar{height:34px}
+#shell .agenda-day-items{display:grid;gap:2px}
+#shell .agenda-day-items button{display:grid;gap:2px;text-align:left;white-space:normal;overflow-wrap:anywhere;border:0;border-left:3px solid #368065;background:var(--subtle);color:var(--text);padding:5px 8px;font:inherit}
+#shell .agenda-day-items small{font-variant-numeric:tabular-nums}
+#shell .team-heat b{font-size:var(--fs-sm);line-height:1.25;font-variant-numeric:tabular-nums}
+#shell :is(.team-heat,.team-heat-legend span).is-zero{background:#f2f5f3;color:#34453f}
+#shell :is(.team-heat,.team-heat-legend span).is-low{background:#cce4d9;color:#153f30}
+#shell :is(.team-heat,.team-heat-legend span).is-mid{background:#489377;color:#071d15}
+#shell :is(.team-heat,.team-heat-legend span).is-high{background:#15543e;color:white}
+.capacity-warning{background:#ffedb7;color:#4d3300}
+.activity-key{font-size:.8rem}.activity-key i{display:inline-block;width:.75em;height:.75em;background:#16805d}.activity-key i:last-child,.activity-chart.has-due{background:#eab073}.activity-chart i{background:#16805d}
+@media(min-width:981px){#shell .agenda-kanban{min-width:0;grid-template-columns:repeat(var(--lanes),minmax(0,1fr))}}
+@media(max-width:700px){#shell .agenda-timeline.daily{min-width:0}#shell .agenda-timeline.daily .agenda-line{grid-template-columns:minmax(74px,24%) minmax(0,1fr)}#shell .agenda-hours span:nth-child(even):not(:last-child){display:none}#shell .agenda-timeline.daily .agenda-label{white-space:normal}#shell .agenda-timeline.daily .agenda-label b{white-space:normal;overflow-wrap:anywhere}}
+@media print{#shell .agenda-main-daily{display:block}#shell .agenda-main-daily .agenda-resource-rail,#shell .agenda-free-window{display:none}#shell .agenda-line,#shell .agenda-day-items button{break-inside:avoid}#shell .agenda-day-items button{color:#111;background:white}#shell .agenda-timeline.daily .agenda-head{position:static}}
+
+@media screen {
+ #shell :is(#week-view,.agenda-workspace) .week-controls {
+   padding:12px 16px; gap:12px; align-items:center; border:1px solid var(--line);
+   border-radius:12px; background:var(--surface);
+ }
+ #shell .week-controls .week-range {gap:4px;padding-inline-start:10px;border-inline-start:4px solid var(--green)}
+ #shell :is(#week-view,.agenda-workspace) .week-views {padding:3px;gap:3px;border-radius:9px;background:var(--subtle)}
+ #shell :is(#week-view,.agenda-workspace) .week-views button {border:0;border-radius:6px;min-height:38px;cursor:pointer}
+ #shell :is(#week-view,.agenda-workspace) .week-views button[aria-pressed=true] {background:#116648;color:white}
+ #shell :is(#week-view,.agenda-workspace) :is(.week-entry,.board-card,.routine-card) {
+   border-radius:9px;padding:8px 10px;box-shadow:0 2px 5px #142e2310;
+ }
+ #shell :is(#week-view,.agenda-workspace) button:not(:disabled):hover {
+   box-shadow:inset 0 0 0 1px currentColor;cursor:pointer;
+ }
+ #shell :is(#week-view,.agenda-workspace) :is(button,summary,input,select):focus-visible {
+   outline:3px solid var(--blue);outline-offset:2px;
+ }
+ #shell .agenda-workspace>.panel-head {align-items:center;gap:12px;padding:6px 0 14px}
+ @media(max-width:700px) {
+   #shell .week-controls .week-range {flex-basis:100%}
+   #shell :is(#week-view,.agenda-workspace) .week-controls {padding:10px;gap:8px}
+ }
+}
+.week-overview .wo-head {display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.week-overview .wo-ring {width:clamp(4.5rem,9vw,7.25rem)}
+.week-overview .wo-ring strong {font-size:clamp(1rem,2vw,1.45rem)}
+.week-overview .wo-summary {flex:1 1 12rem;min-width:0}
+.week-overview .wo-summary p {margin:4px 0 0}
+.week-overview .wo-head>.wo-ring:first-child {flex:none;min-width:0}
+.agenda-rest-badge {display:inline-block;align-self:start;justify-self:start;width:fit-content;padding:3px 8px;border-radius:5px;background:#fbe4df;color:#873c34;font-size:.75rem;font-weight:700;letter-spacing:.04em}
+:root[data-theme=dark] .agenda-rest-badge {background:#502c2b;color:#ffc1b7}
+
+.agenda-live-fold>summary{cursor:pointer;color:var(--visual);font-size:var(--fs-sm);font-weight:700;padding:8px 0}
+
+.queue-ticket.routine-queue-ticket{display:flex;flex-direction:column;align-items:stretch;min-width:0;gap:3px;overflow-wrap:break-word}
+.routine-queue-heading,.routine-queue-footer{display:flex;align-items:center;flex-wrap:wrap;gap:4px 7px}
+.routine-queue-heading .routine-tag{white-space:normal}
+.routine-queue-footer .btn{margin-inline-start:auto}

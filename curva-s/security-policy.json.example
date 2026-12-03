@@ -1,0 +1,5 @@
+{
+  "allowed_networks": [],
+  "login_block_after": 0,
+  "login_block_seconds": 300
+}

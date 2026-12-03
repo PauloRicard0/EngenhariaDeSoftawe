@@ -1,0 +1,15 @@
+import assert from 'node:assert/strict';
+import {precedenceNetwork,theoreticalCapacity} from '../static/advanced-planning.js';
+const a={id:'A',duration:4,deps:[]},b={id:'B',duration:3,deps:['A']},c={id:'C',duration:2,deps:[]};
+let result=precedenceNetwork([a,b,c]);assert.equal(result.hours,7);assert.equal(result.activities.find(r=>r.id==='C').slack,5);assert.equal(result.activities.filter(r=>r.critical).length,2);
+result=precedenceNetwork([a,{...b,dependency_rules:{A:{type:'II',lag:60}}}]);assert.equal(result.hours,4);
+assert.ok(precedenceNetwork([b]).error);assert.ok(precedenceNetwork([{...a,deps:['B']},b]).error);
+assert.deepEqual(theoreticalCapacity(4,8,85,480),{daily:27.2,days:18});assert.equal(theoreticalCapacity(0,8,85,480),null);
+console.log('8 verificações avançadas OK');
+import {scheduledPlaylist} from '../static/tv-preferences.js';
+const profile={playlist:['queue','overview'],schedule:[{start:'07:00',end:'08:00',screen:'queue'},{start:'22:00',end:'02:00',screen:'overview'}]};
+assert.deepEqual(scheduledPlaylist(profile,profile.playlist,new Date('2026-11-26T10:30:00Z')),['queue']);
+assert.deepEqual(scheduledPlaylist(profile,profile.playlist,new Date('2026-11-26T12:30:00Z')),profile.playlist);
+assert.deepEqual(scheduledPlaylist(profile,profile.playlist,new Date('2026-11-27T04:00:00Z')),['overview']);
+assert.deepEqual(scheduledPlaylist(profile,['overview'],new Date('2026-11-26T10:30:00Z')),profile.playlist);
+console.log('4 verificações de programação diária OK');

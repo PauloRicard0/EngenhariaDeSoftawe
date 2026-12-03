@@ -1,0 +1,205 @@
+pulado  browser 22 verificações .mjs                        faltou: npm install                  0.0 s
+ok      static  sintaxe Python                              311 arquivos                         0.5 s
+pulado  static  ruff (importações e nomes)                  ruff não instalado: python -m pip install -r requirements-dev.txt   0.0 s
+ok      static  node --check static/*.js                    76 arquivos                          5.5 s
+pulado  static  go vet + go test (iniciadores)              Compilador Go não disponível (necessário para verificar os iniciadores)   0.0 s
+ok      node    check_advanced_planning.mjs                 4 verificações de programação diária OK   0.1 s
+ok      node    check_agenda_adherence.mjs                  Aderência: referência original, cancelamentos, extras, filtro por vencimento e responsáveis aprovado   0.1 s
+ok      node    check_agenda_drag.mjs                       13 assertions: exact target, stage identity, date guard, group, continuation, preview and routine.   0.1 s
+ok      node    check_agenda_intelligence.mjs               Agenda intelligence: OK              0.1 s
+ok      node    check_agenda_page_export.mjs                Captura de página: paginação contínua, preferência por limites sem texto cortado e estrutura PDF: OK   0.1 s
+ok      node    check_agenda_timeline.mjs                   CSV: proteção de fórmulas e cálculo de horas aprovados   0.1 s
+ok      node    check_agenda_workspace.mjs                  Ocupação: intervalos sobrepostos, almoço, técnico filtrado, folga e quadro sem fila: OK   0.1 s
+ok      node    check_box_permanence.mjs                    OK: permanência compacta, agrupamento, horas, cores, técnicos, progresso, fila, edição e divisão TV.   0.1 s
+ok      node    check_box_queue_logic.mjs                   check_box_queue_logic: todos os testes passaram   0.1 s
+ok      node    check_browser_clock.mjs                     check_browser_clock: ok              0.1 s
+ok      node    check_command_center.mjs                    Central, tempos registrados, filtro móvel — OK   0.1 s
+ok      node    check_completed_fleets.mjs                  Modalidades de rotina excluídas do indicador de conclusão de reforma.   0.1 s
+ok      node    check_corporate_powerpoint.mjs              Corporativo: semana completa, folga e alerta, descrição integral paginada, ocupação restrita: OK   0.1 s
+ok      node    check_costs_logic.mjs                       check_costs_logic: todos os testes passaram   0.1 s
+ok      node    check_day_brief.mjs                         Decisão do dia: impedimentos, retiradas, executantes livres e próximas entradas conferidos.   0.1 s
+ok      node    check_decision_kpis.mjs                     Indicadores e cenários de sensibilidade: OK   0.1 s
+ok      node    check_delivery_curve.mjs                    12 verificações: quantidades inteiras, ponto zero, corte, ano futuro, cobertura, antecipação, pendên   0.1 s
+ok      node    check_digital_office.mjs                    Inspeção, posição confirmada, dados de atividade e três camadas operacionais: OK   0.1 s
+ok      node    check_digital_twin.mjs                      Gêmeo digital e passaporte: OK       0.1 s
+ok      node    check_executive.mjs                         Resumo: escopo, estados exclusivos, conclusão integral, data de corte, baseline incompleta, grupos,    0.1 s
+ok      node    check_executive_view.mjs                    Resumo simplificado: estados completo, incompleto, sem base física, desktop e TV: OK   0.1 s
+ok      node    check_fleet_history_tv.mjs                  Histórico: eventos, datas futuras, legado e visitas inválidas; TV: perfis, permissões, validade e co   0.1 s
+ok      node    check_fleet_stages_logic.mjs                check_fleet_stages_logic: todos os testes passaram   0.1 s
+ok      node    check_follow_up.mjs                         check_follow_up: todos os testes passaram   0.2 s
+ok      node    check_group_performance.mjs                 Planejamento por grupo: baseline imutável, deduplicação, antecipações não mascaram pendências, datas   0.1 s
+ok      node    check_impediments.mjs                       OK: impedimentos ativos, paradas totais/parciais, legado sem início, encerramento, ordenação e dedup   0.1 s
+ok      node    check_metrics.mjs                           check_metrics: ok                    0.1 s
+ok      node    check_movement_719.mjs                      OK: fluxo TV completo, um bloco por box, posições sugeridas separadas e sem ações.   0.1 s
+ok      node    check_office_agenda.mjs                     Oficina integrada: posições, fila, risco, conclusão e escopo de preferências verificados.   0.1 s
+ok      node    check_office_intelligence.mjs               16 verificações de inteligência da oficina aprovadas   0.1 s
+ok      node    check_operation_menu.mjs                    Agenda em Operação; rota e restrição administrativa preservadas.   0.1 s
+ok      node    check_operational_decisions.mjs                                                  0.1 s
+ok      node    check_operational_insights.mjs              Operational insights: OK             0.1 s
+ok      node    check_operational_metrics.mjs               OK: HH independente do backlog, cobertura, perdas registradas, permanência e atividades.   0.1 s
+ok      node    check_operational_week_views.mjs            Agenda: as três visualizações usam as mesmas reservas operacionais.   0.1 s
+ok      node    check_outbox_db.mjs                         IndexedDB (duplo de contrato): migração, concorrência, falha de commit, rejeição e reenvio — OK   0.1 s
+ok      node    check_performance_view.mjs                  OK: métricas, ausência de dados, estados de segurança e escape de HTML   0.1 s
+ok      node    check_service_stay.mjs                      OK: serviços paralelos, auxiliar físico, posição pendente, deduplicação, cobertura parcial, pausa, f   0.1 s
+ok      node    check_storytelling.mjs                      Storytelling: escala divergente, ausência de plano, tendência antes da causa, composição, ranking, P   0.1 s
+ok      node    check_team_delays.mjs                       OK: equipes distintas no mesmo setor, nomes personalizados, saldo vencido, contagem e filtro de nave   0.1 s
+ok      node    check_tv_all_boxes.mjs                      5 cenários do renderizador real: TV somente boxes com fila; renderizador individual preservado.   0.1 s
+ok      node    check_tv_cards.mjs                          Limites e visibilidade de cartões: OK   0.1 s
+ok      node    check_tv_filters_restore.mjs                Filtros TV: abrir, aplicar, indicar, limpar, handlers e aviso de ocupação física: OK   0.1 s
+ok      node    check_tv_preferences.mjs                    Preferências TV: ordem, telas executivas, limites, permissões e controles independentes: OK   0.1 s
+ok      node    check_twin_control_next.mjs                 Gêmeo digital: ocupação registrada/sugerida, filas, saída indeterminada e escopo: OK   0.1 s
+ok      node    check_v12618_export.mjs                     V12.6.18: agenda operacional real (sem duplicar plano aprovado), janelas, OS, reprogramação, HH por    0.1 s
+ok      node    check_v1401_fixes.mjs                       V14.0.1: 10 contratos de renderização e roteamento verificados.   0.1 s
+ok      node    check_v1411_ui.mjs                          V14.1.1: cartões, navegação, formulários e contrato de atualização verificados.   0.1 s
+ok      node    check_v1412_navigation.mjs                  V14.1.2: páginas diretas, ocultação global, ordem e acesso à configuração verificados.   0.1 s
+ok      node    check_v143_quality.mjs                      V14.3: baseline parcial, Gantt, matriz, escape HTML e capacidade: OK   0.1 s
+ok      node    check_v150_consolidation.mjs                                                     0.1 s
+ok      node    check_v9_logic.mjs                          V9: conteúdo por perfil, projeção e comparação — OK   0.1 s
+ok      node    check_visible_queue.mjs                     OK: fila real, exclusão de bloqueadas e inclusão de boxes vazios, ícones, edição/entrada desktop, TV   0.1 s
+ok      node    check_weekly_axis.mjs                       Calendário semanal: testes aprovados   0.1 s
+ok      node    check_weekly_fleet_board.mjs                Quadro semanal: agrupamento por dia/frota, modalidades mistas, horários, ações individuais, fim de s   0.1 s
+ok      node    check_weekly_pdf.mjs                        PDF: estrutura, texto português, projeção de agenda e recorte restrito OK   0.1 s
+ok      node    check_weekly_powerpoint.mjs                 PowerPoint: períodos, filtros, HH sem dupla contagem, conflitos cruzados e recorte vazio: OK   0.1 s
+ok      node    check_workspace.mjs                         Workspace: acesso, busca, classificação de ocupação — OK   0.1 s
+FALHOU  browser check_delivery_curve_browser.py             playwright._impl._errors.TargetClosedError: BrowserType.launch: Target page, context or browser has    0.5 s
+FALHOU  browser check_delivery_tv_deck.py                   playwright._impl._errors.TargetClosedError: BrowserType.launch: Target page, context or browser has    0.4 s
+FALHOU  browser check_executive_tv_browser.py               playwright._impl._errors.TargetClosedError: BrowserType.launch: Target page, context or browser has    0.5 s
+FALHOU  browser check_tv_preferences_browser.py             RuntimeError: Ambiente sem IPv4 privado para homologação HTTP (use PCM_BROWSER_LOCAL_ONLY=1).   0.2 s
+FALHOU  browser check_tv_pagination_browser.py              playwright._impl._errors.TargetClosedError: BrowserType.launch: Target page, context or browser has    0.5 s
+FALHOU  browser check_header_responsive_browser.py          playwright._impl._errors.TargetClosedError: BrowserType.launch: Target page, context or browser has    0.5 s
+FALHOU  browser check_filters_responsive_browser.py         playwright._impl._errors.TargetClosedError: BrowserType.launch: Target page, context or browser has    0.4 s
+FALHOU  browser check_all_pages_responsive_browser.py       AssertionError: Servidor fictício não iniciou   0.2 s
+FALHOU  browser check_tv_all_boxes_browser.py               playwright._impl._errors.TargetClosedError: BrowserType.launch: Target page, context or browser has    0.5 s
+FALHOU  browser check_tv_adaptive_queue_browser.py          playwright._impl._errors.TargetClosedError: BrowserType.launch: Target page, context or browser has    0.5 s
+FALHOU  browser check_tv_grouped_admin_browser.py           playwright._impl._errors.TargetClosedError: BrowserType.launch: Target page, context or browser has    0.5 s
+FALHOU  browser check_service_stay_browser.py               playwright._impl._errors.TargetClosedError: BrowserType.launch: Target page, context or browser has    0.5 s
+FALHOU  browser check_tv_card_limits_browser.py             playwright._impl._errors.TargetClosedError: BrowserType.launch: Target page, context or browser has    0.4 s
+FALHOU  browser check_tv_separate_boxes_browser.py          playwright._impl._errors.TargetClosedError: BrowserType.launch: Target page, context or browser has    0.6 s
+FALHOU  browser check_layout_print_browser.py               ModuleNotFoundError: No module named 'freezegun'   0.2 s
+FALHOU  browser check_agenda_compact_browser.py             playwright._impl._errors.TargetClosedError: BrowserType.launch: Target page, context or browser has    0.5 s
+FALHOU  browser check_routine_interaction_browser.py        playwright._impl._errors.TargetClosedError: BrowserType.launch: Target page, context or browser has    0.5 s
+FALHOU  browser check_agenda_drag_browser.py                playwright._impl._errors.TargetClosedError: BrowserType.launch: Target page, context or browser has    0.8 s
+FALHOU  browser check_outbox_db_browser.py                  playwright._impl._errors.TargetClosedError: BrowserType.launch: Target page, context or browser has    0.5 s
+FALHOU  browser check_storytelling_browser.py               playwright._impl._errors.TargetClosedError: BrowserType.launch: Target page, context or browser has    0.6 s
+FALHOU  browser check_v143_quality_browser.py               playwright._impl._errors.TargetClosedError: BrowserType.launch: Target page, context or browser has    0.5 s
+ok      python  test_activity_hours                         5 testes                             0.1 s
+FALHOU  python  test_actual_times                           1 testes (errors=1)                  0.1 s
+ok      python  test_agenda_causes                          5 testes                             0.2 s
+ok      python  test_admission_staff                        9 testes                             0.2 s
+ok      python  test_agenda_intelligence                    9 testes                             0.6 s
+ok      python  test_agenda_stage_move                      8 testes                             0.5 s
+ok      python  test_agenda_lifecycle                       6 testes                             0.7 s
+FALHOU  python  test_api_compression                        1 testes (errors=1)                  0.2 s
+ok      python  test_block_presentation                     2 testes                             0.1 s
+ok      python  test_agenda_storage                         10 testes                            0.6 s
+ok      python  test_agenda_optimizer                       13 testes                            0.8 s
+ok      python  test_box_time                               5 testes                             0.1 s
+FALHOU  python  test_box_exit                               1 testes (errors=1)                  0.2 s
+FALHOU  python  test_box_pressure                           1 testes (errors=1)                  0.2 s
+ok      python  test_agenda_drag_dates                      23 testes                            1.0 s
+ok      python  test_box_flow                               15 testes                            0.3 s
+ok      python  test_config_package                         1 testes                             0.2 s
+ok      python  test_confirmed_entry_queue                  5 testes                             0.1 s
+ok      python  test_cc_execution                           6 testes                             0.3 s
+FALHOU  python  test_corporate_autostart                    1 testes (errors=1)                  0.2 s
+FALHOU  python  test_corporate_server                       1 testes (errors=1)                  0.1 s
+ok      python  test_consolidation_guardrails               5 testes                             0.3 s
+FALHOU  python  test_costs                                  1 testes (errors=1)                  0.2 s
+FALHOU  python  test_curva                                  1 testes (errors=1)                  0.2 s
+ok      python  test_corporate_setup                        10 testes                            0.4 s
+FALHOU  python  test_data_maintenance                       1 testes (errors=1)                  0.2 s
+ok      python  test_consolidation                          9 testes                             0.7 s
+ok      python  test_date_revision                          1 testes                             0.2 s
+ok      python  test_deployment                             6 testes                             0.2 s
+ok      python  test_dispatch_priorities                    3 testes                             0.2 s
+ok      python  test_execution_log                          5 testes                             0.1 s
+ok      python  test_excel_slot                             3 testes                             0.1 s
+FALHOU  python  test_executor_exclusivity                   1 testes (errors=1)                  0.1 s
+FALHOU  python  test_followup                               1 testes (errors=1)                  0.2 s
+ok      python  test_fleet_readiness                        5 testes                             0.3 s
+ok      python  test_excel_preview                          8 testes                             0.6 s
+ok      python  test_certificate_center                     8 testes                             1.5 s
+ok      python  test_launchers                              2 testes                             0.1 s
+ok      python  test_hosting_manager                        2 testes                             0.4 s
+ok      python  test_legacy_box_specialty                   4 testes                             0.1 s
+ok      python  test_certificate_lifecycle                  6 testes (skipped=1)                 1.8 s
+FALHOU  python  test_mail                                   1 testes (errors=1)                  0.2 s
+FALHOU  python  test_mobile_diagnostics                     1 testes (errors=1)                  0.1 s
+FALHOU  python  test_movement_719                           1 testes (errors=1)                  0.1 s
+FALHOU  python  test_movement_audit                         1 testes (errors=1)                  0.2 s
+FALHOU  python  test_network_diagnostics                    1 testes (errors=1)                  0.1 s
+ok      python  test_live_agenda                            25 testes                            1.3 s
+ok      python  test_integrated_planning                    54 testes                            1.7 s
+ok      python  test_network_portability                    16 testes                            1.2 s
+FALHOU  python  test_onedrive_support                       1 testes (errors=1)                  0.2 s
+ok      python  test_operational_foundation                 5 testes                             0.1 s
+ok      python  test_operational_agenda                     7 testes                             0.4 s
+FALHOU  python  test_operational_metrics                    1 testes (errors=1)                  0.2 s
+FALHOU  python  test_outbox_receipts                        1 testes (errors=1)                  0.1 s
+ok      python  test_operational_insights                   25 testes                            0.6 s
+ok      python  test_pause_reason                           6 testes                             0.1 s
+ok      python  test_installation_lifecycle                 7 testes                             2.8 s
+FALHOU  python  test_pcm_parar                              1 testes (errors=1)                  0.1 s
+ok      python  test_pcm_connect                            3 testes                             0.4 s
+ok      python  test_physical_weight                        1 testes                             0.1 s
+FALHOU  python  test_planning_process                       1 testes (errors=1)                  0.2 s
+ok      python  test_performance                            6 testes                             2.2 s
+FALHOU  python  test_precedence_exception                   1 testes (errors=1)                  0.1 s
+FALHOU  python  test_progress_outside                       1 testes (errors=1)                  0.1 s
+ok      python  test_plant_layout                           22 testes                            2.4 s
+ok      python  test_recovery_check                         2 testes                             0.3 s
+ok      python  test_refactor_718                           5 testes                             0.2 s
+ok      python  test_release_package                        14 testes                            0.2 s
+ok      python  test_release_version                        3 testes                             0.1 s
+ok      python  test_pcm_install                            13 testes                            3.8 s
+ok      python  test_reliability_model01                    6 testes                             0.1 s
+FALHOU  python  test_replan                                 1 testes (errors=1)                  0.2 s
+ok      python  test_network_security                       8 testes                             5.3 s
+ok      python  test_resource_review                        2 testes                             0.1 s
+ok      python  test_retired_sections                       4 testes                             0.1 s
+ok      python  test_response_after_commit                  4 testes                             0.3 s
+ok      python  test_resource_gates                         4 testes                             0.6 s
+ok      python  test_routine_late_execution                 20 testes                            0.7 s
+ok      python  test_routine_lifecycle                      23 testes                            0.8 s
+ok      python  test_scheduled_startup                      12 testes                            0.3 s
+ok      python  test_routine_maintenance                    15 testes                            0.6 s
+FALHOU  python  test_scope                                  1 testes (errors=1)                  0.1 s
+ok      python  test_server_dashboard                       5 testes                             0.1 s
+ok      python  test_routine_http                           1 testes                             1.9 s
+ok      python  test_stability_1313                         1 testes                             0.1 s
+ok      python  test_project_migration                      12 testes                            3.8 s
+ok      python  test_stable_permanence                      4 testes                             0.1 s
+ok      python  test_server_policy                          10 testes                            0.6 s
+FALHOU  python  test_start_confirmation                     1 testes (errors=1)                  0.1 s
+ok      python  test_engine                                 39 testes                            9.8 s
+ok      python  test_storage_indexes                        2 testes                             0.2 s
+ok      python  test_tv_card_settings                       4 testes                             0.1 s
+ok      python  test_tv_schedule_v10                        3 testes                             0.1 s
+ok      python  test_static_delivery                        7 testes                             0.3 s
+FALHOU  python  test_update_center                          1 testes (errors=1)                  0.1 s
+ok      python  test_unc_database_uri                       8 testes                             0.2 s
+ok      python  test_update_http_transport                  1 testes                             0.6 s
+ok      python  test_v105_safety                            3 testes                             0.5 s
+ok      python  test_v1251_admission                        26 testes                            0.7 s
+ok      python  test_v1255_extensions                       3 testes                             0.3 s
+ok      python  test_standards                              26 testes                            1.4 s
+ok      python  test_v125_stability                         14 testes                            0.4 s
+ok      python  test_v1263_layout                           5 testes                             0.1 s
+FALHOU  python  test_v126_accounts                          1 testes (errors=1)                  0.2 s
+FALHOU  python  test_v126_rules                             1 testes (errors=1)                  0.1 s
+ok      python  test_security_headers                       4 testes                             2.4 s
+ok      python  test_v1401_fixes                            3 testes                             0.2 s
+ok      python  test_v141_operational                       7 testes                             0.1 s
+ok      python  test_v13_simplification                     6 testes                             0.5 s
+ok      python  test_v150_consolidation                     3 testes                             0.2 s
+ok      python  test_v9_features                            8 testes                             0.1 s
+ok      python  test_v143_quality                           4 testes                             0.4 s
+ok      python  test_v1301_consolidation                    19 testes                            0.9 s
+ok      python  test_windows_startup                        1 testes                             0.1 s
+ok      python  test_v1262_features                         11 testes                            1.4 s
+FALHOU  python  test_workhours                              1 testes (errors=1)                  0.1 s
+ok      python  test_v9_http                                1 testes                             1.1 s
+ok      python  test_version_manager                        22 testes                            3.8 s
+ok      python  test_names                                  35 testes                           16.4 s
+ok      python  test_v1261_features                         14 testes                            9.1 s
+150 de 201 verificações aprovadas (853 testes Python, 1 pulado pelo próprio teste), 3 puladas, 51 com falha, em 42 s.

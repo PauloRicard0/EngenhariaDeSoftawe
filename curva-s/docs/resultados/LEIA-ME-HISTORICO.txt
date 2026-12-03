@@ -1,0 +1,12 @@
+RESULTADOS HISTÓRICOS — NÃO REPRESENTAM A VALIDAÇÃO DA V16.4.0
+
+Os relatórios desta pasta pertencem às versões indicadas nos próprios arquivos.
+Eles foram preservados para rastreabilidade e não comprovam o funcionamento
+do código entregue na V16.4.0.
+
+Por solicitação do usuário, não foram executados testes automatizados,
+funcionais, em navegador ou no PCM SERVER durante a preparação da V16.4.0.
+Nenhum relatório de uma versão anterior foi reaproveitado como aprovação
+desta entrega. O empacotador oficial e seus requisitos continuam preservados.
+
+Consulte ../V16.4.0-ENTREGA-FINAL.md e ../../ENTREGA-V16.4.0.json.

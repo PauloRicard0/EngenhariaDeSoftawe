@@ -1,0 +1,21 @@
+import assert from 'node:assert/strict';
+import {BrowserPerformance,observeBrowserPerformance,browserPerformance} from '../static/browser-performance.js';
+import {browserPerformanceView} from '../static/performance.js';
+let now=0;const m=new BrowserPerformance({clock:()=>now,limit:3,windowMs:300000});
+let t=m.start('api','/api/actual?token=secret');now+=50;m.finish(t,{ok:true,status:200});
+t=m.start('api','/api/actual#private');now+=150;m.finish(t,{ok:false,status:409});
+t=m.start('render','office',{mode:'3d'});now+=70;m.finish(t);
+let s=m.snapshot(),api=s.rows.find(r=>r.kind==='api');assert.equal(api.count,2);assert.equal(api.mean_ms,100);assert.equal(api.p95_ms,150);assert.equal(api.errors,1);
+assert.doesNotMatch(JSON.stringify(s),/secret|private|token/);
+t=m.start('api','person-private-999');now+=10;m.finish(t,{bytes:2000});
+s=m.snapshot();assert.equal(s.retained,3);assert.equal(s.truncated,true);assert.ok(s.rows.some(r=>r.label==='request'));assert.doesNotMatch(JSON.stringify(s),/person-private/);
+now+=300001;s=m.snapshot();assert.equal(s.retained,0);assert.equal(s.truncated,false);assert.equal(s.total,4);
+assert.equal(m.start('secret','user'),null);m.finish(null);m.reset();assert.equal(m.snapshot().total,0);
+const observed=[];class Observer{static supportedEntryTypes=['resource','longtask'];constructor(fn){this.callback=fn;observed.push(this);}observe(opts){this.type=opts.type;}disconnect(){this.closed=true;}}
+browserPerformance.reset();const stop=observeBrowserPerformance({Observer,origin:'https://pcm.local'});
+observed.find(o=>o.type==='resource').callback({getEntries:()=>[{entryType:'resource',name:'https://pcm.local/api/state?session=PRIVATE',duration:20,encodedBodySize:8192},{entryType:'resource',name:'https://outside.example/secret',duration:99,encodedBodySize:9999}]});
+observed.find(o=>o.type==='longtask').callback({getEntries:()=>[{entryType:'longtask',duration:65,name:'private-frame'}]});
+s=browserPerformance.snapshot();assert.equal(s.retained,2);assert.equal(s.rows.find(r=>r.kind==='transfer').bytes,8192);assert.doesNotMatch(JSON.stringify(s),/session|PRIVATE|outside|private-frame/);
+const html=browserPerformanceView(s);assert.match(html,/Desempenho desta aba/);assert.match(html,/8 KB/);assert.doesNotMatch(html,/NaN|undefined/);
+stop();assert.ok(observed.every(o=>o.closed));assert.equal(browserPerformanceView(null),'');
+console.log('Telemetria local: memória limitada, janela, p95, modos, transferências, descarte e ausência de conteúdos privados: OK');

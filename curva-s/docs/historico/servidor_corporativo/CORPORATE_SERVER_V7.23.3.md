@@ -1,0 +1,20 @@
+# PCM Maity 7.23.3 — Inicialização automática
+
+## Atualização da instalação 7.23.2
+1. Encerre todas as instâncias do PCM (inclusive a versão antiga), pelo supervisor e aguarde a conclusão do backup.
+2. Guarde uma cópia do banco operacional e do corporate.json. Extraia a nova versão em uma pasta nova ou substitua os arquivos da aplicação com o servidor parado. Não substitua os dados locais, a chave privada ou a configuração existente. Em pasta nova, copie o corporate.json existente e confira caminhos relativos.
+3. Abra PCM_Server.exe. Se já existe corporate.json autorizado e válido, o painel inicia automaticamente a validação em segundo plano, abre um console Python para o supervisor, inicia o servidor, verifica healthz e abre o navegador após o status Online. A partida não pede respostas via stdin. Em caso de erro, consulte o painel/diagnóstico, sem criar banco vazio ou modificar a configuração silenciosamente.
+
+## Primeira configuração direta em rede local autorizada
+Com todas as instâncias paradas, coloque o banco existente em dados/oficina.sqlite3 (ou mantenha a origem já indicada no corporate.json). Execute PCM_Rede_Local.exe uma vez. Alternativamente: Iniciar_PCM_Rede_Local_Automatico.cmd --ip 192.168.3.63 (ajuste o IP se mudou). O comando equivale a PCM_Server.exe gui --rede-local-autorizada --ip 192.168.3.63.
+Este modo explícito registra a autorização informada pelo operador, detecta a interface privada quando única, define HTTPS/porta (8081 por padrão), instala cryptography se necessário, gera PEM autoassinado de 30 dias se não há certificado, preserva PEM corporativo existente, verifica o banco e copia o banco do OneDrive para LOCALAPPDATA/PCM-Maity/dados/oficina.sqlite3 quando necessário. Replica padrão: PCM_Backups dentro da pasta do projeto; a réplica configurada é preservada. A configuração anterior é guardada localmente. Se há mais de uma interface, banco local já existente em conflito, modo IIS configurado, DNS diferente, certificado corporativo inválido ou esquema incompatível, interrompe e indica o motivo. Não seleciona um banco divergente automaticamente. As sessões copiadas são removidas pela rotina de transferência existente; os usuários e registros são preservados.
+Depois use PCM_Server.exe no dia a dia. Para renovar certificado de teste ou ajustar IP privado, execute novamente o modo de preparação local com o servidor parado. Não use o iniciador normal da oficina simultaneamente. Nunca execute duas instâncias do mesmo banco em máquinas diferentes.
+
+## TLS e rede
+O monitoramento aceita a cadeia confiável do sistema ou, para o modo direto, o PEM explicitamente configurado como âncora local, verificando nome/IP e o certificado apresentado. Não usa verify=False, não instala raízes no Windows, não abre firewall e não cria encaminhamento de portas. Certificado autoassinado ainda pode gerar aviso no navegador dos clientes. Para uso corporativo definitivo, configure certificados confiáveis e firewall pela TI. O modo IIS é preservado e exige configuração externa do proxy. Nenhum teste de Windows/OneDrive real foi realizado neste ambiente.
+
+## Correção de carregamento
+Incorporada a correção estática da V7.23.2 e o watchdog de 45 segundos. O navegador deve exibir erro útil em vez de carregar indefinidamente caso a inicialização JavaScript falhe. Não limpe o armazenamento do navegador com apontamentos pendentes. Ctrl+F5 após atualizar; verificar F12 se persistir.
+
+## Validação
+44 testes direcionados (7 supervisor, 10 assistente, 10 OneDrive, 6 implantação, 11 inicialização/TLS), compilação Python e sintaxe JS. Teste integrado Linux do supervisor real: HTTPS healthz, página, boot.js, app.js, sessão, encerramento e backup final. Compilação PE32+ Windows x64. Não foram homologados Windows nativo, abertura do navegador no desktop Windows, tráfego entre clientes, UI JavaScript completa no navegador, firewall ou sincronização real da nuvem. Não há garantia de resolver o erro específico de carregamento sem testar no computador de destino. A regressão geral não foi rodada nesta revisão; pendências de revisões anteriores permanecem.
