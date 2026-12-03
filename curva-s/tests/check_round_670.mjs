@@ -1,3 +1,4 @@
+import {clickTvOption} from './tv_browser_options.mjs';
 // Confere no navegador a Oficina 3D (V6.7.0, reunida em uma tela na V6.9.9): indicadores, quadro de fluxo, cor da planta por Fila, Ocupação e Avanço.
 // Sobe tests/qa_demo_server.py com dados fictícios.
 //   OFFICE_QA_DEPS=<pasta com puppeteer-core e @sparticuz/chromium> node tests/check_round_670.mjs
@@ -178,7 +179,7 @@ try {
     assert.ok(await page.$$eval('.tv-slide ' + hidden, nodes => nodes.every(node => getComputedStyle(node).display === 'none')), hidden + ' fica fora da TV');
   }
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth) <= 1, true);
-  await page.click('[data-action="tv-exit"]');
+  await clickTvOption(page, '[data-action="tv-exit"]');
   await page.waitForSelector('.flow-row');
   ok('Modo TV: Planta em quadro inteiro, Fluxo do box e Detalhamento, sem controles de edição');
 

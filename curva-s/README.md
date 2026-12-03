@@ -1,6 +1,6 @@
 # PCM Maity — Planejamento e Controle da Manutenção
 
-**Versão 16.4.2 (comercial 0.9.0) · SQLite esquema 22.**
+**Versão 16.4.3 (comercial 0.9.0) · SQLite esquema 22.**
 
 Sistema de planejamento e operação da oficina: reformas, corretivas/preventivas, centros de custo, fila, presença nos boxes, execução, Curvas S, confiabilidade, programação, TV, Oficina 3D e auditoria. O núcleo usa Python e SQLite; a interface usa módulos JavaScript sem etapa de build.
 
@@ -10,7 +10,7 @@ Esta revisão tem validação automatizada e funcional em Linux, com testes da i
 
 | Documento | Conteúdo |
 | --- | --- |
-| [Correções desta entrega](LEIA-ME-CORRECOES.md) | Custos e Confiabilidade na TV, controle da instância iniciada pelo Windows e fila lateral. |
+| [Correções desta entrega](LEIA-ME-CORRECOES.md) | Layout do Modo TV, painéis consolidados, controle da instância iniciada pelo Windows e fila lateral. |
 | [Inicialização automática](docs/INICIALIZACAO_WINDOWS.md) | Configuração da tarefa do Windows, diagnóstico e teste de encerramento. |
 | [Manual de atualização pelo PCM SERVER](docs/ATUALIZACAO_PCM_SERVER_V16.4.0.html) | Procedimento do gerenciador de versões. A migração de esquema descrita se aplica às instalações anteriores ao esquema 22. |
 | [Manual geral](MANUAL_GERAL_PCM.html) | Operação atual e referências históricas identificadas. |
@@ -21,7 +21,7 @@ Esta revisão tem validação automatizada e funcional em Linux, com testes da i
 
 Extraia o ZIP completo em uma pasta local nova e permanente. A raiz é `curva-s/`. Na conta Windows da instalação, abra o **PCM_Server.exe da nova pasta**. Se precisar encerrar a instância que já está rodando, use também o **PCM_Parar.exe da nova pasta**, junto dos scripts do pacote.
 
-No **Gerenciador de versões**, confira versão, esquema e banco e escolha **Atualizar usando o banco operacional atual**. As versões 16.4.0 a 16.4.2 usam o esquema 22. O procedimento verifica uma cópia de segurança antes da troca.
+No **Gerenciador de versões**, confira versão, esquema e banco e escolha **Atualizar usando o banco operacional atual**. As versões 16.4.0 a 16.4.3 usam o esquema 22. O procedimento verifica uma cópia de segurança antes da troca.
 
 A **Central de atualizações → Atualizar por ZIP** aceita apenas pacote assinado e o mesmo esquema de banco; não executa a passagem 21 → 22. O `.sha256` verifica integridade e não substitui assinatura. Uma instalação com política `release-signing-public.pem` ativa também bloqueia a ativação direta; mantenha a chave/política e encaminhe à TI para procedimento autorizado.
 

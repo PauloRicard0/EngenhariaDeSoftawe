@@ -12,6 +12,8 @@ from datetime import date, datetime, timedelta
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
+from tv_browser_options import click_tv_option
+
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT)); sys.path.insert(0, str(ROOT / 'tests'))
 from test_costs import workbook as cost_book            # noqa: E402
@@ -145,7 +147,7 @@ with sync_playwright() as p:
         page.click('[data-tv-builder=global] .tv-b-item[data-tv-id=reliability] [data-tv-b=up]')
     page.click('[data-action=tv-preview][data-id=""]')
     page.wait_for_selector('.tv-summary-single[data-title="Confiabilidade"]:not(:has([aria-busy=true]))')
-    page.click('[data-action=tv-exit]'); page.wait_for_selector('[data-tv-builder=global]')
+    click_tv_option(page, '[data-action=tv-exit]'); page.wait_for_selector('[data-tv-builder=global]')
     assert page.locator('[data-tv-builder=global] .tv-b-item').first.get_attribute('data-tv-id') == 'reliability', 'rascunho preservado'
     page.click('[data-action=layout-save]')
     page.wait_for_function("async()=>{const s=await fetch('/api/state').then(r=>r.json());return s.layout.tv.playlist[0]==='reliability'&&s.layout.tv.playlist.includes('week_occupancy')}")

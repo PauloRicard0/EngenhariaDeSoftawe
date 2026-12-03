@@ -1,6 +1,6 @@
-# PCM Maity V16.4.2 · Projeto completo
+# PCM Maity V16.4.3 · Projeto completo
 
-Este ZIP reúne a última entrega do PCM e os quadros consolidados de Custos e Confiabilidade no Modo TV. Extraia a pasta `curva-s` em um diretório novo. Para homologação, use dados fictícios ou uma cópia independente do banco.
+Este ZIP reúne o projeto completo com o painel de Layout reorganizado e uma barra de apresentação compacta no Modo TV. Extraia a pasta `curva-s` em um diretório novo. Para homologação, use dados fictícios ou uma cópia independente do banco.
 
 ## Correções incluídas
 
@@ -27,7 +27,7 @@ No **Modo TV**, o **Painel de custos** mostra **Curva S financeira**, **Grupos e
 
 Em **Oficina digital → Planta 3D**, a fila lateral lista os boxes com espera e as frotas na ordem operacional. Clique em **Fila por box** para recolher a lista e liberar espaço para o mapa. Clique na faixa lateral para reabrir. A opção funciona também no Modo TV e cada modo lembra sua escolha no navegador. Com a fila expandida, selecione um box vinculado ao mapa para enquadrá-lo.
 
-Na tela dedicada **Fila por box** do Modo TV, cada cartão mostra frota, etapa, tempo de espera e motivo. A apresentação controla essa tela em **Telas da apresentação**. A opção **Mostrar fila na Planta 3D** controla a disponibilidade do painel lateral na TV.
+Na tela dedicada **Fila por box** do Modo TV, cada cartão mostra frota, etapa, tempo de espera e motivo. Inclua a tela na **Ordem de exibição**. A opção **Mostrar fila na Planta 3D** controla a disponibilidade do painel lateral na TV.
 
 ## Painel de custos, Planejamento e Reformas finalizadas
 
@@ -35,9 +35,17 @@ Na tela dedicada **Fila por box** do Modo TV, cada cartão mostra frota, etapa, 
 - **Planejamento.** Escolha o escopo, simule e revise o cenário. Na revisão, confira a referência vigente, os impactos e as ações de aprovação disponíveis para a sua conta.
 - **Reformas finalizadas.** Use a lista por data para consultar cada frota ou alterne para **Por grupo**. A situação do prazo e a liberação técnica aparecem em campos próprios. Abra a ficha pela linha da frota ou exporte o recorte.
 
-Em **Administração → Layout e Modo TV**, os itens **Painel de custos** e **Confiabilidade** entram uma vez cada na sequência. Em **Blocos do Painel de custos na TV**, desmarque **Mostrar Grupos e desvios** ou **Mostrar Equipamentos mais caros** para ocultar o bloco dentro do quadro. A faixa **Exceções de custos** pertence à navegação web e pode ser ocultada por perfil em **Central de Administração → Telas, plantas e gráficos**.
+Em **Administração → Layout e Modo TV**, os itens **Painel de custos** e **Confiabilidade** entram uma vez cada na sequência. Em **Padrão global → Exibição e rotação**, desmarque **Mostrar Grupos e desvios** ou **Mostrar Equipamentos mais caros** para ocultar o bloco dentro do quadro. A faixa **Exceções de custos** pertence à navegação web e pode ser ocultada por perfil em **Central de Administração → Telas, plantas e gráficos**.
 
 No Modo TV, a Curva S financeira e a Planta 3D se ajustam ao espaço abaixo dos controles. Em Ocupação e Fluxo do box, **Próxima tela** percorre os cartões que excedem a altura antes de trocar de quadro. Em janelas estreitas, abra **Modo TV** pelo menu lateral.
+
+## Painel de Layout
+
+Abra **Administração → Layout e Modo TV**. Em **Modo TV**, escolha o padrão global ou o perfil, busque as telas por nome ou grupo e organize a sequência. Use **Pré-visualizar na TV** para conferir o rascunho. Os ajustes complementares reúnem tempos, seções visíveis, limites e TVs conectadas.
+
+Use **Aparência** para ajustar o tema e a tipografia e conferir a amostra. Em **Telas e blocos**, configure a visibilidade, os nomes e a disposição dos blocos. As três áreas compartilham o comando **Salvar layout**.
+
+Durante a apresentação, a barra mostra o quadro atual, a navegação e a pausa. Abra **Opções** para usar tela cheia, consultar o estado dos dados, aplicar filtros disponíveis, acessar os atalhos entre quadros ou sair. O alerta de dados desatualizados aparece na barra.
 
 ## PCM Server
 
@@ -51,13 +59,12 @@ Para gerenciar um PCM que já iniciou com o Windows, abra os iniciadores do paco
 
 O arquivo `MANIFESTO-INTEGRIDADE.sha256` identifica cada arquivo desta cópia. O `SHA256SUMS` preserva o manifesto dos iniciadores Windows fornecidos no pacote original, que também foram preservados byte a byte. Esses hashes verificam a integridade. A distribuição oficial assinada exige o procedimento da TI.
 
-A versão técnica desta cópia é 16.4.2 e o esquema SQLite é 22. Consulte `docs/TESTES.md` para os comandos da suíte. O cenário `tests/check_restored_browser.py` valida a abertura das rotas e o fluxo do Resumo Geral e da Curva S física com uma base fictícia.
+A versão técnica desta cópia é 16.4.3 e o esquema SQLite é 22. Consulte `docs/TESTES.md` para os comandos da suíte. O cenário `tests/check_restored_browser.py` valida a abertura das rotas e o fluxo do Resumo Geral e da Curva S física com uma base fictícia.
 
 ### Verificações desta cópia
 
-- Chromium com banco fictício passou pelas 24 rotas e variantes a 320, 390, 768 e 1.351 px. Os fluxos de regressão conferiram, entre outros, a recuperação de gravações, o filtro do Resumo, o CSV da curva física, o orçamento entre abas, a Confiabilidade, o Modo TV e a prévia da Planta 3D.
-- A checagem estática e as 77 verificações Node passaram. O executor Python percorreu os 155 módulos e os quatro módulos que falharam nessa primeira passagem passaram na reexecução após os ajustes.
-- Os testes dos iniciadores em Go ficaram de fora nesta máquina. Os binários do pacote original foram conferidos byte a byte e com seu manifesto.
+- O Chromium com banco fictício verificou a configuração do painel de Layout, a sequência por perfil e a prévia. Ao retornar da prévia, o foco volta ao botão e o rascunho permanece em edição.
+- Os iniciadores Windows conservam os binários originais. A homologação nativa do Windows segue o procedimento da instalação.
 
 ## Apontamento compacto e reformas fora da fila ativa
 

@@ -1,3 +1,4 @@
+import {clickTvOption} from './tv_browser_options.mjs';
 // Confere no navegador o menu superior por módulo (computador, a partir de 1100 px), o menu lateral que continua no celular e
 // no modo TV e as permissões do menu. Sobe tests/qa_replan_server.py com dados fictícios. Mesmas dependências de check_replan.mjs:
 //   OFFICE_QA_DEPS=<pasta com puppeteer-core e @sparticuz/chromium> node tests/check_nav.mjs
@@ -164,7 +165,7 @@ try {
   await admin.click('[data-action="tv-start"]');
   await wait(600);
   assert.equal((await modules(admin)).length + (await pages(admin)).length, 0);
-  await admin.click('[data-action="tv-exit"]');
+  await clickTvOption(admin, '[data-action="tv-exit"]');
   await wait(600);
   assert.equal((await modules(admin)).length, 6);
   assert.deepEqual(admin.problems, []);

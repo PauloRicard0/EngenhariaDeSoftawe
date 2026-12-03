@@ -1,3 +1,4 @@
+import {clickTvOption} from './tv_browser_options.mjs';
 // Confere no navegador a V6.9.2: cobrança por equipamento, os mesmos cliques no modo TV e Ações e pendências com Atrasos por setor e por
 // grupo no lugar da Fila de trabalho. Sobe tests/qa_demo_server.py com dados fictícios.
 //   OFFICE_QA_DEPS=<pasta com puppeteer-core e @sparticuz/chromium> node tests/check_round_692.mjs
@@ -112,7 +113,7 @@ try {
   ok('Modo TV: somente leitura, os cliques fora dos controles da TV não abrem diálogos (' + inert.length + ' verificados)');
 
   // 5. A conta da TV também só lê: a TV dela não traz botões que gravam.
-  await page.click('[data-action="tv-exit"]');
+  await clickTvOption(page, '[data-action="tv-exit"]');
   await page.waitForSelector('#filters, .curve-dashboard');
   const context = await browser.createBrowserContext();
   try {

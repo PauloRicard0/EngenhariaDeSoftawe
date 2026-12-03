@@ -10,6 +10,8 @@ from uuid import uuid4
 
 from playwright.sync_api import expect, sync_playwright
 
+from tv_browser_options import click_tv_option
+
 ROOT = Path(__file__).resolve().parents[1]
 QUEUE = '#office-plant-queue'
 QUEUE_BOX = '[data-action="plant-queue-box"]'
@@ -213,7 +215,7 @@ def check_television(page):
     expect(page.locator('#tv-position')).to_have_text('Planta da oficina')
     expect(queue).to_be_hidden()
     expand_queue(page)
-    page.locator('[data-action="tv-exit"]').click()
+    click_tv_option(page, '[data-action="tv-exit"]')
     choose_view(page, '3d')
     expect(page.locator(QUEUE)).to_be_hidden()
     expand_queue(page)
@@ -235,7 +237,7 @@ def hide_tv_queue(page, url):
 
 
 def check_hidden_tv_queue(page, url):
-    page.locator('[data-action="tv-exit"]').click()
+    click_tv_option(page, '[data-action="tv-exit"]')
     page.set_viewport_size({'width': 1280, 'height': 720})
     choose_view(page, '3d')
     expect(page.locator(SCENE)).to_be_visible()
@@ -248,7 +250,7 @@ def check_hidden_tv_queue(page, url):
     page.wait_for_function('window.plantFloorLabels.some(label => /em fila/i.test(label))')
     initial_width = scene.bounding_box()['width']
 
-    page.locator('[data-action="tv-exit"]').click()
+    click_tv_option(page, '[data-action="tv-exit"]')
     hide_tv_queue(page, url)
     choose_view(page, '3d')
     expect(page.locator(SCENE)).to_be_visible()
@@ -267,7 +269,7 @@ def check_hidden_tv_queue(page, url):
     check_plant_resize(page, queue_state='disabled')
 
     page.evaluate('window.plantFloorLabels.length = 0')
-    page.locator('[data-action="tv-exit"]').click()
+    click_tv_option(page, '[data-action="tv-exit"]')
     expect(page.locator(SCENE)).to_be_visible()
     assert_queue(page.locator(QUEUE))
     page.wait_for_function('window.plantFloorLabels.some(label => /em fila/i.test(label))')
@@ -278,7 +280,7 @@ def check_hidden_tv_queue(page, url):
     page.locator('[data-action="menu-tv-start"]').click()
     expect(page.locator('#tv-position')).to_have_text('Planta da oficina')
     expect(scene).to_be_visible()
-    page.locator('[data-action="tv-exit"]').click()
+    click_tv_option(page, '[data-action="tv-exit"]')
     expect(menu).to_be_focused()
 
 

@@ -361,24 +361,66 @@
 .week-overview.is-tv .wo-head h3{font-size:1.4rem}.week-overview.is-tv .wo-pct{font-size:var(--fs-sm)}
 .rel-tv .rel-charts{grid-template-columns:repeat(2,minmax(0,1fr))}
 
-/* Programação do Modo TV (Layout): lista ordenada + telas disponíveis */
-.tv-builder{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:14px;margin:8px 0 12px}
-.tv-builder>section{border:1px solid var(--line);border-radius:var(--r-md,10px);padding:10px;display:grid;gap:8px;align-content:start}
-.tv-builder header{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:baseline}
-.tv-builder header small,.tv-b-hint{color:var(--muted);font-size:var(--fs-xs);margin:0}
-.tv-b-list{list-style:none;margin:0;padding:0;display:grid;gap:5px}
-.tv-b-item{display:grid;grid-template-columns:auto 22px minmax(0,1fr) auto auto auto auto;align-items:center;gap:6px;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--surface)}
-.tv-b-item.is-dragging{opacity:.5;border-style:dashed}
-.tv-b-handle{cursor:grab;color:var(--muted);font-size:1.1rem;user-select:none}
-.tv-b-pos{font-variant-numeric:tabular-nums;color:var(--muted);font-size:var(--fs-xs);text-align:right}
-.tv-b-title{display:grid;min-width:0}.tv-b-title b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--fs-sm)}.tv-b-title small{color:var(--muted);font-size:var(--fs-xs)}
-.tv-b-time{display:flex;align-items:center;gap:3px;font-size:var(--fs-xs);color:var(--muted)}.tv-b-time input{width:60px}
-.tv-b-item button,.tv-b-add{border:1px solid var(--line);background:var(--surface);color:var(--text);border-radius:6px;min-width:30px;min-height:30px;cursor:pointer}
-.tv-b-item button:hover,.tv-b-add:hover{border-color:var(--visual)}
-.tv-b-empty{color:var(--muted);font-size:var(--fs-sm);padding:8px}
-.tv-b-group{display:flex;flex-wrap:wrap;gap:5px;align-items:center}.tv-b-group>small{flex-basis:100%;color:var(--muted);font-size:var(--fs-xs);font-weight:700}
-.tv-b-add{padding:3px 9px;font-size:var(--fs-xs);text-align:left}
-@media (max-width:980px){.tv-builder{grid-template-columns:1fr}}
+/* Programação do Modo TV na Administração. */
+#layout-form .layout-area-nav{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+#layout-form .layout-area-nav .btn{min-height:40px;min-width:0;white-space:normal}
+#layout-form .layout-area-nav [aria-pressed=true]{background:var(--visual-soft,var(--surface-2));border-color:var(--visual);color:var(--text)}
+#layout-form .layout-area[hidden]{display:none}
+#layout-form .layout-area,#layout-form .layout-area-sections{min-width:0}
+#layout-form .layout-area-sections{display:grid;gap:var(--gap)}
+#layout-tv [hidden]{display:none!important}
+#layout-tv-programs{container-type:inline-size;margin-top:12px}
+#layout-tv .tv-scope-field{display:grid;gap:5px;width:min(100%,19rem);font-weight:700}
+#layout-tv .tv-scope-field select{width:100%}
+#layout-tv .tv-admin-profile{margin:0;padding:0;border:0;min-width:0}
+#layout-tv .tv-editor-actions{display:flex;align-items:center;justify-content:space-between;gap:8px 16px;flex-wrap:wrap;margin-bottom:8px}
+#layout-tv .tv-editor-actions .layout-check{margin:0}
+#layout-tv .tv-inherited{margin:8px 0 14px;color:var(--muted);font-size:var(--fs-sm)}
+#layout-tv .tv-profile-settings{border:0;padding:0;margin:0;min-width:0}
+#layout-tv .tv-layout-options,#layout-cards .tv-layout-options{border:1px solid var(--line);border-radius:var(--r-md,10px)}
+#layout-tv .tv-layout-options+.tv-layout-options,#layout-cards .tv-layout-options+.tv-layout-options{margin-top:7px}
+#layout-tv .tv-layout-options>summary,#layout-cards .tv-layout-options>summary{cursor:pointer;font-weight:700;margin:0;padding:10px 12px;color:var(--text)}
+#layout-tv .tv-layout-options-body,#layout-cards .tv-layout-options-body{display:grid;gap:9px;padding:0 12px 12px;min-width:0}
+#layout-cards>.tv-layout-options{border:0}
+#layout-cards>.tv-layout-options>summary{padding:0;font-size:var(--fs-md)}
+#layout-cards>.tv-layout-options>.tv-layout-options-body{padding:12px 0 0}
+#layout-tv .tv-layout-options-body p{margin:0}
+#layout-tv .tv-layout-options-body fieldset{min-width:0;padding:8px 10px}
+#layout-tv .tv-builder{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;margin:0 0 12px}
+#layout-tv .tv-builder>section{border:1px solid var(--line);border-radius:var(--r-md,10px);padding:10px;display:grid;gap:8px;align-content:start;min-width:0}
+#layout-tv .tv-builder header{display:flex;justify-content:space-between;gap:4px 8px;flex-wrap:wrap;align-items:baseline}
+#layout-tv .tv-builder h3,#layout-tv .tv-builder h4{margin:0;font-size:var(--fs-sm);line-height:1.35}
+#layout-tv .tv-builder header small{color:var(--muted);font-size:var(--fs-xs)}
+#layout-tv .tv-b-list,#layout-tv .tv-b-catalogue{margin:0;padding:0 3px 1px 0;display:grid;gap:5px;max-block-size:clamp(12rem,43vh,26rem);overflow:auto;scrollbar-gutter:stable}
+#layout-tv .tv-b-list{list-style:none}
+#layout-tv .tv-b-item{display:grid;grid-template-columns:auto 1.2rem minmax(0,1fr);align-items:center;gap:4px 6px;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--surface);min-width:0}
+#layout-tv .tv-b-item.is-dragging{opacity:.5;border-style:dashed}
+#layout-tv .tv-b-handle{grid-column:1;grid-row:1;cursor:grab;color:var(--muted);font-size:1.1rem;user-select:none}
+#layout-tv .tv-b-pos{grid-column:2;grid-row:1;color:var(--muted);font-size:var(--fs-xs);text-align:right;font-variant-numeric:tabular-nums}
+#layout-tv .tv-b-title{grid-column:3;grid-row:1;display:grid;min-width:0;overflow-wrap:anywhere}
+#layout-tv .tv-b-title b{font-size:var(--fs-sm);line-height:1.3}
+#layout-tv .tv-b-title small,#layout-tv .tv-b-group h4{color:var(--muted);font-size:var(--fs-xs)}
+#layout-tv .tv-b-controls{grid-column:3;display:flex;align-items:center;flex-wrap:wrap;gap:5px;min-width:0}
+#layout-tv .tv-b-controls:empty{display:none}
+#layout-tv .tv-b-time{display:flex;align-items:center;gap:3px;margin:0;font-size:var(--fs-xs);color:var(--muted)}
+#layout-tv .tv-b-time input{width:4.4rem;min-width:0;padding:4px 5px}
+#layout-tv .tv-b-item button,#layout-tv .tv-b-add{border:1px solid var(--line);background:var(--surface);color:var(--text);border-radius:6px;min-width:34px;min-height:34px;cursor:pointer}
+#layout-tv .tv-b-item button:disabled{opacity:.45;cursor:default}
+#layout-tv .tv-b-item button:not(:disabled):hover,#layout-tv .tv-b-add:not(:disabled):hover{border-color:var(--visual)}
+#layout-tv .tv-b-empty{color:var(--muted);font-size:var(--fs-sm);margin:0;padding:8px}
+#layout-tv .tv-b-search{display:grid;gap:4px;margin:0;color:var(--muted);font-size:var(--fs-xs)}
+#layout-tv .tv-b-search input{width:100%;min-width:0}
+#layout-tv .tv-b-catalogue{align-content:start;gap:9px}
+#layout-tv .tv-b-group{display:flex;flex-wrap:wrap;gap:4px;align-items:center;min-width:0}
+#layout-tv .tv-b-group h4{flex-basis:100%}
+#layout-tv .tv-b-add{padding:3px 8px;font-size:var(--fs-xs);text-align:left;max-width:100%;overflow-wrap:anywhere}
+@container (min-width: 42rem){
+ #layout-tv .tv-builder{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr)}
+}
+@container (min-width: 57rem){
+ #layout-tv .tv-b-item{grid-template-columns:auto 1.2rem minmax(0,1fr) auto}
+ #layout-tv .tv-b-controls{grid-column:4;grid-row:1}
+}
 /* Telas com barra própria de salvar fixa no rodapé (Layout): o aviso de alterações não salvas sobe e não cobre o botão Salvar. */
 body:has(.layout-actions) .unsaved-bar{bottom:96px}
 @media (max-width:700px){body:has(.layout-actions) .unsaved-bar{bottom:150px}}

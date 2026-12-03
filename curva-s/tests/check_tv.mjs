@@ -1,3 +1,4 @@
+import {clickTvOption} from './tv_browser_options.mjs';
 import assert from 'node:assert/strict';
 import {spawn} from 'node:child_process';
 import {createRequire} from 'node:module';
@@ -156,7 +157,7 @@ try {
   assert.deepEqual(titles, ['Evolução física', 'Pódio por equipe', 'Pódio por grupo', 'Atrasos por grupo', 'Causas do atraso',
     'Cobrança de prazos', 'Frotas atrasadas', 'Atrasos por equipe', 'Fila por box', 'Equipamentos nos boxes',
     'Esforço de mão de obra', 'Perdas operacionais', 'Impedimentos operacionais']);
-  assert.equal(await page.$$eval('.tv-dots button', dots => dots.length), titles.length);
+  assert.equal(await page.$$eval('[data-tv-jumps] button', dots => dots.length), titles.length);
   const lateFleets = () => page.$$eval('.tv-slide[data-title="Frotas atrasadas"] [data-action="action-overdue"]',
     buttons => buttons.map(button => button.dataset.id));
   const sectorCards = () => page.$$eval('.curve-sector', cards => cards.map(card => ({
@@ -187,11 +188,11 @@ try {
   assert.equal(await page.evaluate(() => location.hash), '#curve');
   await stepTo(titles[2], () => page.click('[data-action="tv-next"]'));
   await stepTo(titles[1], () => page.click('[data-action="tv-prev"]'));
-  await page.click('.tv-dots button:nth-child(8)');
+  await clickTvOption(page, '[data-tv-jumps] button:nth-child(8)');
   await waitTitle(titles[7]);
-  await page.click('.tv-dots button:nth-child(1)');
+  await clickTvOption(page, '[data-tv-jumps] button:nth-child(1)');
   await waitTitle(titles[0]);
-  console.log('OK  Botões de avançar e voltar e os pontos levam à tela certa.');
+  console.log('OK  Botões de avançar e voltar e os atalhos levam à tela certa.');
 
   // Rolagem automática avança uma tela por vez; quem mexe na TV segura o automático.
   await page.evaluate(() => {
@@ -219,7 +220,7 @@ try {
   assert.ok(nextPanel !== '#curve' && nextPanel !== '#gantt', 'Depois da última tela a TV passa para o próximo painel (o Gantt não entra): ' + nextPanel);
   await page.click('[data-action="tv-pause"]');
   assert.equal(await text('#tv-timer'), 'Pausada');
-  await page.click('[data-action="tv-exit"]');
+  await clickTvOption(page, '[data-action="tv-exit"]');
   await page.evaluate(() => { location.hash = 'curve'; });
   // Fora da TV os setores são linhas; a TV mantém os cartões. Mesmos setores, mesma ordem, mesmas contagens de atividades.
   const rowsOf = () => page.$$eval('.sector-row', rows => rows.map(row => ({sector: row.dataset.sector,

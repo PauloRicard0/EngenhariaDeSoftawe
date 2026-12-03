@@ -5,6 +5,8 @@ from pathlib import Path
 
 from playwright.sync_api import expect, sync_playwright
 
+from tv_browser_options import click_tv_option
+
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from test_reliability_scope_http import ReliabilityScope  # noqa: E402
 
@@ -116,7 +118,7 @@ def check(page, url, fixture, report, paired):
     expect(rows.first).to_contain_text('Grupo 00')
     expect(rows.last).to_contain_text('Grupo 16')
     expect(deck.locator('.rel-tv-summary-context')).to_contain_text('Últimos 90 dias')
-    expect(page.locator('.tv-dots button')).to_have_count(1)
+    expect(page.locator('[data-tv-jumps]')).to_have_count(0)
 
     for width, height in ((897, 624), (1920, 1080), (3840, 2160), (768, 1024), (640, 480), (390, 650)):
         check_geometry(page, width, height)
@@ -134,7 +136,7 @@ def check(page, url, fixture, report, paired):
 
     if not paired:
         page.set_viewport_size({'width': 897, 'height': 624})
-        page.locator('[data-action=tv-filters]').click()
+        click_tv_option(page, '[data-action=tv-filters]')
         page.locator('[name=rel_preset]').select_option('365')
         page.get_by_text('A', exact=True).filter(has=page.locator('input')).locator('input').check()
         page.get_by_role('button', name='Aplicar filtros').click()
@@ -143,7 +145,7 @@ def check(page, url, fixture, report, paired):
         assert requests[-1] == {'preset': '365', 'filters': {'exclude_groups': ['A']}}
         check_geometry(page, 897, 624)
         response['report'] = None
-        page.locator('[data-action=tv-filters]').click()
+        click_tv_option(page, '[data-action=tv-filters]')
         page.get_by_role('dialog').get_by_role('button', name='Limpar filtros').click()
         expect(deck.get_by_text('Nenhuma O.S. importada.')).to_be_visible()
         expect(deck.locator('.tv-slide')).to_have_count(1)

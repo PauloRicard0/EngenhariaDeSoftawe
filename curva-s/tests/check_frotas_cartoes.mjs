@@ -1,3 +1,4 @@
+import {clickTvOption} from './tv_browser_options.mjs';
 // Cenário integrado da Curva S, dos cartões de frota e das gravações rápidas no SQLite.
 import assert from 'node:assert/strict';
 import {spawn} from 'node:child_process';
@@ -81,7 +82,7 @@ try {
   assert.ok(television > 350);
   // A visão geral da TV traz o gráfico e as comparações (Frotas e Atividades); os indicadores ficam na tela normal.
   assert.equal(await admin.$$eval('.tv-overview .curve-comparison', cards => cards.length), 2);
-  await admin.click('[data-action="tv-exit"]');
+  await clickTvOption(admin, '[data-action="tv-exit"]');
   await admin.evaluate(() => { location.hash = 'actions'; });
   await admin.waitForSelector('.frota-card');
   assert.equal(await admin.$$eval('.frota-card', nodes => nodes.length), 8);

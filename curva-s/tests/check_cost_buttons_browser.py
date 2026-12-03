@@ -8,6 +8,8 @@ import sys
 
 from playwright.sync_api import expect, sync_playwright
 
+from tv_browser_options import click_tv_option
+
 
 ROOT = Path(__file__).resolve().parents[1]
 SEED = """
@@ -225,10 +227,10 @@ def check_cost_tv(page, origin):
     expect(page.locator('.tv-deck .cost-exceptions')).to_have_count(0)
     expect(page.locator('.tv-deck .financial-kpis,.tv-deck .financial-context')).to_have_count(0)
     fullscreen = page.locator('[data-action="tv-fullscreen"]')
-    fullscreen.click()
+    click_tv_option(page, '[data-action="tv-fullscreen"]')
     expect(fullscreen).to_have_attribute('aria-pressed', 'true')
     expect(chart).to_be_visible()
-    fullscreen.click()
+    click_tv_option(page, '[data-action="tv-fullscreen"]')
     expect(fullscreen).to_have_attribute('aria-pressed', 'false')
     for width, height in ((897, 624), (1366, 768), (1920, 1080), (2560, 1440), (3840, 2160), (768, 1024), (640, 480)):
         page.set_viewport_size({'width': width, 'height': height})

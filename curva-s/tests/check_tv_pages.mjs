@@ -1,3 +1,4 @@
+import {clickTvOption} from './tv_browser_options.mjs';
 // Confere os limites de página do modo TV com grades longas, zoom de tela e dados assíncronos.
 import assert from 'node:assert/strict';
 import {spawn} from 'node:child_process';
@@ -56,25 +57,33 @@ async function assertBoxViewport(title, section, cardSelector) {
   await page.waitForFunction(expected => document.querySelector('#tv-position')?.textContent === expected, {}, title);
   for (const [width, height] of [[640, 360], [481, 400]]) {
     await page.setViewport({width, height});
-    await page.waitForFunction((title, section, cardSelector) => {
+    const viewportStatus = () => page.evaluate((title, section, cardSelector) => {
       const deck = document.querySelector('.tv-deck');
-      const column = deck.querySelector(`[data-tv-box-column="${section}"]`);
-      if (!column) return false;
+      const column = deck?.querySelector(`[data-tv-box-column="${section}"]`);
+      if (!column) return {column: false};
       const slide = column.closest('.tv-slide');
       const viewport = deck.getBoundingClientRect();
       const bounds = column.getBoundingClientRect();
       const heading = column.querySelector('.panel-head').getBoundingClientRect();
-      return document.querySelector('#tv-position').textContent === title &&
-        Math.abs(slide.getBoundingClientRect().top - viewport.top) <= 1 &&
-        slide.offsetHeight === deck.clientHeight && !slide.querySelector('.tv-card-spacer') &&
-        heading.top >= viewport.top && column.scrollWidth <= column.clientWidth + 1 &&
-        [...column.querySelectorAll(cardSelector)].some(card => {
+      return {
+        title: document.querySelector('#tv-position').textContent === title,
+        aligned: Math.abs(slide.getBoundingClientRect().top - viewport.top) <= 1,
+        oneFrame: slide.offsetHeight === deck.clientHeight,
+        noSpacer: !slide.querySelector('.tv-card-spacer'),
+        headingVisible: heading.top >= viewport.top,
+        noHorizontalScroll: column.scrollWidth <= column.clientWidth + 1,
+        fullRowVisible: [...column.querySelectorAll(cardSelector)].some(card => {
           const rect = card.getBoundingClientRect();
           return rect.top >= heading.bottom - 1 && rect.bottom <= bounds.bottom + 1;
-        });
-    }, {timeout: 6000}, title, section, cardSelector).catch(error => {
-      throw new Error(`${title} precisa exibir uma linha completa em ${width} × ${height}.`, {cause: error});
-    });
+        }),
+      };
+    }, title, section, cardSelector);
+    let status = await viewportStatus();
+    for (const deadline = Date.now() + 6000; !Object.values(status).every(Boolean) && Date.now() < deadline;) {
+      await new Promise(resolve => setTimeout(resolve, 100));
+      status = await viewportStatus();
+    }
+    assert.ok(Object.values(status).every(Boolean), `${title} precisa exibir uma linha completa em ${width} × ${height}: ${JSON.stringify(status)}`);
   }
   await page.setViewport({width: 1280, height: 720});
 }
@@ -82,18 +91,23 @@ async function assertBoxViewport(title, section, cardSelector) {
 const globalPlaylist = '#layout-tv [data-tv-builder="global"]';
 const playlistOrder = () => page.$$eval(`${globalPlaylist} .tv-b-item`, items => items.map(item => item.dataset.tvId));
 
+async function clickPlaylistButton(selector) {
+  await page.$eval(selector, button => button.scrollIntoView({block: 'center', behavior: 'instant'}));
+  await page.click(selector);
+}
+
 async function savePlaylist(order) {
   await page.waitForSelector(globalPlaylist);
   const previous = await playlistOrder();
   for (const id of order.filter(id => !previous.includes(id))) {
-    await page.click(`${globalPlaylist} [data-tv-b="add"][data-tv-id="${id}"]`);
+    await clickPlaylistButton(`${globalPlaylist} [data-tv-b="add"][data-tv-id="${id}"]`);
   }
   for (const id of previous.filter(id => !order.includes(id))) {
-    await page.click(`${globalPlaylist} .tv-b-item[data-tv-id="${id}"] [data-tv-b="remove"]`);
+    await clickPlaylistButton(`${globalPlaylist} .tv-b-item[data-tv-id="${id}"] [data-tv-b="remove"]`);
   }
   for (const [index, id] of order.entries()) {
     for (let at = (await playlistOrder()).indexOf(id); at > index; at--) {
-      await page.click(`${globalPlaylist} .tv-b-item[data-tv-id="${id}"] [data-tv-b="up"]`);
+      await clickPlaylistButton(`${globalPlaylist} .tv-b-item[data-tv-id="${id}"] [data-tv-b="up"]`);
     }
   }
   assert.deepEqual(await playlistOrder(), order);
@@ -197,10 +211,10 @@ try {
       const deck = document.querySelector('.tv-deck');
       return deck.style.getPropertyValue('--tv-frame-height') === deck.clientHeight + 'px';
     });
-    await page.click(jump('Evolução física'));
+    await clickTvOption(page, jump('Evolução física'));
     await assertOverview();
     await assertCardsWithinPages();
-    await page.click(jump(fleetSection));
+    await clickTvOption(page, jump(fleetSection));
     await page.waitForFunction(() => /Frotas atrasadas · 1\//.test(document.querySelector('#tv-position').textContent));
     const firstTop = await page.$eval('.tv-deck', deck => deck.scrollTop);
     await page.click('[data-action="tv-next"]');
@@ -210,16 +224,16 @@ try {
     await page.click('[data-action="tv-prev"]');
     await page.waitForFunction(() => /Frotas atrasadas · 1\//.test(document.querySelector('#tv-position').textContent));
   }
-  await page.click('[data-action="tv-fullscreen"]');
+  await clickTvOption(page, '[data-action="tv-fullscreen"]');
   await page.waitForSelector('[data-action="tv-fullscreen"][aria-pressed="true"]');
   await assertCardsWithinPages();
-  await page.click('[data-action="tv-fullscreen"]');
+  await clickTvOption(page, '[data-action="tv-fullscreen"]');
   await page.waitForSelector('[data-action="tv-fullscreen"][aria-pressed="false"]');
   await page.evaluate(() => {
     const now = Date.now;
     Date.now = () => now() + (window.tvClockOffset || 0);
   });
-  await page.click(jump(fleetSection));
+  await clickTvOption(page, jump(fleetSection));
   await page.waitForFunction(() => /Frotas atrasadas · 1\//.test(document.querySelector('#tv-position').textContent));
   // A TV começa rodando (V11+); liga a rotação só se estiver pausada.
   if (await page.$eval('[data-action="tv-pause"]', node => node.getAttribute('aria-pressed') === 'true')) await page.click('[data-action="tv-pause"]');
@@ -231,9 +245,9 @@ try {
   await page.evaluate(() => { window.tvClockOffset = 0; });
   await page.evaluate(() => { location.hash = 'curve'; });
   await page.waitForSelector(jump('Equipamentos nos boxes'));
-  await page.click(jump('Equipamentos nos boxes'));
+  await clickTvOption(page, jump('Equipamentos nos boxes'));
   await assertBoxViewport('Equipamentos nos boxes', 'in_boxes', '.stage-card');
-  await page.click('[data-action="tv-exit"]');
+  await clickTvOption(page, '[data-action="tv-exit"]');
   // Oficina na TV (V11+): a rotação começa pelo Resumo geral; vai à Oficina e confere o fluxo do box em cartões compactos.
   await page.evaluate(() => { location.hash = 'office'; });
   const movements = '[data-action="office-view"][data-id="movements"]';
@@ -245,9 +259,9 @@ try {
   await page.evaluate(() => { location.hash = 'office'; });
   await page.waitForSelector('.tv-slide[data-title="Fluxo do box"] .flow-row .movement-tv-list');
   await assertCardsWithinPages();
-  await page.click(jump('Fluxo do box'));
+  await clickTvOption(page, jump('Fluxo do box'));
   await assertBoxViewport('Fluxo do box', 'flow', '.movement-tv-list > div');
-  await page.click('[data-action="tv-exit"]');
+  await clickTvOption(page, '[data-action="tv-exit"]');
   // A sequência da apresentação usa os controles de inclusão, remoção e reordenação do Layout.
   const titleOf = {overview: 'Evolução física', sectors: 'Atrasos por equipe', plant: 'Planta da oficina'};
   const order = Object.keys(titleOf);
@@ -279,7 +293,7 @@ try {
     await page.waitForFunction(previous => location.hash + '|' + [...document.querySelectorAll('.tv-slide')].map(slide => slide.dataset.title).join(',') !== previous, {timeout: 8000}, before).catch(() => {});
   }
   assert.deepEqual([...seen].sort(), Object.values(titleOf).sort(), 'a TV passa pelas três telas escolhidas');
-  await page.click('[data-action="tv-exit"]');
+  await clickTvOption(page, '[data-action="tv-exit"]');
   await page.evaluate(() => { location.hash='office'; });
   await page.waitForSelector('[data-action="office-view"][data-id="3d"]');
   await page.click('[data-action="office-view"][data-id="3d"]');

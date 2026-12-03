@@ -388,16 +388,10 @@
 
 .action-fleet-toggle .icon { order: 1; }
 
-/* Ritmo e leitura da apresentação, com área reservada aos cartões. */
+/* Ritmo e leitura dos cartões da apresentação. */
 .tv-card-spacer { grid-column: 1 / -1; min-width: 0; list-style: none; pointer-events: none; }
 .tv-mode .flow-idle ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 10rem), 1fr)); }
-.tv-mode .top { flex-wrap: nowrap; gap: 12px; padding: 6px clamp(12px, 2vw, 28px); }
-.tv-mode .top-left { flex: none; flex-wrap: nowrap; }
-.tv-mode .tv-controls { gap: 5px 8px; }
 .tv-mode .tv-position { max-width: none; min-width: 0; font-variant-numeric: tabular-nums; }
-.tv-mode .tv-updated { padding: 4px 7px; font-size: clamp(12px, 1vw, 16px); }
-.tv-mode .tv-dots { gap: 8px; max-height: calc(100dvh - 105px); }
-.tv-mode .tv-filter-note { flex: none; }
 .tv-mode .curve-sectors { --tv-sector-columns: 3; }
 .tv-mode .tv-fleet-cards h3, .tv-mode .stage-card h4 { font-size: clamp(16px, 1.2vw, 22px); }
 .tv-mode .tv-fleet-cards .fleet-tile-task strong, .tv-mode .stage-card .stage-meta { font-size: clamp(13px, 1vw, 18px); }
@@ -406,19 +400,7 @@
 .tv-mode .flow-tv-metrics { display: grid; gap: 8px; }
 .tv-mode .flow-tv-metrics strong { overflow-wrap: anywhere; }
 .tv-mode .flow-tv-metrics small { display: block; color: var(--muted); }
-@media (max-width:1380px) {
-  .tv-mode .tv-back span, .tv-mode .tv-forward span, .tv-mode [data-action=tv-fullscreen] span { display: none; }
-  .tv-mode :is(.tv-back, .tv-forward, [data-action=tv-fullscreen]) { width: 34px; }
-}
 @media (max-width:1380px) { .tv-mode .curve-sectors { --tv-sector-columns: 2; } }
-@media (max-width:980px) {
-  .tv-mode .top { flex-wrap: wrap; }
-  .tv-mode .tv-controls { justify-content: flex-start; }
-  .tv-mode .tv-position { white-space: normal; }
-  .tv-mode .tv-deck { padding-right: 20px; }
-  .tv-mode .tv-dots { right: 4px; padding: 6px 3px; gap: 6px; }
-  .tv-mode .tv-dots button { width: 10px; height: 10px; }
-}
 @media (max-width:700px) { .tv-mode .curve-sectors { --tv-sector-columns: 1; } }
 
 /* Primeira página da Curva S no Modo TV. */

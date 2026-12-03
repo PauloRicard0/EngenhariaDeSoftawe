@@ -1,3 +1,4 @@
+import {clickTvOption} from './tv_browser_options.mjs';
 // Confere no navegador a V6.8.0: filtros no modo TV, "Atrasos por grupo" (impacto na Curva S, com as frotas do grupo)
 // e os responsáveis por grupo definidos em Administração → Cadastros. Sobe tests/qa_demo_server.py com dados fictícios.
 //   OFFICE_QA_DEPS=<pasta com puppeteer-core e @sparticuz/chromium> node tests/check_round_680.mjs
@@ -174,7 +175,7 @@ try {
   ok('Modo TV: começa sem o filtro da tela, mostra todos os grupos e não traz botões que gravam');
 
   // 5. Sair da TV não mexe nos filtros da tela normal.
-  await page.click('[data-action="tv-exit"]');
+  await clickTvOption(page, '[data-action="tv-exit"]');
   await page.waitForSelector('#filters');
   assert.equal(await page.$eval('#filters [name="group"]', node => node.value), target, 'o filtro da tela continua o mesmo');
   ok('Sair da TV: os filtros da tela normal ficam como estavam');

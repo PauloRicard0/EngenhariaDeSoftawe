@@ -2,8 +2,8 @@ import {OPTIONAL_MODULES} from './navigation.js';
 import {contentForm,readContentForm,PAGE_CONTENT,presentationForm,readPresentation} from '/page-content.js';
 /* Tela Administração → Layout. Só monta o HTML e lê o formulário; quem salva e aplica é o app.js. */
 import {TV_SECTIONS} from '/tv-layout.js';
-import {tvBuilder,installTvBuilders} from '/tv-playlist-editor.js';
-import {EXECUTIVE_TV,expandPlaylist,configuredPlaylist,CARD_FIELDS,cardSettings} from '/tv-preferences.js';
+import {tvBuilder,installTvBuilders,revealTvScope,tvEditorScope} from '/tv-playlist-editor.js';
+import {EXECUTIVE_TV,configuredPlaylist,CARD_FIELDS,cardSettings} from '/tv-preferences.js';
 const ALL_TV={...TV_SECTIONS,...EXECUTIVE_TV};
 installTvBuilders(()=>ALL_TV);
 const TV_ROLES={administrador:'Administrador',planejador:'Planejador',encarregado:'Encarregado',gestor:'Gestor',tv:'TV dedicada'};
@@ -14,10 +14,40 @@ const sample={
  maity:['#103e30','#155a43','#edf4ef'],petroleo:['#0e3a52','#0f6a8f','#eaf1f5'],
  grafite:['#242c32','#3a5565','#eef0f1'],ambar:['#3b2b15','#b45f06','#f6f2ea']
 };
-const sections=[['tema','Tema','palette'],['cores','Cores','palette'],['fonte','Tipografia','type'],['icones','Ícones','grid'],
- ['aparencia','Formas e densidade','layout'],['planta','Planta 3D','box'],['atualizacao','Atualização','time'],['tv','Modo TV','tv'],['cards','Cartões e visibilidade TV','grid'],['modulos','Visibilidade do menu','layout'],['conteudo','Conteúdo por página','layout'],['textos','Nomes e textos','type'],['blocos','Dimensões e ordem','layout']];
+const layoutAreas={
+ tv:{title:'Modo TV',icon:'tv'},
+ appearance:{title:'Aparência',icon:'palette',sections:[['tema','Tema','palette'],['cores','Cores','palette'],
+  ['fonte','Tipografia','type'],['icones','Ícones','grid'],['aparencia','Formas','layout'],
+  ['planta','Planta 3D','box'],['atualizacao','Atualização geral','time']]},
+ screens:{title:'Telas e blocos',icon:'layout',sections:[['modulos','Visibilidade','layout'],
+  ['conteudo','Conteúdo','layout'],['textos','Nomes e textos','layout'],['blocos','Dimensões e ordem','layout']]},
+};
+let activeLayoutArea='tv';
 
-export function layoutPage({layout,esc,icon,btn,canEdit,draft='',editStatus='',conflict=false}){
+export function selectLayoutArea(form,id){
+ if(!form||!Object.hasOwn(layoutAreas,id))return;
+ activeLayoutArea=id;
+ for(const panel of form.querySelectorAll('[data-layout-area-panel]'))panel.hidden=panel.dataset.layoutAreaPanel!==id;
+ for(const button of form.querySelectorAll('[data-action="layout-area"]'))button.setAttribute('aria-pressed',String(button.dataset.id===id));
+}
+
+export function revealLayoutTarget(target){
+ const area=target?.closest('[data-layout-area-panel]');
+ if(area)selectLayoutArea(area.closest('form'),area.dataset.layoutAreaPanel);
+ if(!target)return;
+ revealTvScope(target);
+ for(let details=target.closest('details');details;details=details.parentElement.closest('details'))details.open=true;
+}
+
+let validating=false;
+document.addEventListener('invalid',event=>{
+ const field=event.target;
+ if(field.form?.id!=='layout-form'||validating)return;
+ validating=true;queueMicrotask(()=>{validating=false;});
+ revealLayoutTarget(field);
+},true);
+
+export function layoutPage({layout,esc,icon,btn,canEdit,draft='',editStatus='',conflict=false,tvConnections=''}){
  const dis=canEdit?'':' disabled';
  const radio=(name,value,label,checked,extra='')=>`<label class="layout-choice"><input type="radio" name="${name}" value="${esc(value)}"${checked?' checked':''}${dis}>${extra}<span>${esc(label)}</span></label>`;
  const range=(label,name,value,min,max,step,unit='',hint='')=>`<label class="layout-range"><span>${label} <output data-for="${name}">${value}${unit}</output></span>
@@ -33,30 +63,48 @@ export function layoutPage({layout,esc,icon,btn,canEdit,draft='',editStatus='',c
  const select=(name,options,value)=>`<select name="${name}"${dis}>${options}</select>`;
  const catalogue=Object.entries(iconGroups).map(([group,names])=>`<div class="icon-group"><h4>${esc(group)}</h4><ul>${names.filter(name=>paths[name]).map(name=>`<li title="${name}">${icon(name)}<code>${name}</code></li>`).join('')}</ul></div>`).join('');
  const status=Object.entries(STATUS_LABELS).map(([key,label])=>color(key,label,colors[key],null)).join('');
- const index=`<nav class="layout-index no-print" aria-label="Seções do layout">${sections.map(([id,label,i])=>btn(label,'layout-jump',i,'secondary',`data-id="${id}"`)).join('')}</nav>`;
+ const areaButtons=`<nav class="layout-area-nav no-print" aria-label="Áreas do layout">${Object.entries(layoutAreas).map(([id,{title,icon:areaIcon}])=>
+  btn(title,'layout-area',areaIcon,'secondary',`id="layout-menu-${id}" data-id="${id}" aria-controls="layout-area-${id}" aria-pressed="${activeLayoutArea===id}"`)).join('')}</nav>`;
+ const areaPanel=(id,body)=>{
+  const links=layoutAreas[id].sections;
+  const index=links?`<nav class="layout-index no-print" aria-label="Seções de ${layoutAreas[id].title}">${links.map(([key,label,i])=>btn(label,'layout-jump',i,'secondary',`data-id="${key}"`)).join('')}</nav>`:'';
+  return `<section class="layout-area" id="layout-area-${id}" data-layout-area-panel="${id}" aria-labelledby="layout-menu-${id}"${activeLayoutArea===id?'':' hidden'}>${index}${body}</section>`;
+ };
  const playlist=configuredPlaylist(layout.tv);
- const routeLabels={executive:'Resumo geral da safra',curve:'Curva S',office:'Oficina 3D',actions:'Frotas',week:'Programação Semanal de Manutenção',completed:'Reformas finalizadas',costs:'Custos',reliability:'Confiabilidade'};
- const groupScreens=(ids,chosen,renderRow,header)=>Object.entries(routeLabels).map(([route,label])=>{
-  const group=ids.filter(id=>ALL_TV[id].route===route);if(!group.length)return '';
-  return `<details class="tv-screen-group"><summary>${esc(label)} <small data-tv-group-count>${group.filter(id=>chosen.includes(id)).length}/${group.length} selecionadas</small></summary><div class="${header.includes('Segundos')?'tv-admin-grid':'tv-admin-grid tv-global-grid'}">${header}${group.map(renderRow).join('')}</div></details>`;
- }).join('');
- const globalIds=[...new Set([...playlist,...Object.keys(ALL_TV)])];
- const rows=tvBuilder({scope:'global',chosen:playlist,all:ALL_TV,dwell:layout.tv.dwell,dis});
+ const tvOptions=(title,body)=>`<details class="tv-layout-options"><summary>${title}</summary><div class="tv-layout-options-body">${body}</div></details>`;
+ const previewTv=(role)=>btn('Pré-visualizar na TV','tv-preview','tv','secondary',`data-id="${role}"`);
  const profileRows=Object.entries(TV_ROLES).map(([role,label])=>{
-  const saved=layout.tv.profiles?.[role], base=playlist, chosen=saved?.playlist||base;
-  const ids=chosen.filter(id=>ALL_TV[id]);
-  return `<details class="tv-admin-profile"><summary>${label} · ${saved?'Personalizado':'Padrão global'}</summary>
-   ${check('profile_'+role,'Usar programação personalizada para este perfil',!!saved)}
-   <div class="layout-grid">${range('Atualização dos dados','refresh_'+role,saved?.refreshSeconds??layout.refresh,10,300,5,' s')}
-   ${check('autoplay_'+role,'Rotação automática',saved?.autoplay??layout.tv.autoplay)}${check('contrast_'+role,'Alto contraste',saved?.contrast??false)}${check('compact_'+role,'Cabeçalho compacto (mais área útil)',saved?.compactHeader??true)}</div>
-   <h4>Horários especiais (horário da oficina)</h4><p class="panel-copy">Até três intervalos diários. Durante cada intervalo, exibe somente a tela escolhida; fora deles, segue a rotação normal. Ao desmarcar uma tela, seus horários especiais serão desativados ao salvar.</p><div class="v10-capacity-inputs">${Array.from({length:3},(_,i)=>{const slot=saved?.schedule?.[i];return `<fieldset><legend>Intervalo ${i+1}</legend><label>Início<input type="time" name="slot_start_${role}_${i}" value="${slot?.start||''}"${dis}></label><label>Fim<input type="time" name="slot_end_${role}_${i}" value="${slot?.end||''}"${dis}></label><label>Tela<select name="slot_screen_${role}_${i}"${dis}><option value="">Desativado</option>${ids.map(id=>`<option value="${id}"${slot?.screen===id?' selected':''}>${esc(ALL_TV[id].title)}</option>`).join('')}</select></label></fieldset>`;}).join('')}</div>
-   ${tvBuilder({scope:role,chosen,all:ALL_TV,durations:saved?.durations||{},dwell:layout.tv.dwell,dis})}
-   <div class="actions">${btn('Pré-visualizar este perfil na TV','tv-preview','tv','secondary',`data-id="${role}"`)}</div></details>`;
+  const saved=layout.tv.profiles?.[role], chosen=(saved?.playlist||playlist).filter(id=>ALL_TV[id]);
+  const schedules=`<div class="v10-capacity-inputs">${Array.from({length:3},(_,i)=>{
+   const slot=saved?.schedule?.[i];
+   return `<fieldset><legend>Intervalo ${i+1}</legend><label>Início<input type="time" name="slot_start_${role}_${i}" value="${slot?.start||''}"${dis}></label>
+    <label>Fim<input type="time" name="slot_end_${role}_${i}" value="${slot?.end||''}"${dis}></label><label>Tela<select name="slot_screen_${role}_${i}"${dis}>
+    <option value="">Desativado</option>${chosen.map(id=>`<option value="${id}"${slot?.screen===id?' selected':''}>${esc(ALL_TV[id].title)}</option>`).join('')}</select></label></fieldset>`;
+  }).join('')}</div>`;
+  const display=`<div class="layout-grid">${range('Atualizar os dados a cada','refresh_'+role,saved?.refreshSeconds??layout.refresh,10,300,5,' s')}
+   ${check('autoplay_'+role,'Rotação automática',saved?.autoplay??layout.tv.autoplay)}${check('contrast_'+role,'Alto contraste',saved?.contrast??false)}${check('compact_'+role,'Cabeçalho compacto',saved?.compactHeader??true)}</div>`;
+  return `<section class="tv-admin-profile" data-tv-scope-panel="${role}" aria-label="${esc(label)}"${tvEditorScope===role?'':' hidden'}>
+   <div class="tv-editor-actions">${check('profile_'+role,'Usar programação personalizada',!!saved)}${previewTv(role)}</div>
+   <p class="tv-inherited" data-tv-inherited${saved?' hidden':''}>Este perfil usa a sequência do padrão global.</p>
+   <fieldset class="tv-profile-settings" data-tv-profile-settings${saved?' data-tv-customized':' hidden disabled'}>
+    ${tvBuilder({scope:role,chosen,all:ALL_TV,durations:saved?.durations||{},dwell:layout.tv.dwell,dis})}
+    ${tvOptions('Horários especiais',`<p class="panel-copy">Escolha até três intervalos no horário da oficina para exibir uma tela fixa.</p>${schedules}`)}
+    ${tvOptions('Exibição e atualização',display)}
+   </fieldset></section>`;
  }).join('');
+ const globalDisplay=`<div class="layout-grid">${range('Tempo em cada tela','tv_dwell',layout.tv.dwell,5,300,1,' s')}
+  ${range('Retomar rotação após interação','tv_idle',layout.tv.idle,5,300,5,' s')}
+  ${check('tv_autoplay','Iniciar com rotação automática',layout.tv.autoplay)}${check('tv_clock','Mostrar a hora da última atualização',layout.tv.clock)}
+  ${check('tv_progress','Mostrar progresso e atalhos entre quadros',layout.tv.progress)}${check('tv_showPlantQueue','Mostrar fila na Planta 3D',layout.tv.showPlantQueue!==false)}</div>
+  <fieldset><legend>Painel de custos</legend>${check('tv_showCostGroups','Mostrar Grupos e desvios',layout.tv.showCostGroups!==false)}
+   ${check('tv_showCostEquipment','Mostrar Equipamentos mais caros',layout.tv.showCostEquipment!==false)}</fieldset>`;
  const cards=cardSettings(layout.tv.cards);
- const cardLabels={webQueue:'Fila Web — antes de Mostrar mais',webStay:'Permanência Web — por box',tvQueue:'Fila TV — máximo por box em cada quadro',tvStay:'Permanência TV — máximo por box em cada quadro',tvOccupancy:'Ocupação TV — antes de Mostrar mais'};
- const cardControls=`${check('cards_autoQueue','Fila TV: distribuir automaticamente para aproveitar o quadro',cards.autoQueue,'No automático, até três frotas por box em cada quadro. Desmarque para usar o limite manual.')}<div class="layout-grid">${Object.entries(cardLabels).map(([key,label])=>`<label>${label}<input type="number" name="cards_limit_${key}" min="1" max="60" step="1" value="${cards.limits[key]}"${dis}></label>`).join('')}</div><p class="panel-copy">Na TV, fila e permanência mostram todos os registros em quadros sucessivos; a altura disponível pode reduzir a quantidade por quadro. Na Web, use Mostrar mais. Ocupação mantém Mostrar mais na TV.</p>${Object.entries(CARD_FIELDS).map(([id,fields])=>`<details><summary>${id==='queue'?'Fila por box':'Permanência nos boxes'} — campos exclusivos da apresentação</summary><div class="layout-grid">${Object.entries(fields).map(([field,label])=>check('cards_field_'+id+'_'+field,label,cards.fields[id][field])).join('')}</div></details>`).join('')}<p class="panel-copy">Frota e situação permanecem visíveis. As preferências de campos não afetam a Web nem concedem permissões.</p>`;
- const form=`<form id="layout-form" class="layout-form" autocomplete="off">
+ const cardLabels={webQueue:'Fila Web',webStay:'Permanência Web por box',tvQueue:'Fila na TV por box',tvStay:'Permanência TV — máximo por box em cada quadro',tvOccupancy:'Ocupação na TV antes de Mostrar mais'};
+ const cardControls=`${check('cards_autoQueue','Distribuir automaticamente a fila na TV',cards.autoQueue,'Até três frotas por box. Desmarque para usar o limite manual.')}
+  <div class="layout-grid">${Object.entries(cardLabels).map(([key,label])=>`<label>${label}<input type="number" name="cards_limit_${key}" min="1" max="60" step="1" value="${cards.limits[key]}"${dis}></label>`).join('')}</div>
+  ${Object.entries(CARD_FIELDS).map(([id,fields])=>`<details class="tv-layout-options"><summary>${id==='queue'?'Campos da fila por box':'Campos de permanência nos boxes'}</summary>
+   <div class="tv-layout-options-body">${Object.entries(fields).map(([field,label])=>check('cards_field_'+id+'_'+field,label,cards.fields[id][field])).join('')}</div></details>`).join('')}`;
+ const appearance=`
   <section id="layout-tema" class="panel" tabindex="-1"><div class="panel-head"><div><h2>Tema</h2><p class="panel-copy">Conjunto de cores do sistema. Cada pessoa continua escolhendo entre claro e escuro no botão da barra superior.</p></div></div>
    <div class="layout-choices layout-presets">${presets}</div></section>
   <section id="layout-cores" class="panel" tabindex="-1"><div class="panel-head"><div><h2>Cores</h2><p class="panel-copy">Marque Automático para seguir o tema escolhido. As cores de status valem na planta, na legenda e nas barras de avanço.</p></div></div>
@@ -83,32 +131,39 @@ export function layoutPage({layout,esc,icon,btn,canEdit,draft='',editStatus='',c
   <section id="layout-planta" class="panel" tabindex="-1"><div class="panel-head"><div><h2>Planta 3D</h2><p class="panel-copy">Paleta de base da Oficina 3D. Cores gerais, fontes, posições e tamanhos dos boxes ficam no editor da Planta 3D.</p></div>
    ${btn('Abrir Oficina 3D','go-office','box','secondary')}</div>
    <div class="layout-choices">${Object.entries(PLANT_PALETTE_LABELS).map(([v,l])=>radio('plant_palette',v,l,layout.plant.palette===v)).join('')}</div></section>
-  <section id="layout-atualizacao" class="panel" tabindex="-1"><div class="panel-head"><div><h2>Atualização dos dados</h2><p class="panel-copy">Tempo entre as consultas ao servidor em todas as telas, inclusive a TV. Valores menores deixam os apontamentos mais atuais e geram mais consultas.</p></div></div>
+  <section id="layout-atualizacao" class="panel" tabindex="-1"><div class="panel-head"><div><h2>Atualização geral dos dados</h2><p class="panel-copy">Intervalo entre consultas em todas as telas, inclusive a TV.</p></div></div>
    <div class="layout-grid">${range('Atualizar a cada','refresh',layout.refresh??30,10,300,5,' s','Padrão: 30 s. A tela pausa a atualização enquanto alguém edita um formulário.')}</div></section>
-  <section id="layout-tv" class="panel" tabindex="-1"><div class="panel-head"><h2>Modo TV</h2></div>
-   <div class="layout-grid">${range('Tempo em cada tela','tv_dwell',layout.tv.dwell,5,300,1,' s')}${range('Retomar rolagem após o toque','tv_idle',layout.tv.idle,5,300,5,' s')}</div>
-   ${check('tv_autoplay','Rolar automaticamente ao abrir o Modo TV',layout.tv.autoplay)}${check('tv_clock','Mostrar a hora da última atualização',layout.tv.clock)}${check('tv_progress','Mostrar a barra de progresso e os pontos de navegação',layout.tv.progress)}
-   <h3 class="layout-sub" id="tv-playlist-heading">Telas da apresentação</h3>
-   ${check('tv_showPlantQueue','Mostrar fila na Planta 3D',layout.tv.showPlantQueue!==false,'Para retirar também a tela Fila por box, remova-a da sequência de apresentação.')}
-   <fieldset><legend>Blocos do Painel de custos na TV</legend>
-    ${check('tv_showCostGroups','Mostrar Grupos e desvios',layout.tv.showCostGroups!==false)}
-    ${check('tv_showCostEquipment','Mostrar Equipamentos mais caros',layout.tv.showCostEquipment!==false)}
-   </fieldset>
-   <p class="panel-copy">Monte a sequência: adicione telas da lista ao lado, arraste ou use ↑ ↓ para ordenar e ✕ para tirar. Este padrão vale para os perfis sem programação própria. A pré-visualização usa o que está na tela, mesmo antes de salvar.</p>
-   <div class="layout-tv-groups" aria-labelledby="tv-playlist-heading">${rows}</div><div class="actions">${btn('Pré-visualizar o padrão global na TV','tv-preview','tv','secondary','data-id=""')}</div><h3 class="layout-sub">Programação central por perfil de acesso</h3><p class="panel-copy">Somente administradores podem editar. As TVs recebem automaticamente as mudanças; telas sem permissão de acesso são excluídas.</p>${profileRows}</section>
-  <section id="layout-cards" class="panel" tabindex="-1"><h2>Cartões e visibilidade da TV</h2>${cardControls}</section>
-  <section id="layout-modulos" class="panel" tabindex="-1"><div class="panel-head"><div><h2>Visibilidade das páginas no menu</h2><p class="panel-copy">Escolha as páginas que aparecem no menu global. As permissões ficam em Usuários.</p></div><a class="btn secondary" href="#settings/exibicao">Telas, plantas e gráficos</a></div><div class="layout-grid">${Object.entries(OPTIONAL_MODULES).map(([id,label])=>check('module_'+id,label,layout.optional_modules?.[id]!==false)).join('')}</div></section>
+`;
+ const tv=`<section id="layout-tv" class="panel" tabindex="-1">
+   <div class="panel-head"><h2>Modo TV</h2></div>
+   <label class="tv-scope-field" for="layout-tv-scope">Programação
+    <select id="layout-tv-scope" data-tv-scope aria-controls="layout-tv-programs">
+     ${Object.entries({global:'Padrão global',...TV_ROLES}).map(([id,label])=>`<option value="${id}"${tvEditorScope===id?' selected':''}>${esc(label)}</option>`).join('')}
+    </select></label>
+   <div id="layout-tv-programs">
+    <section class="layout-tv-groups" data-tv-scope-panel="global" aria-label="Padrão global"${tvEditorScope==='global'?'':' hidden'}>
+     <div class="tv-editor-actions">${previewTv('')}</div>
+     ${tvBuilder({scope:'global',chosen:playlist,all:ALL_TV,dwell:layout.tv.dwell,dis})}
+     ${tvOptions('Exibição e rotação',globalDisplay)}
+    </section>
+    ${profileRows}
+   </div>
+   ${tvConnections}
+  </section>
+  <section id="layout-cards" class="panel" tabindex="-1">${tvOptions('Cartões e visibilidade da TV',cardControls)}</section>
+`;
+ const screens=`<section id="layout-modulos" class="panel" tabindex="-1"><div class="panel-head"><div><h2>Visibilidade das páginas no menu</h2><p class="panel-copy">Escolha as páginas que aparecem no menu global. As permissões ficam em Usuários.</p></div><a class="btn secondary" href="#settings/exibicao">Telas, plantas e gráficos</a></div><div class="layout-grid">${Object.entries(OPTIONAL_MODULES).map(([id,label])=>check('module_'+id,label,layout.optional_modules?.[id]!==false)).join('')}</div></section>
   <section id="layout-conteudo" class="panel" tabindex="-1"><div class="panel-head"><div><h2>Conteúdo por página e perfil</h2><p class="panel-copy">Defina quais blocos aparecem na navegação normal. O perfil herda o padrão geral, salvo quando escolher Exibir ou Ocultar. A programação de TV continua independente. Não substitui as permissões nem altera os dados.</p><p class="notice">Mais fácil: em qualquer página, use o botão <b>Personalizar esta tela</b> (ícone de paleta ao lado de Imprimir) para exibir, ocultar, renomear, mudar a largura e a ordem dos blocos vendo o resultado, e “Ver como” cada perfil.</p></div></div>${contentForm(layout,esc,dis)}</section>
   <section id="layout-textos" class="panel" tabindex="-1"><h2>Nomes e textos das páginas</h2><p class="panel-copy">Personalize o menu, título e descrição inicial de cada página. Deixe em branco para restaurar o padrão. Não muda permissões, rotas ou indicadores.</p>${Object.entries(PAGE_CONTENT).map(([id,[label]])=>{const t=layout.page_texts?.[id]||{};return `<details class="page-text-editor"><summary>${esc(label)}</summary><div class="layout-grid"><label>Nome no menu<input name="copy_menu_${id}" maxlength="100" value="${esc(t.menu||'')}" placeholder="${esc(label)}"${dis}></label><label>Título da página<input name="copy_title_${id}" maxlength="100" value="${esc(t.title||'')}" placeholder="Padrão da página"${dis}></label><label>Descrição da página<textarea name="copy_description_${id}" maxlength="500" rows="2"${dis}>${esc(t.description||'')}</textarea></label></div></details>`;}).join('')}</section>
   <section id="layout-blocos" class="panel" tabindex="-1"><h2>Dimensões, ordem e títulos dos blocos</h2><p class="panel-copy">Por página e perfil. Largura vale nas grades e ordem vale entre itens irmãos de grades ou grupos flexíveis. Não move blocos entre grupos nem altera o Modo TV. Campos vazios herdam o padrão geral.</p>${presentationForm(layout,esc,dis)}</section>
-  <div class="layout-actions no-print" role="group" aria-label="Salvar layout">
+`;
+ const actions=`<div class="layout-actions no-print" role="group" aria-label="Salvar layout">
    <p id="layout-status" class="layout-status" role="status">${esc(editStatus)}</p>
    ${canEdit?btn('Salvar layout','layout-save','save','primary',!draft||conflict?'disabled':'')+btn(conflict?'Carregar versão atual':'Descartar alterações','layout-discard','restore','secondary',draft?'':'disabled')+btn('Restaurar padrão','layout-default','clear','secondary'):'<p class="notice">Somente o Administrador altera o layout.</p>'}
-  </div></form>`;
- const preview=`<aside class="panel layout-preview" aria-label="Pré-visualização"><div class="panel-head"><h2>Pré-visualização</h2></div>
+  </div>`;
+ const preview=`<aside class="panel layout-preview" aria-labelledby="layout-theme-sample"><div class="panel-head"><h2 id="layout-theme-sample">Amostra do tema</h2></div>
   <div class="layout-sample">
    <div class="kpi"><div class="kpi-title"><span>Avanço geral da reforma</span>${icon('gauge')}</div><strong class="green">42,5%</strong><small>12 boxes mapeados</small></div>
-   <div class="actions"><button type="button" class="primary">${icon('check')}<span>Salvar</span></button><button type="button" class="secondary">${icon('edit')}<span>Editar</span></button><button type="button" class="icon-btn" aria-label="Pesquisar">${icon('search')}</button></div>
    <div class="layout-legend"><span><i style="background:var(--st-done)"></i>Concluído</span><span><i style="background:var(--st-progress)"></i>Em andamento</span><span><i style="background:var(--st-start)"></i>Fase inicial</span><span><i style="background:var(--st-critical)"></i>Crítico</span><span><i style="background:var(--st-free)"></i>Livre</span></div>
    <div class="table-wrap"><table><thead><tr><th>Setor / box</th><th>Avanço</th><th>Status</th></tr></thead><tbody>
     ${[['Lubrificação',0,'start','Aguardando'],['Ar-condicionado',91,'done','Quase pronto'],['Máquinas agrícolas',52,'progress','Em obra'],['Motobomba',17,'critical','Indisponível']].map(([n,p,s,t])=>
@@ -116,7 +171,12 @@ export function layoutPage({layout,esc,icon,btn,canEdit,draft='',editStatus='',c
    <p class="layout-icon-row">${['home','trend','box','calendar','alert','users','config','tv'].map(n=>icon(n)).join('')}</p>
    <h3>Título de seção</h3><p class="panel-copy">Texto de apoio com o tamanho e a fonte escolhidos. Números: 1.234,5 h · 98,7%.</p>
   </div></aside>`;
- return `${index}<div class="layout-shell">${form}${preview}</div>`;
+ return `<form id="layout-form" class="layout-form" autocomplete="off">
+  ${areaButtons}
+  ${areaPanel('tv',`<div class="layout-area-sections">${tv}</div>`)}
+  ${areaPanel('appearance',`<div class="layout-shell"><div class="layout-area-sections">${appearance}</div>${preview}</div>`)}
+  ${areaPanel('screens',`<div class="layout-area-sections">${screens}</div>`)}
+  ${actions}</form>`;
 }
 
 /* Lê o formulário e devolve a configuração no formato do servidor. */
@@ -126,6 +186,7 @@ export function layoutFromForm(form,current,{validate=true}={}){
  const picked=name=>form.querySelector(`input[name="${name}"]:checked`)?.value;
  const flag=name=>Boolean(get(name)?.checked);
  const tint=(key,auto)=>auto&&flag('auto_'+key)?'auto':value('color_'+key);
+ const invalid=(field,message)=>{revealLayoutTarget(field);field?.focus();throw new Error(message);};
  const next=structuredClone(current);
  next.preset=picked('preset')||current.preset;
  for(const key of ['accent','header','sidebar'])next.colors[key]=tint(key,true);
@@ -138,12 +199,12 @@ export function layoutFromForm(form,current,{validate=true}={}){
  next.shadow=value('shadow');
  next.plant={palette:picked('plant_palette')||current.plant.palette};
  next.refresh=Number(value('refresh'));
- next.tv={dwell:Number(value('tv_dwell')),idle:Number(value('tv_idle')),autoplay:flag('tv_autoplay'),clock:flag('tv_clock'),progress:flag('tv_progress'),
+ next.tv={dwell:Number(value('tv_dwell')),idle:Number(value('tv_idle')),autoplay:flag('tv_autoplay'),clock:get('tv_clock')?flag('tv_clock'):current.tv.clock!==false,progress:flag('tv_progress'),
   showPlantQueue:get('tv_showPlantQueue')?flag('tv_showPlantQueue'):current.tv.showPlantQueue!==false,
   showCostGroups:get('tv_showCostGroups')?flag('tv_showCostGroups'):current.tv.showCostGroups!==false,
   showCostEquipment:get('tv_showCostEquipment')?flag('tv_showCostEquipment'):current.tv.showCostEquipment!==false,
   explicitPlaylist:true,playlist:[...form.querySelectorAll('[name=tv_section]:checked')].map(input=>input.value).sort((a,b)=>Number(value('global_order_'+a))-Number(value('global_order_'+b)))};
- if(validate&&!next.tv.playlist.length)throw new Error('Selecione ao menos uma tela no padrão global.');
+ if(validate&&!next.tv.playlist.length)invalid(form.querySelector('[data-tv-builder=global] [data-tv-search]'),'Selecione ao menos uma tela no padrão global.');
  const defaults=cardSettings(current.tv.cards);
  next.tv.cards={autoQueue:get('cards_autoQueue')?flag('cards_autoQueue'):defaults.autoQueue,limits:Object.fromEntries(Object.keys(defaults.limits).map(k=>[k,get('cards_limit_'+k)?Number(value('cards_limit_'+k)):defaults.limits[k]])),fields:Object.fromEntries(Object.entries(defaults.fields).map(([k,fields])=>[k,Object.fromEntries(Object.keys(fields).map(f=>[f,get('cards_field_'+k+'_'+f)?flag('cards_field_'+k+'_'+f):fields[f]]))]))};
  next.optional_modules=Object.fromEntries(Object.keys(OPTIONAL_MODULES).filter(id=>get('module_'+id)?!flag('module_'+id):current.optional_modules?.[id]===false).map(id=>[id,false]));
@@ -154,11 +215,17 @@ export function layoutFromForm(form,current,{validate=true}={}){
  for(const role of Object.keys(TV_ROLES)){
   if(!flag('profile_'+role))continue;
   const ids=Object.keys(ALL_TV).filter(id=>flag('show_'+role+'_'+id)).sort((a,b)=>Number(value('order_'+role+'_'+a))-Number(value('order_'+role+'_'+b)));
-  if(validate&&!ids.length)throw new Error('Selecione ao menos uma tela para '+TV_ROLES[role]+'.');
-  next.tv.profiles[role]={playlist:ids,durations:Object.fromEntries(ids.map(id=>[id,Number(value('time_'+role+'_'+id))])),refreshSeconds:Number(value('refresh_'+role)),autoplay:flag('autoplay_'+role),contrast:flag('contrast_'+role),compactHeader:flag('compact_'+role),schedule:Array.from({length:3},(_,i)=>({start:value('slot_start_'+role+'_'+i),end:value('slot_end_'+role+'_'+i),screen:value('slot_screen_'+role+'_'+i)})).filter(slot=>slot.screen&&ids.includes(slot.screen))};
-  if(validate&&next.tv.profiles[role].schedule.some(slot=>!slot.start||!slot.end||slot.start===slot.end)){
-   throw new Error('Informe horários diferentes de início e fim para cada intervalo de '+TV_ROLES[role]+'.');
+  if(validate&&!ids.length)invalid(form.querySelector(`[data-tv-builder=${role}] [data-tv-search]`),'Selecione ao menos uma tela para '+TV_ROLES[role]+'.');
+  const slots=Array.from({length:3},(_,i)=>({start:value('slot_start_'+role+'_'+i),end:value('slot_end_'+role+'_'+i),screen:value('slot_screen_'+role+'_'+i)}));
+  const selected=slot=>slot.screen&&ids.includes(slot.screen);
+  if(validate){
+   const index=slots.findIndex(slot=>selected(slot)&&(!slot.start||!slot.end||slot.start===slot.end));
+   if(index>=0){
+    const part=slots[index].start?'end':'start';
+    invalid(get(`slot_${part}_${role}_${index}`),'Informe horários diferentes de início e fim para cada intervalo de '+TV_ROLES[role]+'.');
+   }
   }
+  next.tv.profiles[role]={playlist:ids,durations:Object.fromEntries(ids.map(id=>[id,Number(value('time_'+role+'_'+id))])),refreshSeconds:Number(value('refresh_'+role)),autoplay:flag('autoplay_'+role),contrast:flag('contrast_'+role),compactHeader:flag('compact_'+role),schedule:slots.filter(selected)};
  }
  return next;
 }

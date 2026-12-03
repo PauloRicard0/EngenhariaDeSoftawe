@@ -71,7 +71,7 @@ import {icon,iconGroups,paths} from '/icons.js';
 import {boxArt,classLook,fleetArt,officeArt,setClassLooks} from '/office-icons.js';
 import {autoModel,shapeSvg} from '/office-shapes.js';
 import {applyLayout,cachedLayout,progressState,rememberLayout,STATE_NAMES,statusColors} from '/layout.js';
-import {layoutFromForm,layoutPage} from '/layout-page.js';
+import {layoutFromForm,layoutPage,revealLayoutTarget,selectLayoutArea} from '/layout-page.js';
 import {boardInsight,toneOrder} from '/office-board.js';
 import {TONES,TONE_NAMES,plantSvg} from '/plant2d.js';
 import {plantQueueList} from './plant-queue.js';
@@ -813,21 +813,31 @@ function badge(v){
 }
 function tvControls(){
  const full=tvMode.expanded||document.fullscreenElement===document.documentElement;
+ const route=page(),filterCount=tvFilterCount(route);
  return `<div class="tv-controls" role="group" aria-label="Controles do modo TV">
-  <div class="tv-center"><span id="tv-position" class="tv-position" role="status"></span><span id="tv-timer" class="tv-timer"></span></div>
-  <span id="tv-updated" class="tv-updated" role="status"></span>
-  ${btn(tvMode.playing?'Pausar':'Retomar','tv-pause',tvMode.playing?'pause':'play','secondary',`aria-pressed="${!tvMode.playing}" aria-label="${tvMode.playing?'Pausar rotação':'Retomar rotação'}"`)}
   ${btn('Tela anterior','tv-prev','arrow','tv-back','title="Voltar para a tela anterior" aria-label="Tela anterior"')}
-    ${btn('Próxima tela','tv-next','arrow','tv-forward','title="Avançar para a próxima tela" aria-label="Próxima tela"')}
-  ${btn(tvFilterCount()?`Filtros (${tvFilterCount()})`:'Filtros','tv-filters','filter','secondary',`aria-label="Filtros do modo TV" aria-haspopup="dialog" aria-pressed="${tvFilterCount()>0}" title="Filtrar apresentação"`)}
-  ${tvFilterCount()?btn('Limpar filtros','tv-filters-clear','clear','secondary'):''}
-  ${btn(full?'Sair da tela cheia':'Tela cheia','tv-fullscreen',full?'collapse':'expand','secondary',`aria-pressed="${full}" aria-label="${full?'Sair da tela cheia':'Tela cheia'}"`)}
-  ${btn('Sair do modo TV','tv-exit')}
+  ${btn(tvMode.playing?'Pausar':'Retomar','tv-pause',tvMode.playing?'pause':'play','secondary',`aria-pressed="${!tvMode.playing}" aria-label="${tvMode.playing?'Pausar rotação':'Retomar rotação'}" title="${tvMode.playing?'Pausar rotação':'Retomar rotação'}"`)}
+  ${btn('Próxima tela','tv-next','arrow','tv-forward','title="Avançar para a próxima tela" aria-label="Próxima tela"')}
+  <details class="tv-options">
+   <summary data-tv-options-toggle aria-label="Opções do modo TV" title="Opções do modo TV">${icon('more')}<span>Opções</span></summary>
+   <div class="tv-options-body">
+    ${tvMode.preferences.label?`<strong class="tv-profile-label">${esc(tvMode.preferences.label)}</strong>`:''}
+    <div class="tv-options-actions">
+     ${btn(full?'Sair da tela cheia':'Tela cheia','tv-fullscreen',full?'collapse':'expand','secondary',`aria-pressed="${full}"`)}
+     ${tvFiltersApplicable(route)?btn(filterCount?`Filtros (${filterCount})`:'Filtros','tv-filters','filter','secondary','aria-label="Filtros do modo TV" aria-haspopup="dialog"'):''}
+     ${btn('Sair do modo TV','tv-exit','exit','secondary')}
+    </div>
+    ${tvFilterSummary(route)}
+    <div data-tv-jumps-host hidden></div>
+    <dl class="tv-options-status"><div><dt>Rotação</dt><dd id="tv-timer" class="tv-timer"></dd></div><div><dt>Intervalo do quadro</dt><dd id="tv-dwell"></dd></div><div><dt>Consulta</dt><dd id="tv-updated" class="tv-updated"></dd></div>
+     ${tvLayout()?.clock!==false?'<div><dt>Última atualização</dt><dd id="tv-last-update"></dd></div>':''}
+    </dl>
+   </div>
+  </details>
  </div>`;
 }
 function nav(){
- const p=page(), label=menus.flatMap(x=>x.slice(1)).find(x=>x[0]===p)[1];
- const tvLabel=tvMode?.preferences.label||(['costs','reliability'].includes(p)?'':label);
+ const p=page();
  const [baseTitle,baseSub]=p==='office'&&!tvMode?officeHeading():p==='week'&&!tvMode&&canApproved()&&location.hash==='#cronograma-reforma'?['Cronograma aprovado','Referência do planejamento da reforma.']:headings[p];
  const copy=data.layout?.page_texts?.[p==='week'&&!tvMode&&location.hash==='#cronograma-reforma'&&canApproved()?'cronograma-reforma':p]||{};
  document.title=(copy.title||baseTitle)+' | PCM Maity';
@@ -856,7 +866,7 @@ function nav(){
   <div class="workspace" data-page="${p}">
    <header class="top">
     <div class="top-left">${tvMode?'':`<button type="button" data-action="menu" aria-controls="navigation" aria-expanded="${mobile}" aria-label="Alternar menu">${icon('menu')}</button>`}
-     ${tvMode?`<span class="tv-company">${companyLogo}</span>${tvLabel?`<span class="crumb">${esc(tvLabel)}</span>`:''}`:
+     ${tvMode?`<span class="tv-company">${companyLogo}</span><div class="tv-screen-label"><span id="tv-position" class="tv-position" role="status">${esc(TV_SECTIONS[tvMode.section]?.title||baseTitle)}</span><span id="tv-data-alert" class="tv-data-alert" role="status"></span></div>`:
      `<a class="top-brand" href="#${homePage()}" aria-label="PCM Maity, ir para a tela inicial">
       <span class="brandmark">${companyLogo}</span><span><strong>PCM Maity</strong><small>Safra ${esc(data.config.season)} · ${projectUnit}</small></span></a>`}</div>
     ${moduleNav}
@@ -884,7 +894,6 @@ function nav(){
    <main>
     <div class="page-head"><div class="head-copy"><h1>${title}</h1>${sub?`<p>${sub}</p>`:''}</div>
      <div class="actions"><div class="data-sync"><span id="data-sync-status"></span><button type="button" id="outbox-status" class="outbox-status" data-action="outbox" hidden></button><progress id="data-sync-progress" max="${refreshMs()/1000}" value="0" aria-label="Progresso até a próxima atualização dos dados"></progress></div>${canUse('print')?btn('','print','printer','secondary icon-only','title="Imprimir aba" aria-label="Imprimir aba"'):''}${isAdmin()&&!tvMode&&pageEditor.editable(contentPage())?btn('','page-edit','palette','secondary icon-only',`title="Personalizar esta tela: exibir, ocultar, renomear e ordenar blocos por perfil" aria-label="Personalizar esta tela" aria-pressed="${pageEditor.active()}"`):''}${action}</div></div>
-    ${tvFilterNote(p)}
     <p class="print-meta">${esc(projectName)} · ${esc(data.config.organization||projectUnit)} · Safra ${esc(data.config.season)} · ${date(data.today)}</p>
     <p class="print-context" id="print-context"></p>
     <div id="content"></div>
@@ -941,6 +950,8 @@ function render(officeView){
  const prevContent=root.querySelector('#content');
  const tvDeckFocused=tvMode&&prevContent?.classList.contains('tv-deck')&&prevContent.contains(document.activeElement);
  const tvQueueFocused=tvDeckFocused&&document.activeElement.matches('[data-action="tv-plant-queue-toggle"]');
+ const tvControlFocused=tvMode&&document.activeElement?.closest('.tv-controls')?document.activeElement:null;
+ const tvOptionsWereOpen=tvMode&&Boolean(root.querySelector('.tv-options[open]'));
  const officeFocused=page()==='office'&&!tvMode?captureOfficeFocus(prevContent):null;
  const agendaScroll=page()==='week'&&!tvMode?captureAgendaScroll(prevContent?.querySelector('#routine-view')):null;
  const officeFolds=page()==='office'&&!tvMode&&prevContent?.querySelector('#office-digital-inspector')?{id:selectedBox+'|'+selected,open:[...prevContent.querySelectorAll('.office-inspector-fold')].map(d=>d.open)}:null;
@@ -963,7 +974,7 @@ function render(officeView){
  initializeFilters(page());
  // Menu, abas e cabeçalho só são recriados quando mudam: a atualização automática troca apenas o conteúdo da página,
  // preservando foco, rolagem do menu e o estado de sincronização. O #content é sempre um elemento novo (sem ouvintes
- // nem classes da tela anterior). O Modo TV recria tudo: prepareTvDeck acrescenta pontos e barra de progresso ao #shell.
+ // nem classes da tela anterior). O Modo TV recria tudo e recompõe a navegação de cada conjunto de quadros.
  const shellHtml=nav();
  if(!tvMode&&shellHtml===lastShell.html&&lastShell.element?.isConnected){
   const fresh=document.createElement('div');fresh.id='content';root.querySelector('#content').replaceWith(fresh);
@@ -1000,6 +1011,15 @@ function render(officeView){
   }
   const title=menus.flatMap(group=>group.slice(1)).find(([id])=>id===page())?.[1]||'';
   prepareTvDeck(content,title,tvMode.restore||keepFrame);
+  const options=root.querySelector('.tv-options');
+  if(options&&tvOptionsWereOpen&&keepFrame)options.open=true;
+  if(tvControlFocused){
+   const action=tvControlFocused.dataset.action;
+   const control=[...root.querySelectorAll('.tv-controls [data-action]')].find(button=>
+    button.dataset.action===action&&button.dataset.tvPage===tvControlFocused.dataset.tvPage&&
+    (!button.closest('.tv-options')||options?.open));
+   (control||options?.querySelector('summary'))?.focus({preventScroll:true});
+  }
   if(tvDeckFocused)(tvQueueFocused&&content.querySelector('[data-action="tv-plant-queue-toggle"]')||content).focus({preventScroll:true});
   for(const el of content.querySelectorAll(scrollSelector))if(savedScroll.has(scrollKey(el)))el.scrollTop=savedScroll.get(scrollKey(el));
   delete tvMode.restore;
@@ -1080,6 +1100,13 @@ const tvDeck=()=>root.querySelector('.tv-deck');
 const tvSeconds=ms=>Math.max(0,Math.ceil(ms/1000));
 function restartTvTimer(frame){if(tvMode)tvMode.nextAt=Date.now()+tvDwell(frame);}
 function tvHold(){tvMode.holdUntil=Date.now()+tvIdle();}
+function closeTvOptions(focus=false){
+ const options=root.querySelector('.tv-options');
+ if(!options)return;
+ if(options.open&&tvMode?.playing&&tvMode.nextAt<=Date.now())restartTvTimer();
+ options.open=false;
+ if(focus)options.querySelector('summary').focus({preventScroll:true});
+}
 function tvAdvance(direction=1,focus){
  const deck=tvDeck();
  if(!deck||!tvFrames.length)return;
@@ -1112,10 +1139,14 @@ function prepareTvDeck(content,title,restore){
   content.innerHTML=`<section class="tv-slide" data-title="${esc(title)}">${content.innerHTML}</section>`;
  const shell=content.closest('#shell');
  const sections=new Map([...content.querySelectorAll(':scope > .tv-slide')].map(slide=>[tvPageKey(slide),slide.dataset.title]));
- if(data.layout.tv.progress){
-  shell.insertAdjacentHTML('beforeend',`<nav class="tv-dots" aria-label="Páginas do painel">${[...sections].map(([key,label])=>
-   `<button type="button" data-action="tv-slide" data-id="${esc(label)}" data-tv-page="${esc(key)}" aria-label="${esc(label)}" title="${esc(label)}"></button>`).join('')}</nav>
-   <div class="tv-progress" aria-hidden="true"><i></i></div>`);
+ if(tvLayout()?.progress){
+  shell.insertAdjacentHTML('beforeend','<div class="tv-progress" aria-hidden="true"><i></i></div>');
+  const jumps=shell.querySelector('[data-tv-jumps-host]');
+  if(jumps&&sections.size>1){
+   jumps.hidden=false;
+   jumps.innerHTML=`<nav class="tv-jumps" data-tv-jumps aria-label="Ir para um quadro">${[...sections].map(([key,label])=>
+    `<button type="button" data-action="tv-slide" data-id="${esc(label)}" data-tv-page="${esc(key)}"><span>${esc(label)}</span></button>`).join('')}</nav>`;
+  }
  }
  // A rotação só é suspensa por comandos explícitos de navegação ou Pausar.
  // Mouse, roda, foco e toque passivo não renovam o período manual.
@@ -1148,7 +1179,7 @@ function paintTvPosition(){
  if(label.textContent!==text)label.textContent=text;
  if(tvMode&&tvMode.visiblePage!==frame.page){tvMode.visiblePage=frame.page;restartTvTimer(frame);}
  label.title=text;
- root.querySelectorAll('.tv-dots button').forEach(dot=>dot.setAttribute('aria-current',String(dot.dataset.tvPage===frame.page)));
+ root.querySelectorAll('[data-tv-jumps] button').forEach(button=>button.setAttribute('aria-current',String(button.dataset.tvPage===frame.page)));
  const bar=root.querySelector('.tv-progress i');
  if(bar)bar.style.transform='scaleX('+((index+1)/tvFrames.length)+')';
 }
@@ -1157,26 +1188,32 @@ function paintTv(){
  if(!tvMode||!timer)return;
  const clock=ms=>Math.floor(tvSeconds(ms)/60)+':'+String(tvSeconds(ms)%60).padStart(2,'0');
  const held=tvMode.holdUntil>Date.now();
- const text=!tvMode.playing?'Pausada':held?'Manual · '+clock(tvMode.holdUntil-Date.now()):'Avança '+clock(tvMode.nextAt-Date.now());
+ const optionsOpen=root.querySelector('.tv-options[open]');
+ const text=!tvMode.playing?'Pausada':optionsOpen?'Manual · retoma ao fechar':held?'Manual · '+clock(tvMode.holdUntil-Date.now()):'Avança '+clock(tvMode.nextAt-Date.now());
  if(timer.textContent!==text)timer.textContent=text;
+ const dwell=document.querySelector('#tv-dwell'),duration=tvDwell()/1000+' s';
+ if(dwell&&dwell.textContent!==duration)dwell.textContent=duration;
  paintTvPosition();
  const stamp=document.querySelector('#tv-updated');
  if(stamp){
   const last=syncState?.at?operationClock.format(syncState.at).slice(-5):'—';
-  const status=syncPending?'Consultando…':!tvMode.preferences.refreshEnabled?'Dados pausados':syncState?.error?'Falha · nova tentativa em '+clock(syncDue-Date.now()):'Próxima consulta em '+clock(syncDue-Date.now());
   const freshness=tvFreshness(syncState?.at?.getTime(),Date.now(),tvMode.preferences.refreshSeconds,!tvMode.preferences.refreshEnabled,syncState?.error);
   const firstLoad=syncPending&&!syncState?.at;
-  const label=firstLoad?'Consultando dados…':(freshness.stale?'DESATUALIZADO · ':'')+(syncPending?'Consultando…':freshness.error?'Falha de consulta':freshness.paused?'Dados pausados':'Dados '+last)+' · '+clock(syncDue-Date.now());
-  stamp.title=status+' · Última consulta '+last;
+  const remaining=clock(syncDue-Date.now());
+  const label=syncPending?'Consultando…':freshness.error?'Falha de consulta · nova tentativa em '+remaining:freshness.paused?'Dados pausados':'Próxima consulta em '+remaining;
   stamp.classList.toggle('tv-stale',!firstLoad&&(freshness.stale||freshness.error));
   stamp.classList.toggle('tv-data-paused',freshness.paused);
   if(stamp.textContent!==label)stamp.textContent=label;
+  const lastUpdate=document.querySelector('#tv-last-update');
+  if(lastUpdate&&lastUpdate.textContent!==last)lastUpdate.textContent=last;
+  const alert=document.querySelector('#tv-data-alert');
+  const warning=firstLoad?'':freshness.stale?'Dados desatualizados':freshness.error?'Falha de consulta':'';
+  if(alert&&alert.textContent!==warning)alert.innerHTML=warning?icon('alert')+`<span>${warning}</span>`:'';
  }
  const full=tvMode.expanded||document.fullscreenElement===document.documentElement;
  const button=root.querySelector('[data-action="tv-fullscreen"]');
  if(button&&button.getAttribute('aria-pressed')!==String(full)){
   button.setAttribute('aria-pressed',String(full));
-  button.setAttribute('aria-label',full?'Sair da tela cheia':'Tela cheia');
   button.innerHTML=icon(full?'collapse':'expand')+'<span>'+(full?'Sair da tela cheia':'Tela cheia')+'</span>';
  }
 }
@@ -1206,12 +1243,15 @@ function toggleTvRotation(button){
  restartTvTimer();
  button.innerHTML=icon(tvMode.playing?'pause':'play')+'<span>'+(tvMode.playing?'Pausar':'Retomar')+'</span>';
  button.setAttribute('aria-pressed',String(!tvMode.playing));
- button.setAttribute('aria-label',tvMode.playing?'Pausar rolagem automática':'Retomar rolagem automática');
+ const label=tvMode.playing?'Pausar rotação':'Retomar rotação';
+ button.setAttribute('aria-label',label);
+ button.title=label;
  paintTv();
 }
 async function tvFullscreen(){
  const session=tvMode, html=document.documentElement;
  if(!session||session.fullscreenPending)return;
+ closeTvOptions(true);
  const entering=!session.expanded&&document.fullscreenElement!==html;
  session.fullscreenWanted=entering;
  session.fullscreenPending=true;
@@ -1237,7 +1277,9 @@ async function exitTv(){
  render(sceneStop?.getView());
  if(previewing){
   note(layoutDraft?'Pré-visualização encerrada. As alterações do layout continuam em edição.':'Pré-visualização encerrada.');
-  root.querySelector(`[data-action="tv-preview"][data-id="${previewing.role}"]`)?.focus({preventScroll:true});
+  const previewButton=root.querySelector(`[data-action="tv-preview"][data-id="${previewing.role}"]`);
+  previewButton?.scrollIntoView({block:'nearest',behavior:'instant'});
+  previewButton?.focus({preventScroll:true});
   return;
  }
  const topButton=root.querySelector('[data-action="tv-start"]');
@@ -1348,17 +1390,21 @@ const searchKey=value=>String(value??'').normalize('NFD').replace(/\p{M}/gu,'').
 const TV_FILTER_KEYS=['group','class','sector','fleet','search'];
 let tvFilter={};
 let relTvFilter=defaultReliabilityTvFilters();
-const tvFilterCount=()=>page()==='reliability'?(relTvFilter.exclude_groups.length+(relTvFilter.preset!==RELIABILITY_DEFAULT_PRESET?1:0)):TV_FILTER_KEYS.filter(key=>tvFilter[key]).length;
+const tvFiltersApplicable=route=>['executive','curve','actions','completed','week','costs','reliability'].includes(route);
+const tvFilterKeys=route=>tvFiltersApplicable(route)?TV_FILTER_KEYS.filter(key=>route!=='costs'||key!=='sector'):[];
+const tvFilterCount=(route=page())=>route==='reliability'?(relTvFilter.exclude_groups.length+(relTvFilter.preset!==RELIABILITY_DEFAULT_PRESET?1:0)):tvFilterKeys(route).filter(key=>tvFilter[key]).length;
 const tvFilterLabels={group:'Grupo',class:'Classe',sector:'Setor',fleet:'Frota',search:'Busca'};
-function tvFilterNote(route){
- if(!tvMode||!tvFilterCount()||route==='reliability')return '';
- const parts=TV_FILTER_KEYS.filter(key=>tvFilter[key]).map(key=>tvFilterLabels[key]+': <b>'+esc(tvFilter[key])+'</b>');
- return `<p class="tv-filter-note" role="status">${icon('filter')}<span>Filtros ativos · ${parts.join(' · ')}${route==='office'?' · não se aplicam à Oficina 3D':route==='costs'&&tvFilter.sector?' · setor não se aplica a Custos':''}</span>
-  ${btn('Limpar filtros','tv-filters-clear','clear','secondary')}</p>`;
+function tvFilterSummary(route){
+ if(route==='reliability')return '';
+ const parts=tvFilterKeys(route).filter(key=>tvFilter[key]).map(key=>tvFilterLabels[key]+': <b>'+esc(tvFilter[key])+'</b>');
+ return parts.length?`<p class="tv-options-filters">${parts.join(' · ')}</p>`:'';
 }
 function openTvFilters(){
- if(page()==='reliability'){
-  tvHold();
+ const route=page();
+ if(!tvFiltersApplicable(route))return;
+ tvHold();
+ closeTvOptions(true);
+ if(route==='reliability'){
   const groups=unique((data.config.equipment||[]).map(x=>x.group||'Sem grupo'));
   const period=select('Período','rel_preset',[['7','Últimos 7 dias'],['15','Últimos 15 dias'],['30','Últimos 30 dias'],['90','Últimos 90 dias'],['180','Últimos 6 meses'],['365','Últimos 12 meses']],relTvFilter.preset);
   modal('Filtros de confiabilidade · Modo TV',`<div class="fields">${period}</div><fieldset><legend>Excluir grupos de equipamentos</legend><div class="rel-exclude-list">${groups.map((g,i)=>`<label><input type="checkbox" name="rel_ex_${i}" value="1"${relTvFilter.exclude_groups.includes(g)?' checked':''}> ${esc(g)}</label>`).join('')}</div></fieldset><div class="actions">${btn('Limpar filtros','tv-filters-clear','clear','secondary')}</div>`,'Aplicar filtros',async form=>{
@@ -1366,17 +1412,24 @@ function openTvFilters(){
   });return;
  }
  const rows=scopeRows();
- tvHold();
- const fields=[['group','Grupo'],['class','Classe'],['sector','Setor'],['fleet','Frota']].map(([key,label])=>
-  select(label,key,(key==='fleet'?fleetOptions:unique)(rows.map(row=>row[key])),tvFilter[key],'Todos')).join('')+
+ const keys=tvFilterKeys(route);
+ const fields=keys.filter(key=>key!=='search').map(key=>
+  select(tvFilterLabels[key],key,(key==='fleet'?fleetOptions:unique)(rows.map(row=>row[key])),tvFilter[key],'Todos')).join('')+
   input('Pesquisar frota','search',tvFilter.search,'search','maxlength="120" placeholder="Frota ou equipamento"');
- modal('Filtros do modo TV',`<p class="panel-copy">Valem para o Resumo Geral (frotas inteiras), Curva S, Frotas, Reformas finalizadas e Cronograma enquanto o Modo TV estiver ligado.
-  Custos usa Grupo, Classe, Frota e Busca. A Oficina 3D mostra sempre todas as frotas, porque exibe a ocupação real dos boxes.</p>
-  <div class="fields tv-filter-fields">${fields}</div>
+ modal('Filtros do modo TV',`<div class="fields tv-filter-fields">${fields}</div>
   <div class="actions">${btn('Limpar filtros','tv-filters-clear','clear','secondary')}</div>`,'Aplicar filtros',async form=>{
-  tvFilter=Object.fromEntries(TV_FILTER_KEYS.map(key=>[key,String(form[key]||'').trim()]).filter(([,value])=>value));
+  for(const key of keys){
+   const value=String(form[key]||'').trim();
+   if(value)tvFilter[key]=value;else delete tvFilter[key];
+  }
   applyTvFilters();
  });
+}
+function clearTvFilters(){
+ const route=page();
+ if(route==='reliability')relTvFilter=defaultReliabilityTvFilters();
+ else for(const key of tvFilterKeys(route))delete tvFilter[key];
+ applyTvFilters();
 }
 function applyTvFilters(){
  if(dialog.open)dialog.close();
@@ -1384,7 +1437,7 @@ function applyTvFilters(){
  tvMode.holdUntil=0;
  restartTvTimer();
  render(sceneStop?.getView());
- root.querySelector('[data-action="tv-filters"]')?.focus({preventScroll:true});
+ closeTvOptions(true);
 }
 function filterRows(rows){
  const selected=tvMode?tvFilter:filters();
@@ -5639,6 +5692,11 @@ document.addEventListener('fullscreenchange',()=>{
 });
 document.addEventListener('keydown',event=>{
  if(event.key!=='Escape'||dialog.open||event.defaultPrevented)return;
+ if(tvMode&&root.querySelector('.tv-options[open]')){
+  event.preventDefault();
+  closeTvOptions(true);
+  return;
+ }
  if(!tvMode&&page()==='week'&&!document.fullscreenElement){const close=root.querySelector('.agenda-drawer [data-routine=close-drawer],.agenda-selection [data-routine=close-drawer]');if(close){event.preventDefault();close.click();return;}}
  if(page()==='office'&&(selectedBox||selected)&&!tvMode){
   event.preventDefault();
@@ -7933,6 +7991,7 @@ for(const event of ['input','change']){
  root.addEventListener(event,e=>{
   const field=e.target;
   if(field.matches?.('[data-block-toggle]'))syncBlockToggle(field.form,'change');
+  if(field.matches?.('[data-tv-scope],[data-tv-search]'))return;
   if(field.id==='layout-form'||field.form?.id==='layout-form'){
    const form=field.form||field;editedForms.add(form);layoutPreview(form,e);return;
   }
@@ -7952,7 +8011,7 @@ setInterval(()=>{
  if(data&&!document.hidden){
   const now=Date.now();
   if(now>=syncDue&&(!tvMode||tvMode.preferences.refreshEnabled))void refreshData(true);
-  if(tvMode?.playing&&now>=tvMode.nextAt&&!syncPaused()&&!syncPending){
+  if(tvMode?.playing&&now>=tvMode.nextAt&&!syncPaused()&&!syncPending&&!dialog.open&&!root.querySelector('.tv-options[open]')){
    if(now>=(tvMode.holdUntil||0))tvAdvance(1);
    else tvMode.nextAt=tvMode.holdUntil;
   }
@@ -11431,7 +11490,15 @@ function plantScreen(){
   save:payload=>api('plant',payload),reload:()=>load()});
 }
 function layoutScreen(){
- return (isAdmin()&&can('config')?`<section class="panel" id="pcm-tv-status"><div class="panel-head"><div><h2>TVs conectadas</h2><p class="panel-copy">Sinal a cada 15 segundos. Envie uma atualização de dados sem interromper a apresentação.</p></div>${btn('Consultar TVs','tv-admin-list','restore','secondary')}</div><div id="pcm-tv-devices" aria-live="polite"><p class="empty">Consulte os dispositivos para ver o último sinal.</p></div></section>`:'')+layoutPage({layout:layoutDraft||effectiveLayout(),draft:Boolean(layoutDraft),editStatus:layoutStatus,conflict:layoutConflict,esc,icon,btn,canEdit:isAdmin()&&can('config')});
+ const canEdit=isAdmin()&&can('config');
+ const tvConnections=canEdit?`<details class="tv-layout-options" id="pcm-tv-status">
+  <summary>TVs conectadas</summary>
+  <div class="tv-layout-options-body">
+   <div class="actions">${btn('Consultar TVs','tv-admin-list','restore','secondary')}</div>
+   <div id="pcm-tv-devices" aria-live="polite"></div>
+  </div>
+ </details>`:'';
+ return layoutPage({layout:layoutDraft||effectiveLayout(),draft:Boolean(layoutDraft),editStatus:layoutStatus,conflict:layoutConflict,esc,icon,btn,canEdit,tvConnections});
 }
 async function loadTvDevices(){
  const host=document.querySelector('#pcm-tv-devices');if(!host)return;
@@ -11693,6 +11760,14 @@ document.addEventListener('keydown',e=>{
  if(zone&&(e.key==='Enter'||e.key===' ')){e.preventDefault();zone.dispatchEvent(new MouseEvent('click',{bubbles:true}));}
 });
 document.addEventListener('click',async e=>{
+ if(tvMode){
+  const options=root.querySelector('.tv-options');
+  if(e.target.closest('[data-tv-options-toggle]')){
+   if(options?.open){e.preventDefault();closeTvOptions(true);}
+   else tvHold();
+  }
+  else if(options?.open&&!options.contains(e.target))closeTvOptions();
+ }
  if(mobile&&e.target.closest('.sidebar .side-pages a')){
   mobile=false;
   root.querySelector('.sidebar')?.classList.remove('open');
@@ -11720,11 +11795,12 @@ document.addEventListener('click',async e=>{
    'tv-plant-queue-toggle':()=>togglePlantQueue(target),
    'tv-slide':()=>{
     const frame=tvFrames.find(item=>item.page===target.dataset.tvPage);
+    closeTvOptions(true);
     if(frame){tvHold();restartTvTimer(frame);tvDeck()?.scrollTo({top:frame.top,behavior:reduceMotion.matches?'instant':'smooth'});}
    },
    'tv-pause':()=>toggleTvRotation(target),
    'tv-filters':openTvFilters,
-   'tv-filters-clear':()=>{if(page()==='reliability')relTvFilter=defaultReliabilityTvFilters();else tvFilter={};applyTvFilters();},
+   'tv-filters-clear':clearTvFilters,
    'capacity-calculate':()=>{const el=target.closest('#pcm-capacity-sim');const read=k=>{const v=el.querySelector('[name=cap_'+k+']');return v.value===''?NaN:Number(v.value);};const result=theoreticalCapacity(read('people'),read('hours'),read('effort'),read('demand'));el.querySelector('#pcm-capacity-result').textContent=result?fmt(result.daily,2)+' HH/dia · '+fmt(result.days,0)+' dias úteis teóricos':'Confira os valores informados.';},
    'tv-fullscreen':tvFullscreen,
    'tv-exit':exitTv,
@@ -12212,7 +12288,12 @@ document.addEventListener('click',async e=>{
     if(layoutSaving||layoutConflict||layoutDraft&&!confirm('Substituir as alterações em edição pelo layout padrão?'))return;
     setLayoutDraft(structuredClone(data.layout_defaults));setLayoutStatus('Padrão carregado. Salve o layout para aplicar a todos.');render();
    },
-   'layout-jump':()=>{const section=document.getElementById('layout-'+id);section?.focus({preventScroll:true});section?.scrollIntoView({block:'start',behavior:reduceMotion.matches?'auto':'smooth'});},
+   'layout-area':()=>selectLayoutArea(target.closest('form'),id),
+   'layout-jump':()=>{
+    const section=document.getElementById('layout-'+id);
+    revealLayoutTarget(section);
+    section?.focus({preventScroll:true});section?.scrollIntoView({block:'start',behavior:reduceMotion.matches?'auto':'smooth'});
+   },
    'refresh-office-progress':()=>refreshData(),
    'office-map-fleet':()=>selectOfficeMap(target.dataset.box,id),
    'scene-fullscreen':async()=>{

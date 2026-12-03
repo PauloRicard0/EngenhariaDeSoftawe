@@ -1,5 +1,13 @@
 # Histórico de versões
 
+## 16.4.3 — Painel de Layout e Modo TV
+
+- A Administração divide o painel de Layout em **Modo TV**, **Aparência** e **Telas e blocos**.
+- O editor do Modo TV prioriza a sequência e a prévia, com seleção de perfil e busca no catálogo. Tempos, seções, limites e acompanhamento de TVs ficam disponíveis sob demanda.
+- Ao sair da prévia, o administrador retorna ao editor do perfil com o rascunho preservado.
+- Na apresentação, a barra mostra o título do quadro, a navegação e a pausa. Filtros aplicáveis, tela cheia, atalhos, estado dos dados e saída ficam em **Opções**.
+
+
 ## 16.4.2 — Custos e Confiabilidade no Modo TV
 
 - O Painel de custos mostra a Curva S financeira, Grupos e desvios e Equipamentos mais caros no mesmo quadro. A comparação usa o orçamento aprovado do período geral. As opções de visibilidade valem dentro do quadro.

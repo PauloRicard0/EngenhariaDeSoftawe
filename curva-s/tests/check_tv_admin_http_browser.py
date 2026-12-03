@@ -57,7 +57,10 @@ def main():
                 def login(user):
                     page=b.new_page(viewport={'width':1366,'height':768});page.set_default_timeout(10000);page.goto(url);page.locator('#login-user').fill(user);page.locator('#login-password').fill(user+'-pass-2026');page.locator('.login-submit').click();page.locator('[data-action=tv-start]').wait_for();return page
                 admin=login('admin');admin.goto(url+'/#layout');admin.locator('#layout-form').wait_for()
-                profile=admin.locator('details.tv-admin-profile').filter(has_text='TV dedicada'); profile.locator(':scope > summary').click();profile.locator('[name=profile_tv]').check();
+                admin.locator('[data-tv-scope]').select_option('tv')
+                profile=admin.locator('[data-tv-scope-panel=tv]')
+                profile.locator('[name=profile_tv]').check()
+                profile.get_by_text('Exibição e atualização',exact=True).click()
                 profile.locator('input[name^=show_tv_]').evaluate_all('(nodes)=>nodes.forEach(n=>n.checked=false)'); profile.locator('[name=show_tv_overview]').evaluate('(n)=>{n.checked=true}'); profile.locator('[name=time_tv_overview]').evaluate('(n)=>{n.value=45}'); profile.locator('[name=refresh_tv]').evaluate('(e)=>{e.value=10;e.dispatchEvent(new Event("input",{bubbles:true}))}'); profile.locator('[name=autoplay_tv]').uncheck();
                 admin.locator('[data-action=layout-save]').click();admin.wait_for_function("() => document.querySelector('#layout-status')?.textContent.includes('Layout salvo')")
                 tv=login('tv'); errors=[];tv.on('pageerror',lambda e:errors.append(str(e)));tv.locator('[data-action=tv-start]').click();tv.locator('#shell.tv-compact-header').wait_for();tv.wait_for_function("() => document.querySelector('#tv-position')?.textContent.includes('Evolução física')");
