@@ -10,7 +10,7 @@ import {searchLimitsText} from '../static/suggestion-context.js';
 const source=name=>readFileSync(new URL('../static/'+name,import.meta.url),'utf8');
 const app=source('app.js');
 // Isolate the pure HTML renderer while retaining its real imported formatters.
-const views=new Function('formatMoney','shortMoney','esc',source('cost-views.js').replace(/^import .*;$/gm,'').replace(/export /g,'')+'\nreturn {compareBars,percentText,tvCostGroups,tvCostEquipment};')(formatMoney,shortMoney,esc);
+const views=new Function('formatMoney','shortMoney','esc',source('cost-views.js').replace(/^import .*;$/gm,'').replace(/export /g,'')+'\nreturn {compareBars,percentText,costOverview,tvCostGroups,tvCostEquipment};')(formatMoney,shortMoney,esc);
 assert.equal(views.percentText(null),'—');assert.equal(views.percentText(0),'0%');
 const zeroBars=views.compareBars([{fleet:'Zero',planned:0,real:25,share:null,status:'over'}]);
 assert.match(zeroBars,/Sem base percentual/);assert.ok(zeroBars.includes(formatMoney(25)));assert.match(zeroBars,/Acima do planejado/);assert.doesNotMatch(zeroBars,/>0%<|· 0%/);
@@ -41,6 +41,12 @@ for(const html of [views.tvCostGroups({groups:[],fleets:[]}),views.tvCostEquipme
  assert.equal((html.match(/<p class="empty">/g)||[]).length,1);
  assert.doesNotMatch(html,/<table/);
 }
+const overview=views.costOverview(tvSnapshot);
+assert.match(overview,/Grupos e desvios/);
+assert.ok(overview.includes(formatMoney(170))&&overview.includes('+'+formatMoney(20)));
+assert.match(overview,/aria-expanded="false">Ver todos</);
+assert.match(overview,/data-cost-more hidden/);
+assert.doesNotMatch(views.costOverview(tvSnapshot,{groups:true}),/data-cost-more hidden/);
 
 function chartHost(){
  const listeners=new Map(),focus={setAttribute(){},querySelectorAll(){return [];}},tip={style:{},offsetWidth:100},announcement={textContent:''};
@@ -68,9 +74,10 @@ const ctx=vm.createContext({data,esc,fmt,dateKey,monday,formatMoney,shortMoney,f
  financeMoney:formatMoney,filters:()=>({}),filterRows:rows=>rows,scopeRows:()=>data.tasks,rowOf:row=>row,
  searchKey:value=>String(value||'').toLowerCase(),inRange:()=>true,compareFleetRows:()=>0,unique:values=>[...new Set(values)],date:value=>value,
  input:()=>'',filtersForm:()=>'',table:(head,rows)=>'<table>'+rows.map(row=>'<tr>'+row.map(value=>'<td>'+value+'</td>').join('')+'</tr>').join('')+'</table>',
- panel:(title,body)=>'<section><h2>'+title+'</h2>'+body+'</section>',chip:(label,tone)=>'<span class="'+tone+'">'+label+'</span>',
+ panel:(title,body)=>'<section><h2>'+title+'</h2>'+body+'</section>',pcmBlock:(_,html)=>html,chip:(label,tone)=>'<span class="'+tone+'">'+label+'</span>',
  icon:()=>'',hintAttr:()=>'',recordedDateTime:value=>value,userName:value=>value,dateTime:value=>value,
- can:()=>permission,canView:()=>true,pageDetail:(title,body,label,callback)=>{detail={title,body,label,callback};},
+ can:()=>permission,canView:()=>true,canReviewCostOrders:()=>permission,pluralize:(n,single,plural)=>n+' '+(n===1?single:plural),
+ pageDetail:(title,body,label,callback)=>{detail={title,body,label,callback};},
  api:async(path,body)=>{calls.push([path,body]);return {id:7,needs_reconciliation:true};},dialog:{close(){closed++;},querySelector(){return null;}},load:async()=>{loads++;},note:()=>{},
  showCommitted:async({close,refresh})=>{close?.();await refresh();return {refreshed:true};},tvMode:false,
  operationClock:{format:()=> '2026-12-02 09:30'},costRead:{payload:'cached'},Date});
@@ -78,7 +85,7 @@ const portion=(start,end)=>app.slice(app.indexOf(start),app.indexOf(end,app.inde
 vm.runInContext(app.match(/^const signedMoney=.*;$/m)[0],ctx);
 vm.runInContext(portion('function select(','function area(')+portion('function btn(','function input('),ctx);
 // The short button/helper boundary may include harmless declarations; real select signatures are exercised.
-vm.runInContext(portion('function kpi(','function delayedFleets(')+portion('function financeActivity(','/* ===== Painel de custos ===== */')+portion('function costKpis(','function costTable(')+portion('function editFinance(){','function entryBlockDialog('),ctx);
+vm.runInContext(portion('function kpi(','function delayedFleets(')+portion('function financeActivity(','/* ===== Painel de custos ===== */')+portion('function costCurveMetrics(','function costTable(')+portion('function editFinance(){','function entryBlockDialog('),ctx);
 assert.match(vm.runInContext('financeRecords()',ctx),/Custo histórico/,'Conciliação inclui etapas arquivadas presentes no estado autorizado');
 vm.runInContext('financeDetail(7)',ctx);assert.equal(detail.label,'Salvar conciliação');assert.match(detail.body,/value="pending" selected/);
 await detail.callback({disposition:'additional',reason:'Gasto fora da importação'});
@@ -91,10 +98,11 @@ assert.equal(detail.label,'Salvar conciliação','Cadastro realizado abre concil
 
 ctx.snapshot=financialSnapshot({today:'2026-12-02',plan:{1:100},planned_days:{1:{'2026-12-01':50}},real_days:{1:{'2026-12-01':[40,0]},2:{'2026-12-01':[25,0]}}},new Map([['1',{group:'A'}],['2',{group:'A'}]]));
 ctx.snapshot.pendingCount=1;ctx.snapshot.pending=8;
-const context=vm.runInContext('financialSourceNote(snapshot,{})',ctx);assert.match(context,/sem referência financeira/);assert.ok(context.includes(formatMoney(25)));assert.match(context,/data-action="cost-pending"/);
+const context=vm.runInContext('costExceptions(snapshot)',ctx);assert.match(context,/sem referência financeira/);assert.ok(context.includes(formatMoney(25)));assert.match(context,/data-action="cost-pending"/);assert.match(context,/data-cost-review-count/);
+permission=false;assert.doesNotMatch(vm.runInContext('costExceptions(snapshot)',ctx),/data-cost-review-count|conferir-os/);permission=true;
 assert.match(vm.runInContext('financialGroups(snapshot)',ctx),/sem referência/);
 const noBase={...ctx.snapshot,hasReference:false,deviation:null,deviationPercent:null,remaining:null};ctx.snapshot=noBase;
-const cards=vm.runInContext('costKpis({},snapshot)',ctx);assert.match(cards,/Planejado até o corte.*?—/s);assert.ok(cards.includes(shortMoney(65)),'Sem orçamento o realizado continua visível');
+const metrics=vm.runInContext('costCurveMetrics(snapshot,"total",true)',ctx);assert.doesNotMatch(metrics,/Planejado|Desvio/);assert.ok(metrics.includes(formatMoney(65)),'Sem orçamento o realizado continua visível');
 assert.match(app,/money:true,completePlan:curve\.comparable/g);
 
 const navigation={costs:{group:'Grupo A',class:'Colhedoras',fleet:'A-01',search:'Cana',curveMode:'weekly',costCurveScope:'total'},
@@ -102,7 +110,7 @@ const navigation={costs:{group:'Grupo A',class:'Colhedoras',fleet:'A-01',search:
 const routes=[];
 let mayViewCurve=true;
 const travel=vm.createContext({page:()=> 'costs',canView:()=>mayViewCurve,filters:route=>navigation[route],go:route=>routes.push(route)});
-vm.runInContext(portion('const COST_SELECTION=','function costsPage(){'),travel);
+vm.runInContext(portion('const COST_SELECTION=','function costFilters(){'),travel);
 travel.openCostPhysical();
 assert.deepEqual(navigation.curve,{group:'Grupo A',class:'Colhedoras',fleet:'A-01',search:'Cana',curveMode:'weekly',physicalScope:'approved'});
 assert.equal(navigation.costs.costCurveScope,'total');

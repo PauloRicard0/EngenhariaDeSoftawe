@@ -132,12 +132,33 @@ button.plant-queue-box-name[aria-pressed=true]{border-color:var(--blue);backgrou
  button.plant-queue-box-name{min-block-size:var(--control-h-touch)}
  .tv-plant-slide .digital-map-layout.has-plant-queue{grid-template-rows:minmax(0,1fr) auto}
  .tv-plant-slide .plant-queue{max-block-size:clamp(4rem,18dvh,7rem)}
- .tv-plant-slide .office-plant-panel>.panel:has(.has-plant-queue){gap:var(--space-1)}
- .tv-plant-slide .panel:has(.has-plant-queue) :is(.tv-plant-layers,.plant-key){display:flex;flex-wrap:nowrap;justify-content:flex-start;max-inline-size:100%;overflow-x:auto;overflow-y:hidden;scrollbar-width:thin}
- .tv-plant-slide .panel:has(.has-plant-queue) :is(.tv-plant-layers,.plant-key)>*{flex:none;white-space:nowrap}
 }
 
-@media(min-width:481px) and (max-width:700px) and (max-height:560px){
- .tv-plant-slide .digital-map-layout.has-plant-queue{grid-template-columns:minmax(0,1fr) clamp(150px,27vw,190px);grid-template-rows:minmax(0,1fr)}
+/* Keep the map usable as the TV frame shrinks, including when the queue is hidden. */
+@media(max-width:700px), (max-height:560px){
+ .tv-plant-slide .office-plant-panel>.panel{gap:var(--space-1);overflow:auto}
+ #shell.tv-mode .tv-plant-slide .panel-head{flex-wrap:nowrap;gap:var(--space-2);margin:0}
+ #shell.tv-mode .tv-plant-slide .panel-head>div:first-child{min-inline-size:min(7rem,45%)}
+ #shell.tv-mode .tv-plant-slide .panel-head h2{line-height:1.15;overflow-wrap:normal}
+ #shell.tv-mode .tv-plant-slide :is(.office-compact,.tv-plant-layers,.tv-plant-camera,.plant-key){
+  display:flex;flex-wrap:nowrap;justify-content:flex-start;min-inline-size:0;max-inline-size:100%;
+  margin:0;overflow-x:auto;overflow-y:hidden;scrollbar-width:thin
+ }
+ #shell.tv-mode .tv-plant-slide :is(.office-compact,.tv-plant-layers,.tv-plant-camera,.plant-key)>*{flex:none;white-space:nowrap}
+ #shell.tv-mode .tv-plant-slide .tv-plant-layers{padding:2px}
+ #shell.tv-mode .tv-plant-slide .tv-plant-camera .btn{
+  flex:0 1 auto;min-inline-size:0;min-block-size:34px;padding:3px 6px;font-size:var(--fs-sm);white-space:normal
+ }
+ #shell.tv-mode .tv-plant-slide .plant-key :is(button,.plant-key-note){min-block-size:30px;padding-block:2px}
+ .tv-plant-slide .office-plant-panel>.panel>:is(.panel-head,.office-compact,.tv-plant-layers,.office-legend-row){flex-shrink:0}
+ .tv-plant-slide .digital-map-layout,.tv-plant-slide .digital-map-layout.has-plant-queue{min-block-size:8rem}
+}
+
+@media(max-width:700px) and (max-height:560px){
+ .tv-plant-slide .digital-map-layout.has-plant-queue{gap:var(--space-2);grid-template-columns:minmax(0,1fr) clamp(112px,27vw,190px);grid-template-rows:minmax(0,1fr)}
  .tv-plant-slide .plant-queue{max-block-size:100%}
+}
+
+@media(max-width:380px){
+ #shell.tv-mode .tv-plant-slide .tv-plant-camera .btn{flex-direction:column;gap:2px;padding-inline:2px;font-size:var(--fs-xs)}
 }

@@ -4,7 +4,7 @@ export const MENUS=[
  ['Operação',['office','Oficina digital','box'],['actions','Operação de frotas','truck'],['completed','Reformas finalizadas','check']],
  ['Programação',['week','Programação semanal','calendar']],
  ['Desempenho',['curve','Curva S física','trend'],['reliability','Confiabilidade','gauge']],
- ['Financeiro',['costs','Curva S financeira','cost'],['finance','Orçamento e materiais','cost']],
+ ['Financeiro',['costs','Painel de custos','cost'],['finance','Orçamento e materiais','cost']],
  ['Planejamento',['planning','Planejamento da reforma','plan'],['gantt','Gantt da reforma','gantt'],['summary','Resumo do planejamento','clipboard'],['plano-aprovado','Planejamento aprovado','lock'],['cronograma-reforma','Cronograma aprovado','calendar'],['resources','Recursos e gargalos','gauge']],
  ['Administração',['settings','Central de Administração','config'],['layout','Layout e Modo TV','palette'],['plant','Planta 3D','workshop'],['history','Histórico de alterações','time'],['performance','Central do sistema','gauge']]
 ];
@@ -19,7 +19,7 @@ export const HEADINGS={
  gantt:['Gantt da reforma','Compare o planejado aprovado com o realizado e navegue pela linha do tempo.'],curve:['Curva S física',''],
  office:['Oficina digital','Consulte a ocupação dos boxes e o avanço das frotas.'],
  reliability:['Confiabilidade','Disponibilidade, MTBF e MTTR das frotas cadastradas no PCM, a partir das ordens de serviço importadas.'],
- costs:['Curva S financeira','Compare o custo realizado de cada equipamento com o planejado e veja onde está o desvio.'],
+ costs:['Painel de custos',''],
  resources:['Recursos e gargalos','Consulte a carga aprovada e os impedimentos da simulação.'],
  finance:['Orçamento e materiais','Consulte os lançamentos, informe o custo planejado de cada equipamento e importe a planilha de custos realizados.'],
  settings:['Central de Administração','Pessoas, estrutura da oficina, regras e sistema.'],

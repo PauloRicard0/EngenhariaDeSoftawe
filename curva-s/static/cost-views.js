@@ -11,6 +11,16 @@ export const STATUS_TEXT={ok:'Dentro do planejado',warn:'Perto do limite',over:'
 const STATUS_CHIP={ok:'green',warn:'amber',over:'red',none:'muted'};
 export const statusChip=status=>`<span class="chip ${STATUS_CHIP[status]||'muted'}">${STATUS_TEXT[status]||''}</span>`;
 
+const signedMoney=value=>(value>0?'+':value<0?'−':'')+formatMoney(Math.abs(value));
+const groupRows=snapshot=>{
+ const recorded=new Set(snapshot.fleets.filter(row=>row.real).map(row=>row.group));
+ return snapshot.groups.filter(group=>group.hasPlan||group.real||recorded.has(group.label));
+};
+const equipmentRows=snapshot=>snapshot.fleets.filter(row=>row.real>0)
+ .sort((a,b)=>b.real-a.real||a.fleet.localeCompare(b.fleet,'pt-BR',{numeric:true})).slice(0,10);
+const equipmentLabel=row=>row.equipment&&row.equipment!==row.fleet?`${row.fleet} · ${row.equipment}`:row.fleet;
+const deviationLabel=row=>row.hasPlan&&row.deviation!=null?signedMoney(row.deviation):'—';
+
 function tvCostTable(title,columns,rows,empty){
  const headings=columns.map(label=>`<th scope="col">${esc(label)}</th>`).join('');
  const body=rows.map(([label,...cells])=>`<tr><th scope="row">${esc(label)}</th>${cells.map(value=>`<td>${esc(value)}</td>`).join('')}</tr>`).join('');
@@ -20,22 +30,48 @@ function tvCostTable(title,columns,rows,empty){
 }
 
 export function tvCostGroups(snapshot){
- const recorded=new Set(snapshot.fleets.filter(row=>row.real).map(row=>row.group));
- const rows=snapshot.groups.filter(group=>group.hasPlan||group.real||recorded.has(group.label)).map(group=>{
-  const {deviation}=group;
-  const difference=group.hasPlan&&deviation!=null?(deviation>0?'+':deviation<0?'−':'')+formatMoney(Math.abs(deviation)):'—';
-  return [group.label,formatMoney(group.real),difference];
- });
+ const rows=groupRows(snapshot).map(group=>[group.label,formatMoney(group.real),deviationLabel(group)]);
  return tvCostTable('Grupos e desvios',['Grupo','Realizado datado','Desvio orçado'],rows,'Sem custos ou orçamento aprovado por grupo no recorte.');
 }
 
 export function tvCostEquipment(snapshot){
- const rows=snapshot.fleets.filter(row=>row.real>0)
-  .sort((a,b)=>b.real-a.real||a.fleet.localeCompare(b.fleet,'pt-BR',{numeric:true})).slice(0,10).map(row=>{
-  const label=row.equipment&&row.equipment!==row.fleet?`${row.fleet} · ${row.equipment}`:row.fleet;
-  return [label,formatMoney(row.real)];
- });
+ const rows=equipmentRows(snapshot).map(row=>[equipmentLabel(row),formatMoney(row.real)]);
  return tvCostTable('Equipamentos mais caros',['Equipamento','Realizado datado'],rows,'Sem equipamentos com custo realizado no recorte.');
+}
+
+const OVERVIEW_ROWS=4;
+const OVERVIEW_LABELS={groups:['Ver todos','Recolher grupos'],equipment:['Ver Top 10','Recolher ranking']};
+
+function costOverviewTable(key,title,headings,rows,empty,expanded){
+ const id=key==='groups'?'cost-overview-groups':'cost-top-body';
+ const controls=rows.length>OVERVIEW_ROWS?`<button type="button" class="btn secondary no-print" data-action="cost-overview-more"
+  data-id="${key}" aria-controls="${id}" aria-expanded="${expanded}">${OVERVIEW_LABELS[key][Number(expanded)]}</button>`:'';
+ const mobileLabel=label=>`<span class="cost-overview-mobile-label" aria-hidden="true">${label}</span>`;
+ const body=rows.length?`<table class="cost-overview-table" role="table"><thead role="rowgroup"><tr role="row">${headings.map(label=>`<th scope="col" role="columnheader">${label}</th>`).join('')}</tr></thead>
+  <tbody id="${id}" role="rowgroup">${rows.map(([label,real,group],index)=>`<tr role="row"${index>=OVERVIEW_ROWS?` data-cost-more${expanded?'':' hidden'}`:''}>
+   <th scope="row" role="rowheader">${esc(label)}</th><td role="cell">${group?mobileLabel(headings[1]):''}${formatMoney(real)}</td>
+   ${group?`<td role="cell"${group.deviation>0?' class="red"':''}>${mobileLabel(headings[2])}${deviationLabel(group)}</td>`:''}
+  </tr>`).join('')}</tbody></table>`:`<p id="${id}" class="empty">${esc(empty)}</p>`;
+ return `<section class="panel cost-overview-panel" data-cost-overview="${key}"><div class="cost-overview-head"><h2>${title}</h2>${controls}</div>${body}</section>`;
+}
+
+export function costOverview(snapshot,{groups=false,equipment=false}={}){
+ return '<div class="cost-overview">'+
+  costOverviewTable('groups','Grupos e desvios',['Grupo','Realizado datado','Desvio orçado'],
+   groupRows(snapshot).map(group=>[group.label,group.real,group]),'Sem custos ou orçamento aprovado por grupo no recorte.',groups)+
+  costOverviewTable('equipment','Equipamentos mais caros',['Equipamento','Realizado datado'],
+   equipmentRows(snapshot).map(row=>[equipmentLabel(row),row.real]),'Sem equipamentos com custo realizado no recorte.',equipment)+
+  '</div>';
+}
+
+export function toggleCostOverviewRows(button){
+ const table=button.closest('section')?.querySelector('tbody');
+ if(!table)return false;
+ const expanded=button.getAttribute('aria-expanded')!=='true';
+ button.setAttribute('aria-expanded',String(expanded));
+ button.textContent=OVERVIEW_LABELS[button.dataset.id][Number(expanded)];
+ for(const row of table.querySelectorAll('[data-cost-more]'))row.hidden=!expanded;
+ return expanded;
 }
 
 /* Barras ordenadas do maior para o menor, uma linha por item: nome, barra e valor. */

@@ -31,23 +31,23 @@ const portion=(start,end)=>source.slice(source.indexOf(start),source.indexOf(end
 const ctx=vm.createContext({admin:true,financeGrant:true,pages:['finance','costs'],tvMode:false,routes:[],
  COSTS_TV_REPORTS:[['costs-groups','Grupos e desvios'],['costs-equipment','Equipamentos mais caros']],
  isAdmin:()=>ctx.admin,can:grant=>grant==='finance'&&ctx.financeGrant,canView:route=>ctx.pages.includes(route),
- btn:(text,action,icon,style,attrs)=>`<button ${attrs}>${text}</button>`,
+ btn:(text,action,icon,style,attrs)=>`<button ${attrs}>${text}</button>`,chip:label=>`<span>${label}</span>`,
  equipmentCatalog:()=>[],filters:()=>({}),select:()=>'',fleetOptions:ids=>ids,
  filtersForm:()=>'',financeRecords:()=>'<p>Lançamentos de materiais</p>',page:()=> 'costs',go:route=>ctx.routes.push(route),
  tvSection:(name,body)=>`<div data-tv="${name}">${body}</div>`});
-vm.runInContext(portion('const FINANCE_SECTIONS=','function financeActivity(')+portion('function costsPage(){','async function hydrateCosts('),ctx);
-assert.match(vm.runInContext('costsPage()',ctx),/O.S. para conferir/);
+vm.runInContext(portion('const FINANCE_SECTIONS=','function financeActivity(')+portion('function costExceptions(','async function paintCostReviewCount('),ctx);
+assert.match(vm.runInContext('costExceptions({})',ctx),/Conferir O.S./);
 vm.runInContext("goFinanceCosts('conferir-os')",ctx);
 assert.deepEqual(ctx.routes,['finance']);
 assert.match(vm.runInContext('finance()',ctx),/id="finance-cost-order-review"/);
 for(const change of [{admin:false},{financeGrant:false},{pages:['costs']},{tvMode:true}]){
  Object.assign(ctx,{admin:true,financeGrant:true,pages:['finance','costs'],tvMode:false},change);
- assert.doesNotMatch(vm.runInContext('costsPage()',ctx),/O.S. para conferir/);
+ assert.doesNotMatch(vm.runInContext('costExceptions({})',ctx),/Conferir O.S./);
  assert.doesNotMatch(vm.runInContext('finance()',ctx),/finance-cost-order-review/);
 }
 Object.assign(ctx,{admin:true,financeGrant:true,pages:['finance'],tvMode:false});
 assert.match(vm.runInContext('finance()',ctx),/finance-cost-order-review/);
-assert.doesNotMatch(vm.runInContext('costsPage()',ctx),/O.S. para conferir/);
+assert.doesNotMatch(vm.runInContext('costExceptions({})',ctx),/Conferir O.S./);
 
 const requests=[];
 const cache=vm.createContext({data:{snapshot:[1]},api:()=>new Promise(resolve=>requests.push(resolve))});

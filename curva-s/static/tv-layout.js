@@ -230,6 +230,7 @@ function groupPager(slide) {
       page=document.createElement('div');page.className='tv-group-frame';page.style.minHeight=height+'px';
       const host=wrapper.cloneNode(false), framePanel=panel.cloneNode(false);
       target=grid.cloneNode(false);target.style.gridTemplateColumns=`repeat(${cols},minmax(0,1fr))`;
+      target.classList.toggle('tv-group-one-column',cols===1);
       framePanel.append(...heading.map(el=>el.cloneNode(true)),target);host.append(framePanel);page.append(host);slide.append(page);pages.push(page);
     }
     newPage();
@@ -283,19 +284,20 @@ function reportPager(slide) {
       const list=rowList(template);
       const rows=[...(list?.children||[])].filter(row=>!row.hasAttribute('data-rel-tv-repeat'));
       for(const row of rows)row.remove();
-      let {frame,panel:pagePanel}=newPage(template);
-      let target=rowList(pagePanel), entries=0;
-      for(const [index,row] of rows.entries()){
-        target.append(row);
-        const bottom=frame.firstElementChild.getBoundingClientRect().bottom-frame.getBoundingClientRect().top;
-        if(entries && bottom>height-24){
-          ({frame,panel:pagePanel}=newPage(template));
-          target=rowList(pagePanel);
-          if(target.tagName==='OL')target.start=index+1;
-          target.append(row);
-          entries=0;
-        }
-        entries++;
+      if(!rows.length){newPage(template);continue;}
+      for(let start=0;start<rows.length;){
+        const {frame,panel:pagePanel}=newPage(template);
+        const target=rowList(pagePanel), remaining=rows.slice(start);
+        if(target.tagName==='OL' && start)target.start=start+1;
+        target.append(...remaining);
+        // Measure the batch together. Measuring after every insertion holds
+        // up resizing large tables while the browser lays out each partial row set.
+        const footer=frame.firstElementChild.getBoundingClientRect().bottom-target.getBoundingClientRect().bottom;
+        const limit=frame.getBoundingClientRect().top+height-24-footer;
+        const firstOverflow=remaining.findIndex(row=>row.getBoundingClientRect().bottom>limit);
+        const kept=firstOverflow<0?remaining.length:Math.max(1,firstOverflow);
+        for(const row of remaining.slice(kept))row.remove();
+        start+=kept;
       }
     }
     return pages;

@@ -11,7 +11,7 @@ const moduleRequire = createRequire(process.env.OFFICE_QA_DEPS
 const load = async name => (await import(pathToFileURL(moduleRequire.resolve(name)))).default;
 const puppeteer = await load('puppeteer-core');
 const executablePath = process.env.CHROME_PATH || await (await load('@sparticuz/chromium')).executablePath();
-const launchArgs = process.env.CHROME_PATH ? ['--no-sandbox', '--disable-gpu'] : (await load('@sparticuz/chromium')).args;
+const launchArgs = process.env.CHROME_PATH ? ['--no-sandbox', '--disable-dev-shm-usage', '--enable-unsafe-swiftshader'] : (await load('@sparticuz/chromium')).args;
 const port = 32000 + Math.floor(Math.random() * 2000);
 const server = spawn('python3', [fileURLToPath(new URL('./qa_queue_server.py', import.meta.url)), String(port), 'tv-extra'],
   {stdio: ['ignore', 'pipe', 'inherit']});
@@ -35,7 +35,7 @@ async function assertCardsWithinPages() {
     return [...deck.querySelectorAll('.tv-slide')].flatMap(slide => {
       const top = slide.getBoundingClientRect().top;
       return [...slide.querySelectorAll('.stage-grid > article, .tv-fleet-cards > article, .cost-kpis > .kpi, .collection-fleet, .curve-sector, .flow-row, .box-queue-row, .group-row')].flatMap(card => {
-        if (!card.getClientRects().length) return [];
+        if (card.closest('[data-tv-box-column]') || !card.getClientRects().length) return [];
         const rect = card.getBoundingClientRect();
         const start = rect.top - top;
         const end = rect.bottom - top;
@@ -52,11 +52,98 @@ async function assertCardsWithinPages() {
   }
 }
 
+async function assertBoxViewport(title, section, cardSelector) {
+  await page.waitForFunction(expected => document.querySelector('#tv-position')?.textContent === expected, {}, title);
+  for (const [width, height] of [[640, 360], [481, 400]]) {
+    await page.setViewport({width, height});
+    await page.waitForFunction((title, section, cardSelector) => {
+      const deck = document.querySelector('.tv-deck');
+      const column = deck.querySelector(`[data-tv-box-column="${section}"]`);
+      if (!column) return false;
+      const slide = column.closest('.tv-slide');
+      const viewport = deck.getBoundingClientRect();
+      const bounds = column.getBoundingClientRect();
+      const heading = column.querySelector('.panel-head').getBoundingClientRect();
+      return document.querySelector('#tv-position').textContent === title &&
+        Math.abs(slide.getBoundingClientRect().top - viewport.top) <= 1 &&
+        slide.offsetHeight === deck.clientHeight && !slide.querySelector('.tv-card-spacer') &&
+        heading.top >= viewport.top && column.scrollWidth <= column.clientWidth + 1 &&
+        [...column.querySelectorAll(cardSelector)].some(card => {
+          const rect = card.getBoundingClientRect();
+          return rect.top >= heading.bottom - 1 && rect.bottom <= bounds.bottom + 1;
+        });
+    }, {timeout: 6000}, title, section, cardSelector).catch(error => {
+      throw new Error(`${title} precisa exibir uma linha completa em ${width} × ${height}.`, {cause: error});
+    });
+  }
+  await page.setViewport({width: 1280, height: 720});
+}
+
+const globalPlaylist = '#layout-tv [data-tv-builder="global"]';
+const playlistOrder = () => page.$$eval(`${globalPlaylist} .tv-b-item`, items => items.map(item => item.dataset.tvId));
+
+async function savePlaylist(order) {
+  await page.waitForSelector(globalPlaylist);
+  const previous = await playlistOrder();
+  for (const id of order.filter(id => !previous.includes(id))) {
+    await page.click(`${globalPlaylist} [data-tv-b="add"][data-tv-id="${id}"]`);
+  }
+  for (const id of previous.filter(id => !order.includes(id))) {
+    await page.click(`${globalPlaylist} .tv-b-item[data-tv-id="${id}"] [data-tv-b="remove"]`);
+  }
+  for (const [index, id] of order.entries()) {
+    for (let at = (await playlistOrder()).indexOf(id); at > index; at--) {
+      await page.click(`${globalPlaylist} .tv-b-item[data-tv-id="${id}"] [data-tv-b="up"]`);
+    }
+  }
+  assert.deepEqual(await playlistOrder(), order);
+  const saved = page.waitForResponse(response => response.url().endsWith('/api/layout') && response.request().method() === 'POST');
+  await page.click('[data-action="layout-save"]');
+  assert.equal((await saved).status(), 200);
+  await page.waitForFunction(async expected => {
+    const state = await fetch('/api/state').then(response => response.json());
+    return state.layout.tv.playlist.join(',') === expected;
+  }, {}, order.join(','));
+}
+
+async function seedDatedCost() {
+  const result = await page.evaluate(async () => {
+    const {xlsx} = await import('/xlsx-writer.js');
+    const {today, tasks} = await fetch('/api/state').then(response => response.json());
+    const order = tasks.find(task => task.id === 'R100|2').os;
+    const body = xlsx([{name: 'Lançamentos', rows: [
+      ['Código do equipamento', 'O.S.', 'Total Geral (R$)', 'Data do lançamento', 'ID do lançamento'],
+      ['R100', order, 1500, today, 'qa-tv-1'],
+    ]}]);
+    const headers = {'Content-Type': 'application/octet-stream'};
+    const preview = await fetch('/api/cost-preview', {method: 'POST', headers, body});
+    const review = await preview.json();
+    if (!preview.ok || !review.costs?.review) return review;
+    const saved = await fetch('/api/cost-import', {method: 'POST', headers: {...headers, 'X-Cost-Review': review.costs.review}, body});
+    if (!saved.ok) return await saved.json();
+    return await fetch('/api/costs').then(response => response.json());
+  });
+  assert.equal(result.cut_totals?.R100?.real, 1500, JSON.stringify(result));
+}
+
+async function assertTvCosts(screen) {
+  await screen.waitForSelector('#cost-curve svg');
+  const groups = '[data-tv-report="costs-groups"]';
+  const equipment = '[data-tv-report="costs-equipment"]';
+  await screen.waitForSelector(`${groups} [data-tv-report-rows] tr`);
+  await screen.waitForSelector(`${equipment} [data-tv-report-rows] tr`);
+  assert.match(await screen.$eval(groups, node => node.textContent), /Desvio orçado/);
+  const ranking = await screen.$eval(equipment, node => node.textContent);
+  assert.match(ranking, /R100/);
+  assert.match(ranking, /1\.500,00/);
+  assert.equal(await screen.$$eval('#costs-root form, [data-tv-report] :is(form,button)', nodes => nodes.length), 0);
+}
+
 try {
   await page.setViewport({width: 1280, height: 720});
   await page.emulateMediaFeatures([{name:'prefers-reduced-motion', value:'reduce'}]);
   await page.evaluateOnNewDocument(() => {
-    localStorage.setItem('curva-oficina-vista', '2d');
+    localStorage.setItem('curva-oficina-vista', '3d');
     localStorage.setItem('curva-tema', 'light');
   });
   await page.goto(base);
@@ -140,9 +227,17 @@ try {
   // O salto de relógio também vence a atualização de dados, que redesenha a tela sem os cartões injetados acima: a
   // rotação pode ir para a parte 2 ou já para a tela seguinte. O que importa é que ela saiu da posição inicial.
   await page.waitForFunction(() => !/^Frotas atrasadas( · 1\/\d+)?$/.test(document.querySelector('#tv-position').textContent.trim()));
+  await page.evaluate(() => { window.tvClockOffset = 0; });
+  await page.evaluate(() => { location.hash = 'curve'; });
+  await page.waitForSelector(jump('Equipamentos nos boxes'));
+  await page.click(jump('Equipamentos nos boxes'));
+  await assertBoxViewport('Equipamentos nos boxes', 'in_boxes', '.stage-card');
   await page.click('[data-action="tv-exit"]');
   // Oficina na TV (V11+): a rotação começa pelo Resumo geral; vai à Oficina e confere o fluxo do box em cartões compactos.
   await page.evaluate(() => { location.hash = 'office'; });
+  const movements = '[data-action="office-view"][data-id="movements"]';
+  await page.waitForSelector(movements);
+  await page.click(movements);
   await page.waitForSelector('.flow-board-grid');
   await page.click('[data-action="tv-start"]');
   await page.waitForSelector('.tv-deck .tv-slide');
@@ -150,26 +245,16 @@ try {
   await page.waitForSelector('.tv-slide[data-title="Fluxo do box"] .flow-row .movement-tv-list');
   await assertCardsWithinPages();
   await page.click(jump('Fluxo do box'));
-  await page.waitForFunction(() => document.querySelector('#tv-position').textContent.startsWith('Fluxo do box'));
+  await assertBoxViewport('Fluxo do box', 'flow', '.movement-tv-list > div');
   await page.click('[data-action="tv-exit"]');
-  // Playlist (Layout e aparência): caixas por tela; a ordem salva é a ordem das caixas, que começa pela playlist em vigor.
+  // A sequência da apresentação usa os controles de inclusão, remoção e reordenação do Layout.
   const titleOf = {overview: 'Evolução física', sectors: 'Atrasos por equipe', plant: 'Planta da oficina'};
+  const order = Object.keys(titleOf);
   await page.evaluate(() => { location.hash = 'layout'; });
-  await page.waitForSelector('[name="tv_section"]');
-  await page.$$eval('[name="tv_section"]', (inputs, ids) => { for (const input of inputs) if (!input.disabled) input.checked = ids.includes(input.value); },
-    Object.keys(titleOf));
-  const order = await page.$$eval('[name="tv_section"]:checked', inputs => inputs.map(input => input.value));
-  assert.deepEqual([...order].sort(), Object.keys(titleOf).sort());
-  const saved = page.waitForResponse(response => response.url().endsWith('/api/layout') && response.request().method()==='POST');
-  await page.click('[data-action="layout-save"]');
-  assert.equal((await saved).status(), 200);
-  await page.waitForFunction(async expected => {
-    const state=await fetch('/api/state').then(r=>r.json());
-    return state.layout.tv.playlist.join(',')===expected;
-  }, {}, order.join(','));
+  await savePlaylist(order);
   await page.reload();
-  await page.waitForSelector('[name="tv_section"]');
-  assert.deepEqual(await page.$$eval('[name="tv_section"]:checked', list=>list.map(input => input.value)), order);
+  await page.waitForSelector(globalPlaylist);
+  assert.deepEqual(await playlistOrder(), order);
   // A TV percorre só as telas escolhidas, na ordem salva; a planta ocupa exatamente um quadro.
   await page.click('[data-action="tv-start"]');
   await page.waitForSelector('.tv-deck .tv-slide');
@@ -180,7 +265,7 @@ try {
       seen.add(title);
     }
     if (await page.$('.tv-slide[data-title="Planta da oficina"]')) {
-      await page.waitForSelector('.tv-slide[data-title="Planta da oficina"] .plant2d-host svg');
+      await page.waitForSelector('.tv-plant-slide #office-scene canvas', {visible: true});
       // O quadro se acomoda depois do desenho da planta: espera a altura assentar.
       await page.waitForFunction(() => {
         const deck=document.querySelector('.tv-deck');
@@ -210,17 +295,13 @@ try {
   await page.waitForSelector('[data-action="scene-architecture"][aria-pressed="true"]');
   await page.waitForSelector('#office-scene canvas');
   await page.evaluate(() => { location.hash = 'layout'; });
-  await page.waitForSelector('[name="tv_section"]');
-  assert.equal(await page.$$eval('[name="tv_section"]', list =>
-    list.filter(input => ['fleets','schedule','costs'].includes(input.value) && !input.checked).length), 3);
-  await page.$$eval('[name="tv_section"]', inputs => {
-    for (const input of inputs) if (!input.disabled) input.checked = ['fleets','schedule','costs'].includes(input.value);
-  });
-  await page.click('[data-action="layout-save"]');
-  await page.waitForFunction(async () => {
-    const state = await fetch('/api/state').then(r => r.json());
-    return state.layout.tv.playlist.join(',') === 'fleets,schedule,costs';
-  });
+  await page.waitForSelector(globalPlaylist);
+  for (const id of ['fleets', 'schedule', 'costs']) {
+    await page.waitForSelector(`${globalPlaylist} [data-tv-b="add"][data-tv-id="${id}"]`);
+  }
+  // A linha legada da fixture é de uma O.S. sem vínculo. Importe um lançamento datado na O.S. da etapa.
+  await seedDatedCost();
+  await savePlaylist(['fleets', 'schedule', 'costs']);
   await page.setViewport({width: 1280, height: 720});
   await page.click('[data-action="tv-start"]');
   await page.waitForSelector('.tv-fleet-cards [data-fleet="R4000"]');
@@ -233,17 +314,12 @@ try {
     });
     await screen.click('[data-action="tv-next"]');
   }
+  const weeklyActivity = '.tv-slide[data-title="Quadro semanal de manutenção"] .tv-week-shared[inert] [data-activity="R4000|1"]';
   await nextScreen(page);
-  await page.waitForSelector('.tv-slide[data-title="Quadro semanal de manutenção"] [data-id="R4000|1"]');
+  await page.waitForSelector(weeklyActivity);
   await assertCardsWithinPages();
   await nextScreen(page);
-  await page.waitForSelector('#costs-root .stage-card[data-fleet="R100"]');
-  const costs = await page.$eval('#costs-root', node => node.textContent);
-  assert.match(costs, /Custo planejado/);
-  assert.match(costs, /Custo realizado/);
-  assert.match(costs, /Desvio/);
-  assert.match(costs, /1\.500,00/);
-  assert.equal(await page.$$eval('#costs-root form, #costs-root table', nodes => nodes.length), 0);
+  await assertTvCosts(page);
   await assertCardsWithinPages();
   for (const [user, permitted] of [['tv', false], ['tv-custos', true]]) {
     const context = await browser.createBrowserContext();
@@ -265,9 +341,13 @@ try {
       await screen.click('[data-action="tv-start"]');
       await screen.waitForSelector('.tv-fleet-cards');
       await nextScreen(screen);
-      await screen.waitForSelector('.tv-slide[data-title="Quadro semanal de manutenção"] [data-id="R4000|1"]');
+      await screen.waitForSelector(weeklyActivity);
       await nextScreen(screen);
-      await screen.waitForSelector(permitted ? '#costs-root .stage-card' : '.tv-fleet-cards');
+      if (permitted) await assertTvCosts(screen);
+      else {
+        await screen.waitForSelector('.tv-fleet-cards');
+        assert.equal(await screen.$('#costs-root'), null);
+      }
     } finally {
       await context.close();
     }

@@ -159,18 +159,26 @@ class Preflight(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             (root / 'dados').mkdir(); (root / 'replica').mkdir()
+            previous_probe=root/'replica'/'.pcm-preflight'
+            previous_probe.write_text('arquivo existente',encoding='utf-8')
             store = Store(root / 'dados' / 'oficina.sqlite3')
             config = root / 'corporate.json'
-            config.write_text(_json.dumps(dict(db=str(store.path), mode='http', bind='127.0.0.1', port=8099,
+            config.write_text(_json.dumps(dict(db=str(store.path), mode='iis', origin='https://pcm.office.test', port=8099,
                                                replica=str(root / 'replica'), approved_by_it=True)))
             checks = preflight.run(config, port_probe=lambda host, port: True)
             blockers = preflight.blocking(checks)
             self.assertEqual([c['label'] for c in blockers], ['Existe ao menos um administrador'])
             self.assertIn('Contas de administrador', blockers[0]['fix'])
             self.assertIn('impedimento', preflight.summary(checks))
+            self.assertEqual(previous_probe.read_text(encoding='utf-8'),'arquivo existente')
+            self.assertEqual(list(previous_probe.parent.glob('.pcm-preflight-*')),[])
             store.user('admin', 'senha-forte-2026', 'administrador')
             checks = preflight.run(config, port_probe=lambda host, port: False)
             self.assertEqual([c['label'] for c in preflight.blocking(checks)], ['Porta 8099 livre'])
+            invalid=_json.loads(config.read_text())
+            config.write_text(_json.dumps({**invalid,'port':'8099','origin':'http://pcm.office.test'}))
+            checks=preflight.run(config)
+            self.assertEqual([c['label'] for c in preflight.blocking(checks)],['Hospedagem configurada'])
             admin = next(c for c in checks if c['label'] == 'Existe ao menos um administrador')
             self.assertEqual(admin['state'], 'warn')                     # um só administrador e sem códigos
 

@@ -374,6 +374,41 @@ fieldset legend{font-weight:650;color:var(--muted)}
 .planning-utilization progress{width:80px;accent-color:var(--green)}
 @media(max-width:980px){.planning-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
+.planning-workspace,.planning-step-content{display:grid;min-width:0;gap:13px}
+.planning-step-header,.planning-step-control,.planning-step-footer{
+ display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 12px;
+}
+.planning-step-header{color:var(--muted);font-size:var(--fs-md)}
+.planning-step-header .chip{border:1px solid currentColor}
+.planning-step-control nav{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+.planning-step-button{padding-inline:12px;border-color:transparent;background:transparent;color:var(--muted)}
+.planning-step-button[aria-current=step]{border-color:var(--line);background:var(--subtle);color:var(--text)}
+.planning-scenario-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0}
+.planning-scenario-metrics>div,.planning-card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-md);min-width:0}
+.planning-scenario-metrics>div{padding:8px 11px}
+.planning-scenario-metrics dt,.planning-card header small,.planning-step-footer{color:var(--muted);font-size:var(--fs-sm)}
+.planning-scenario-metrics dd{margin:2px 0 0;font-size:var(--fs-xl);font-weight:700;overflow-wrap:anywhere}
+.planning-scenario-grid{display:grid;grid-template-columns:minmax(0,2.1fr) minmax(240px,1fr);gap:10px}
+.planning-card h3{margin:0;font-size:var(--fs-base)}
+.planning-card header{padding:10px 11px}
+.planning-card .table-wrap{border-radius:0}
+.planning-card table th,.planning-card table td{padding:8px 11px;border-top:1px solid var(--line);font-size:var(--fs-sm)}
+.planning-card table th{background:var(--subtle)}
+.planning-card .empty,.planning-extra-changes{margin:0;padding:10px 11px}
+.planning-extra-changes{border-top:1px solid var(--line)}
+.planning-extra-changes[open] .table-wrap{margin-top:9px}
+.planning-review{display:grid;align-content:start;gap:8px;padding:10px 11px}
+.planning-review ul{display:grid;gap:6px;list-style:none;padding:0;margin:0;font-size:var(--fs-sm)}
+.planning-review li{display:flex;align-items:flex-start;gap:6px}
+.planning-check{font-weight:750;flex:0 0 13px}
+.planning-warning{margin:0;padding:7px 8px;border-inline-start:2px solid var(--amber);border-radius:var(--r-sm);
+ background:color-mix(in srgb,var(--amber) 9%,var(--surface));font-size:var(--fs-sm)}
+.planning-step-footer{border-top:1px solid var(--line);padding-block-start:9px}
+.planning-scenario-details>summary>h2{display:inline;margin:0;font-size:inherit}
+.planning-scenario-details[open]>section,.planning-scenario-details[open]>form{margin-block-start:10px}
+@media(max-width:980px){.planning-scenario-grid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:700px){.planning-scenario-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
 .print-meta,.print-context{display:none}
 .wide-report td{white-space:normal;min-width:72px}
 .wide-report td:first-child{min-width:145px}

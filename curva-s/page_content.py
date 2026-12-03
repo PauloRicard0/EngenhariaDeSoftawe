@@ -11,7 +11,7 @@ PAGES = {
  'week': ('Programação Semanal de Manutenção',[('filters','Filtros','.agenda-filter'),('kpis','Indicadores da semana','.agenda-kpis-new'),('legend','Legenda de modalidades','.agenda-category-legend'),('overview','Ocupação geral da semana','.week-overview'),('grid','Programação da equipe','.agenda-grid-panel'),('capacity','Capacidade detalhada e compromisso','[data-pcm-block="week-capacity"]'),('occupancy','Horas de equipe reservadas','@Horas de equipe reservadas'),('simulate','Simular atraso','[data-pcm-block="week-simulate"]'),('howto','Como editar a agenda','[data-pcm-block="week-howto"]'),('adherence','Aderência por grupo e setor','.agenda-adherence-grid'),('alerts','Reservas vencidas','.agenda-review-alert'),('live','Oficina ao vivo','.agenda-current'),('suspended','Suspensos e retirados','.agenda-suspended')]),
  'cronograma-reforma': ('Cronograma aprovado',[('filters','Filtros','[data-pcm-block="approved-filters"]'),('occupancy','Carga semanal do plano aprovado','@Carga semanal do plano aprovado'),('schedule','Atividades planejadas','[data-pcm-block="approved-schedule"]'),('legend','Legenda de status','.week-legend')]),
  'completed': ('Reformas finalizadas',[('metrics','Resumo de entregas','.completion-hero')]),
- 'planning': ('Planejamento',[('generate','Simular cenário da reforma','@Simular cenário da reforma'),('sequence','Sequência por grupo','@Sequência por grupo'),('scenarios','Cenários para aprovação','@Cenários para aprovação'),('scope','Escopo do planejamento','@Escopo do planejamento')]),
+ 'planning': ('Planejamento',[('generate','Simular cenário da reforma','.panel:has(> #simulation), [data-planning-simulation-settings]'),('sequence','Sequência por grupo','@Sequência por grupo'),('scenarios','Cenários para aprovação','@Cenários para aprovação'),('scope','Escopo do planejamento','@Escopo do planejamento')]),
  'summary': ('Resumo do planejamento',[('metrics','Indicadores do resumo','.planning-metrics'),('classes','Resumo por classe operacional','@Resumo por classe operacional')]),
  'plano-aprovado': ('Planejamento aprovado',[('current','Versão vigente','[data-pcm-block="approved-current"]'),('history','Versões anteriores','.plan-history'),('comparison','Comparação de versões','#pcm-baseline-comparison'),('network','Caminho crítico técnico','#pcm-network'),('capacity_sim','Simulador de capacidade','#pcm-capacity-sim'),('schedule','Atividades do plano vigente','@Atividades do plano vigente')]),
  'resources': ('Recursos e gargalos',[('team_load','Carga por equipe','@Carga por equipe'),('person_load','Carga por executante','@Carga por executante'),('boxes','Uso programado dos boxes','@Uso programado dos boxes'),('reservations','Reservas contínuas de box','@Reservas contínuas de box principal'),('simulation','Impedimentos da última simulação','.resource-simulation')]),
@@ -43,8 +43,9 @@ ADDITIONAL_BLOCKS = {'executive': [('executive-kpis', 'Situação e totais da re
  'gantt': [('timeline', 'Linha do tempo do Gantt', '#gantt-view')],
  'finance': [('budget', 'Orçamento de trabalho', '#cost-plan-details')],
  'costs': [('source_note', 'Identificação da fonte e do corte', '.financial-context'),
-           ('group_costs', 'Gráfico de desvio financeiro por grupo', '@Desvio por grupo'),
-           ('traceability', 'Rastreabilidade dos custos', '#financial-traceability')],
+           ('group_costs', 'Grupos e desvios financeiros', '[data-cost-overview=groups],[data-pcm-block=cost-groups-detail]'),
+           ('traceability', 'Rastreabilidade dos custos', '#financial-traceability'),
+           ('exceptions', 'Exceções de custos', '.cost-exceptions')],
  'reliability': [('context', 'Período, cobertura e fonte', '.rel-model-context'),
                  ('group_summary', 'Gráfico de disponibilidade dos grupos', '.rel-group-availability'),
                  ('detail_charts', 'Detalhamento dos indicadores', '.rel-detail'),
@@ -59,7 +60,10 @@ UPDATED_BLOCKS = {'executive': {'groups': ('Planejamento e desvios por grupo', '
  'office': {'map': ('Plantas da oficina', '.office-plant-panel'),
             'kpis': ('Indicadores dos boxes', '.office-kpis,#office-decision-metrics'),
             'queue': ('Fila por box · painel detalhado', '@Fila por box')},
- 'costs': {'curve': ('Gráfico da Curva S financeira', '.panel:has(#cost-curve)')}}
+ 'costs': {'kpis': ('Indicadores de custos', '#cost-curve-metrics'),
+           'curve': ('Gráfico da Curva S financeira', '.panel:has(#cost-curve)'),
+           'ranking': ('Top 10 maiores custos', '[data-cost-overview=equipment]'),
+           'routine': ('Custos de manutenção de rotina', '#routine-cost-summary')}}
 for page, (label, blocks) in PAGES.items():
     updates = UPDATED_BLOCKS.get(page, {})
     PAGES[page] = (label, [(key, *updates.get(key, (title, selector))) for key, title, selector in blocks]

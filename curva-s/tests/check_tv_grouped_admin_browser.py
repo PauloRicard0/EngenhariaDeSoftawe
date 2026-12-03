@@ -61,6 +61,11 @@ def check_tv_layout(origin):
         plant_queue = page.locator('#layout-tv').get_by_label('Mostrar fila na Planta 3D')
         assert plant_queue.is_checked()
         plant_queue.uncheck()
+        cost_groups = page.locator('#layout-tv').get_by_label('Mostrar Grupos e desvios')
+        cost_equipment = page.locator('#layout-tv').get_by_label('Mostrar Equipamentos mais caros')
+        assert cost_groups.is_checked() and cost_equipment.is_checked()
+        cost_groups.uncheck()
+        cost_equipment.uncheck()
         save.click()
         page.get_by_text('Layout salvo para todos os usuários.', exact=True).wait_for()
 
@@ -70,16 +75,20 @@ def check_tv_layout(origin):
         assert not saved['profiles']['tv']['schedule']
         assert not saved['cards']['autoQueue']
         assert saved['showPlantQueue'] is False
+        assert saved['showCostGroups'] is False and saved['showCostEquipment'] is False
         page.reload()
         plant_queue.wait_for()
         assert not plant_queue.is_checked()
+        assert not cost_groups.is_checked() and not cost_equipment.is_checked()
         assert save.is_disabled()
         plant_queue.check()
+        cost_groups.check()
         assert save.is_enabled()
         save.click()
         page.get_by_text('Layout salvo para todos os usuários.', exact=True).wait_for()
         restored = page.request.get(f'{origin}/api/state').json()['layout']['tv']
         assert restored['showPlantQueue'] is True
+        assert restored['showCostGroups'] is True and restored['showCostEquipment'] is False
         assert restored['playlist'] == ['executive', 'queue']
         assert not errors, errors
 

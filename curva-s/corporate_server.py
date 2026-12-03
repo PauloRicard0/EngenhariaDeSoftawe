@@ -312,7 +312,7 @@ def supervisor(c, config=CONFIG):
                     logging.log(logging.INFO if signature[0]=='available' else logging.WARNING,
                                 'HTTPS corporativo: %s %s',evidence['detail'],evidence['action'])
                     last_https_state=signature
-            atomic_json(state,dict(token=token,status=status,detail=detail,pid=os.getpid(),child_pid=child.pid if child else None,started=started,heartbeat=time.time(),restarts=restart_count,origin=c['origin'],code_root=str(ROOT),database=c['db'],database_id=database_id,version=running_version,certificate=certificate,backup_job=copier.state(),backup_result=backup_result,corporate_https=https))
+            atomic_json(state,dict(token=token,status=status,detail=detail,pid=os.getpid(),child_pid=child.pid if child else None,started=started,heartbeat=time.time(),restarts=restart_count,origin=c['origin'],code_root=str(ROOT),database=c['db'],database_id=database_id,schema=storage.SCHEMA_VERSION,version=running_version,certificate=certificate,backup_job=copier.state(),backup_result=backup_result,corporate_https=https))
         try:
             while not stopping():
                 publish('Iniciando')
@@ -497,12 +497,14 @@ def gui(bootstrap=False, ip=None, manager=False, suppress_auto=False):
     win=tk.Tk(); win.title('PCM Maity | Corporate Server '+window_version()); win.geometry(f'{min(1080,win.winfo_screenwidth()-40)}x{min(730,win.winfo_screenheight()-90)}'); win.minsize(min(700,win.winfo_screenwidth()-40),min(490,win.winfo_screenheight()-80)); win.configure(bg='#eaf0ec')
     win.after_idle(lambda:present_window(win))
     style=ttk.Style(); style.theme_use('clam'); style.configure('TButton',padding=8); style.configure('Primary.TButton',background='#176447',foreground='white',font=('Segoe UI',10,'bold')); style.map('Primary.TButton',background=[('disabled','#b6c9bf'),('active','#20815d')],foreground=[('disabled','#65766d')]); style.configure('TFrame',background='#eaf0ec'); style.configure('TCheckbutton',background='#eaf0ec'); style.configure('TLabel',background='#eaf0ec',foreground='#173e30',font=('Segoe UI',10))
+    for name,background,foreground in (('Good','#e5f3e9','#206644'),('Warning','#fff0d8','#784811'),('Bad','#fae8e4','#942c23'),('Neutral','#e8effb','#234d81')):
+        style.configure('Status'+name+'.TLabel',background=background,foreground=foreground,padding=(7,4),font=('Segoe UI',9,'bold'))
+    style.configure('Panel.TFrame',background='white');style.configure('Card.TFrame',background='white',borderwidth=1,relief='solid');style.configure('Panel.TLabel',background='white')
     top=tk.Frame(win,bg='#164c37',padx=18,pady=9); top.pack(fill='x'); tk.Label(top,text='PCM MAITY  /  CENTRAL DO SERVIDOR',bg='#164c37',fg='white',font=('Segoe UI',17,'bold')).pack(anchor='w'); tk.Label(top,text='Controle local da instalação • '+window_version(),bg='#164c37',fg='#b8dac8',font=('Segoe UI',10)).pack(anchor='w')
     body=ttk.Frame(win,padding=12); body.pack(fill='both',expand=True)
     status=tk.StringVar(value='Carregando'); detail=tk.StringVar(); detail_summary=tk.StringVar()
     status_row=ttk.Frame(body); status_row.pack(fill='x')
     ttk.Label(status_row,textvariable=status,font=('Segoe UI',20,'bold')).pack(side='left',fill='x',expand=True)
-    ttk.Button(status_row,text='Detalhes e caminhos',command=lambda:action(show_details)()).pack(side='right')
     # Stable height: long paths and TLS messages cannot push management tabs off screen.
     summary=tk.Label(body,textvariable=detail_summary,bg='#eaf0ec',fg='#173e30',font=('Segoe UI',10),anchor='nw',justify='left',height=2)
     summary.pack(fill='x',pady=(3,6))
@@ -523,42 +525,108 @@ def gui(bootstrap=False, ip=None, manager=False, suppress_auto=False):
     # Configuration and integrity checks run off the Tk thread. No stdin prompts.
     import queue
     start_queue=queue.Queue(); starting=False; open_pending=False; launched_at=0; launch_proc=None; restarting=False
+    verification_busy=False
+    verification=None
+    communication=None
+    def config_revision(path):
+        try: return hashlib.sha256(path.read_bytes()).digest()
+        except OSError: return None
+    def verify_in_background(cfg, *, running, for_start=False, callback=None):
+        nonlocal verification_busy
+        if verification_busy: return False
+        import preflight
+        verification_busy=True
+        result=queue.Queue()
+        checks_title.set('Verificando instalação e conectividade…' if not for_start else 'Verificando condições de partida…')
+        checked_label.set('Verificando instalação…')
+        progress.pack(fill='x',pady=(3,6),before=checks_table);progress.start(45)
+        verify_button.state(['disabled']); home_verify.state(['disabled'])
+        quick_buttons['Iniciar'].state(['disabled'])
+        def worker():
+            revision=config_revision(cfg)
+            observed=None
+            try:
+                items=preflight.run(cfg,running=running)
+            except Exception:
+                items=[preflight.item('fail','Verificação da instalação','A verificação não foi concluída.','Consulte os logs locais e teste novamente.')]
+            if not for_start and running:
+                try:observed=check_communication(cfg)
+                except Exception:logging.exception('Teste local de conectividade não concluído')
+            result.put((revision,items,observed))
+        def poll():
+            nonlocal verification_busy, verification, communication
+            try: revision,items,observed=result.get_nowait()
+            except queue.Empty: win.after(100,poll);return
+            verification_busy=False
+            progress.stop();progress.pack_forget()
+            verify_button.state(['!disabled']); home_verify.state(['!disabled'])
+            if revision!=config_revision(cfg) or (not for_start and is_running()!=running):
+                checks_title.set('A instalação mudou durante o teste. Verifique novamente.')
+                checked_label.set(checks_title.get())
+                if callback: callback(None,revision)
+                return
+            verification=(revision,runtime_health.utc_stamp(),items)
+            if observed is not None: communication=(revision,observed)
+            if last_summary:paint_status(last_summary)
+            if callback: callback(items,revision)
+            if not (starting or open_pending or restarting or is_running()): quick_buttons['Iniciar'].state(['!disabled'])
+        threading.Thread(target=worker,daemon=True).start()
+        win.after(100,poll)
+        return True
     def start():
         nonlocal starting
-        if starting or open_pending or restarting or is_running(): return
+        if starting or open_pending or restarting or verification_busy or is_running(): return
         cfg=pcm_install.config_path()
         if not cfg.exists():
             installation_manager(); return
         import preflight
-        checks=preflight.run(cfg,running=False)
-        paint_checks(checks)
-        blockers=preflight.blocking(checks)
-        if blockers:
-            select_screen('Visão geral')
-            messagebox.showwarning('PCM | Verificação antes de iniciar','O servidor não foi iniciado:\n\n'+'\n'.join('✗ '+c['label']+(' — '+c['detail'] if c['detail'] else '')+('\n   → '+c['fix'] if c['fix'] else '') for c in blockers))
-            return
-        selected=pcm_install.read_config(cfg,cfg.parent)
-        import network_portability as net
-        if net.needs_attention(selected):
-            network=net.ask(win,selected)
-            if network is None: return
-            selected=net.apply_current(network,selected)
-        choice=messagebox.askyesnocancel('Confirmar banco operacional',dashboard.start_confirmation_text(selected),parent=win,default='cancel')
-        if choice is False:
-            installation_manager(); return
-        if choice is not True: return
-        starting=True; status.set('Preparando servidor…'); detail.set('Validando configuração, banco, porta e certificado.')
-        def worker():
+        starting=True;status.set('Verificando partida…');detail.set('Conferindo banco, conta administrativa, cópias, porta e certificado.')
+        def verified(checks,revision):
+            nonlocal starting
+            keep_busy=False
             try:
-                current=pcm_install.read_config(cfg,cfg.parent)
-                if current!=selected: raise ValueError('Configuração mudou. Confirme novamente antes de iniciar.')
-                corporate_setup.validate_replica_destination(current.get('replica'),current['db'])
-                pcm_install.ensure(ROOT,ip=current['bind'] if current['mode']!='iis' else None,output=print)
-                load_config()
-                start_queue.put((True,''))
-            except Exception as e: start_queue.put((False,str(e)))
-        threading.Thread(target=worker,daemon=True).start()
-        win.after(100,finish_start)
+                if is_running(): return
+                if checks is None: raise ValueError('A configuração mudou durante a verificação. Confira a instalação e clique em Iniciar novamente.')
+                if __import__('update_center').pending().exists(): raise ValueError('Abra a Central de atualizações para resolver a atualização pendente.')
+                blockers=preflight.blocking(checks)
+                if blockers:
+                    select_screen('Manutenção')
+                    messagebox.showwarning('PCM | Verificação antes de iniciar','Resolva os bloqueios para iniciar o servidor:\n\n'+'\n'.join('• '+c['label']+('\n  '+c['fix'] if c['fix'] else '') for c in blockers),parent=win)
+                    return
+                selected=pcm_install.read_config(cfg,cfg.parent)
+                import network_portability as net
+                if net.needs_attention(selected):
+                    network=net.ask(win,selected)
+                    if network is None: return
+                    if revision!=config_revision(cfg): raise ValueError('A configuração mudou. Confira a instalação antes de iniciar.')
+                    net.apply_current(network,selected)
+                    verify_in_background(cfg,running=False,for_start=True,callback=verified)
+                    keep_busy=True
+                    return
+                choice=messagebox.askyesnocancel('Confirmar banco operacional',dashboard.start_confirmation_text(selected),parent=win,default='cancel')
+                if choice is False:
+                    starting=False;installation_manager();return
+                if choice is not True:return
+                status.set('Preparando servidor…');detail.set('Validando os requisitos e preparando a aplicação.')
+                def worker():
+                    try:
+                        current=pcm_install.read_config(cfg,cfg.parent)
+                        if config_revision(cfg)!=revision or current!=selected: raise ValueError('Configuração mudou. Confirme novamente antes de iniciar.')
+                        corporate_setup.validate_replica_destination(current.get('replica'),current['db'])
+                        pcm_install.ensure(ROOT,ip=current['bind'] if current['mode']!='iis' else None,output=print)
+                        load_config()
+                        start_queue.put((True,''))
+                    except Exception as e: start_queue.put((False,str(e)))
+                threading.Thread(target=worker,daemon=True).start()
+                win.after(100,finish_start)
+                keep_busy=True
+            except Exception as error:
+                messagebox.showerror('PCM | Partida',str(error),parent=win)
+            finally:
+                if not keep_busy:
+                    starting=False;status.set('Servidor em execução' if is_running() else 'Parado')
+                    detail.set('Confira o resultado em Diagnóstico e atualização.')
+        verify_in_background(cfg,running=False,for_start=True,callback=verified)
     def finish_start():
         nonlocal starting,open_pending,launched_at,launch_proc
         try: ok,msg=start_queue.get_nowait()
@@ -608,7 +676,7 @@ def gui(bootstrap=False, ip=None, manager=False, suppress_auto=False):
         if dlg is None:return
         frame=ttk.Frame(dlg,padding=15); frame.pack(fill='both',expand=True)
         ttk.Label(frame,text='Central de atualizações',font=('Segoe UI',17,'bold')).pack(anchor='w')
-        ttk.Label(frame,text='Use um ZIP assinado para atualizar sem mudar o esquema do banco. Para migrar o esquema, abra o pacote extraído e siga Gerenciar versões / migrar.',wraplength=640).pack(anchor='w',pady=8)
+        ttk.Label(frame,text='Use um ZIP assinado para atualizar com o mesmo esquema do banco. Para migrar o esquema, consulte os requisitos em Diagnóstico e atualização.',wraplength=640).pack(anchor='w',pady=8)
         active_manifest=u.release(u.active(ROOT)); msg=tk.StringVar(value='Versão ativa: '+active_manifest['version']+' | Comercial: '+active_manifest.get('commercial_version','—')+' | Esquema: '+str(active_manifest['schema'])); ttk.Label(frame,textvariable=msg,wraplength=640).pack(anchor='w',pady=8)
         chosen=[None]; result=queue.Queue(); busy=[False]
         def job(fn,done):
@@ -919,32 +987,19 @@ def gui(bootstrap=False, ip=None, manager=False, suppress_auto=False):
             except (OSError,ValueError):pass
             win.after(500,wait)
         win.after(500,wait)
-    probe_pending=False
-    def probe():
-        nonlocal probe_pending
-        if probe_pending:return
-        c=runtime_config(); feedback.set('Verificando aplicação e acesso corporativo…'); result=queue.Queue()
-        probe_pending=True
-        def worker():
-            began=time.monotonic()
-            try:
-                ok,msg=health_status(c)
-            except Exception as e:
-                ok,msg=False,str(e)
-            ms=round((time.monotonic()-began)*1000)
-            evidence=runtime_health.probe_corporate_https(c['origin']) if c['mode'] in ('iis','direct') else {}
-            https=runtime_health.corporate_status(c['mode'],evidence)
-            result.put((ok,msg,ms,https))
-        def poll():
-            nonlocal probe_pending
-            try: ok,msg,ms,https=result.get_nowait()
-            except queue.Empty: win.after(100,poll); return
-            probe_pending=False
-            application='Aplicação Python disponível · '+str(ms)+' ms' if ok else 'Aplicação Python sem resposta confirmada'
-            detail=application+(' · '+msg if msg else '')+'\n'+https['detail']+' '+https['action']
-            feedback.set(detail)
-            messagebox.showinfo('Teste de comunicação',detail,parent=win)
-        threading.Thread(target=worker,daemon=True).start(); win.after(100,poll)
+    def check_communication(cfg):
+        try: c=pcm_install.read_config(cfg,cfg.parent)
+        except (OSError,ValueError,TypeError,KeyError): return None
+        state_path=Path(c['db']).parent/'corporate'/'state.json'
+        started=runtime_health.read_status(state_path).get('started')
+        began=time.monotonic()
+        ok,msg=health_status(c)
+        backend=dict(state='available' if ok else 'unavailable',checked_at=runtime_health.utc_stamp(),
+                     detail=('Resposta local · '+str(round((time.monotonic()-began)*1000))+' ms' if ok else 'Sem resposta local confirmada.'),
+                     technical=msg)
+        evidence=runtime_health.probe_corporate_https(c['origin']) if c['mode'] in ('iis','direct') else {}
+        if started!=runtime_health.read_status(state_path).get('started'):return None
+        return dict(started_at=started,application=backend,https=runtime_health.corporate_status(c['mode'],evidence))
     def logs_panel():
         folder=runtime(runtime_config()); dlg=tk.Toplevel(win); dlg.title('PCM | Logs locais'); dlg.geometry('880x560'); dlg.transient(win)
         bar=ttk.Frame(dlg,padding=10); bar.pack(fill='x'); file=tk.StringVar(value='supervisor.log'); level=tk.StringVar(value='Todos'); query=tk.StringVar()
@@ -981,19 +1036,19 @@ def gui(bootstrap=False, ip=None, manager=False, suppress_auto=False):
             ttk.Button(progress,text='Fechar',command=progress.destroy).pack(pady=8)
         threading.Thread(target=worker,daemon=True).start();progress.after(250,poll)
     quick=ttk.Frame(body);quick.pack(fill='x',pady=(0,8));quick_buttons={}
-    for i,(name,fn) in enumerate([('Iniciar',start),('Abrir PCM',lambda:webbrowser.open(load_config()['origin'])),('Copiar URL',copy_address),('Reiniciar',restart),('Parar',stop)]):
-        button=ttk.Button(quick,text=name,command=action(fn),style='Primary.TButton' if name=='Iniciar' else 'TButton');button.grid(row=0,column=i,sticky='ew',padx=3);quick.columnconfigure(i,weight=1);quick_buttons[name]=button
+    for name,fn in (('Iniciar',start),('Abrir PCM',lambda:webbrowser.open(load_config()['origin']))):
+        button=ttk.Button(quick,text=name,command=action(fn),style='Primary.TButton' if name=='Iniciar' else 'TButton')
+        button.pack(side='left',padx=(0,6));quick_buttons[name]=button
+    more=ttk.Menubutton(quick,text='Mais ações');more.pack(side='left')
+    more_menu=tk.Menu(more,tearoff=False);more.configure(menu=more_menu)
+    for name,fn in (('Copiar URL',copy_address),('Reiniciar',restart),('Parar',stop)):
+        more_menu.add_command(label=name,command=action(fn))
     db_display=tk.StringVar(value=dashboard.configured_database(CONFIG))
     runtime_context=tk.StringVar(value='Instalação aberta: '+str(ROOT)+'\nPainel: '+window_version())
-    runtime_next=tk.StringVar(value='Confira a base configurada antes de iniciar.')
     feedback=tk.StringVar(value='Selecione uma opção para administrar o servidor.')
-    # Show a compact preview; the unabridged strings are always available and copyable.
-    path_preview=tk.StringVar(); feedback_preview=tk.StringVar()
-    def compact_paths(*_):
-        path_preview.set('  |  '.join(dashboard.compact_line(line,52) for line in db_display.get().splitlines()))
+    feedback_preview=tk.StringVar()
     def compact_feedback(*_):
         feedback_preview.set(dashboard.compact_line(' '.join(feedback.get().split()),100))
-    db_display.trace_add('write',compact_paths); compact_paths()
     feedback.trace_add('write',compact_feedback); compact_feedback()
     def show_details():
         from recoverable_dialog import open_dialog
@@ -1016,18 +1071,19 @@ def gui(bootstrap=False, ip=None, manager=False, suppress_auto=False):
     shell=ttk.Frame(body);shell.pack(fill='both',expand=True,pady=(3,0))
     sidebar=tk.Frame(shell,bg='#173e30',padx=7,pady=7);sidebar.pack(side='left',fill='y')
     pages=ttk.Frame(shell);pages.pack(side='left',fill='both',expand=True,padx=(10,0))
-    nav={};screens={}
+    nav={};screens={};screen_bindings={}
     def select_screen(name):
         for key,screen in screens.items():
             screen.pack_forget();nav[key].configure(bg='#28624c' if key==name else '#173e30',fg='white' if key==name else '#d3e8db')
         screens[name].pack(fill='both',expand=True)
+        screen_bindings[name]()
     def screen(name,title,description):
         outer=ttk.Frame(pages);screens[name]=outer
         button=tk.Button(sidebar,text=name,command=lambda:select_screen(name),anchor='w',bg='#173e30',fg='#d3e8db',activebackground='#28624c',activeforeground='white',relief='flat',bd=0,padx=9,pady=6,font=('Segoe UI',10,'bold'),width=15)
         button.pack(fill='x',pady=1);nav[name]=button
-        canvas=tk.Canvas(outer,bg='#eaf0ec',highlightthickness=0,height=180)
+        canvas=tk.Canvas(outer,bg='#eaf0ec',highlightthickness=0,width=1,height=180)
         scrollbar=ttk.Scrollbar(outer,orient='vertical',command=canvas.yview);scrollbar.pack(side='right',fill='y');canvas.pack(side='left',fill='both',expand=True);canvas.configure(yscrollcommand=scrollbar.set)
-        frame=ttk.Frame(canvas,padding=(5,2,7,8));inner=canvas.create_window((0,0),window=frame,anchor='nw')
+        frame=ttk.Frame(canvas,padding=(5,2,7,8));inner=canvas.create_window((0,0),window=frame,anchor='nw',width=1)
         frame.bind('<Configure>',lambda _e:canvas.configure(scrollregion=canvas.bbox('all')))
         wrap=[]
         def resize(e):
@@ -1038,90 +1094,303 @@ def gui(bootstrap=False, ip=None, manager=False, suppress_auto=False):
             def wheel(event):
                 delta=event.delta if getattr(event,'delta',0) else (120 if event.num==4 else -120)
                 canvas.yview_scroll(-max(1,abs(delta)//120) if delta>0 else max(1,abs(delta)//120),'units');return 'break'
-            for seq in ('<MouseWheel>','<Button-4>','<Button-5>'):widget.bind(seq,wheel)
+            for seq in ('<MouseWheel>','<Button-4>','<Button-5>'):
+                if not widget.bind(seq):widget.bind(seq,wheel)
+            if isinstance(widget,(ttk.Button,ttk.Menubutton)) and not widget.bind('<FocusIn>'):
+                def reveal(_event):
+                    top=widget.winfo_rooty()-frame.winfo_rooty();bottom=top+widget.winfo_height()+6
+                    height=max(1,frame.winfo_height());offset=canvas.canvasy(0)
+                    if top<offset:canvas.yview_moveto(top/height)
+                    elif bottom>offset+canvas.winfo_height():canvas.yview_moveto(max(0,bottom-canvas.winfo_height())/height)
+                widget.bind('<FocusIn>',reveal)
             for child in widget.winfo_children():bind_wheel(child)
         def text(parent,value,**kw):
             label=ttk.Label(parent,text=value,wraplength=480,justify='left',**kw);label.pack(anchor='w',fill='x');wrap.append(label);return label
-        text(frame,title,font=('Segoe UI',16,'bold'));text(frame,description,foreground='#516b5e')
+        if title: text(frame,title,font=('Segoe UI',16,'bold'))
+        if description: text(frame,description,foreground='#516b5e')
         def tile(name,desc,fn,primary=False):
             box=ttk.Frame(frame,padding=(6,6));box.pack(fill='x',pady=3)
             button=ttk.Button(box,text=name,command=action(fn),style='Primary.TButton' if primary else 'TButton');button.pack(fill='x')
             text(box,desc,foreground='#516b5e',font=('Segoe UI',9))
-            def reveal(_event):
-                top=box.winfo_y();bottom=top+button.winfo_y()+button.winfo_height()+6;height=max(1,frame.winfo_height());offset=canvas.canvasy(0)
-                if top<offset:canvas.yview_moveto(top/height)
-                elif bottom>offset+canvas.winfo_height():canvas.yview_moveto(max(0,bottom-canvas.winfo_height())/height)
-            button.bind('<FocusIn>',reveal,add='+');bind_wheel(box)
-        bind_wheel(frame);bind_wheel(canvas)
+        screen_bindings[name]=lambda:bind_wheel(outer)
         return frame,tile
-    # 12.6: quatro áreas, estado em primeiro lugar; cada ação aparece uma única vez.
-    home,home_tile=screen('Visão geral','Visão geral','Estado do servidor, proteção dos dados e verificação antes de iniciar.')
-    cards=ttk.Frame(home);cards.pack(fill='x',pady=(0,8)); values={}
-    for i,(key,label) in enumerate([('application','APLICAÇÃO PYTHON'),('https','HTTPS CORPORATIVO'),
-                                  ('local_backup','BACKUP LOCAL'),('backup','RÉPLICA DE BACKUP'),
-                                  ('drill','ENSAIO DE RESTAURAÇÃO'),('mode','HOSPEDAGEM'),
-                                  ('version','VERSÃO EM EXECUÇÃO'),('update','ATUALIZAÇÃO'),('uptime','TEMPO ONLINE')]):
-        card=tk.Frame(cards,bg='white',highlightbackground='#cbd9d0',highlightthickness=1,padx=8,pady=6);card.grid(row=i//2,column=i%2,sticky='nsew',padx=3,pady=3);cards.columnconfigure(i%2,weight=1)
-        values[key]=tk.StringVar(value='—');tk.Label(card,text=label,bg='white',fg='#54695e',font=('Segoe UI',9,'bold')).pack(anchor='w');tk.Label(card,textvariable=values[key],bg='white',fg='#164c37',font=('Segoe UI',12,'bold'),wraplength=260,justify='left').pack(anchor='w',pady=(3,0))
-    values['heartbeat']=tk.StringVar(value='—')
-    ttk.Label(home,textvariable=runtime_next,wraplength=540,font=('Segoe UI',10)).pack(fill='x',pady=(2,6))
-    for var in (path_preview,feedback_preview):
-        tk.Label(home,textvariable=var,bg='#eaf0ec',fg='#173e30',font=('Segoe UI',9),anchor='w',height=1).pack(fill='x',pady=(1,2))
-    verify_slot=ttk.Frame(home);verify_slot.pack(fill='x')
-    checks_box=ttk.LabelFrame(home,text='Resultado da verificação',padding=8);checks_box.pack(fill='x',pady=(2,4))
-    checks_title=tk.StringVar(value='Clique em Verificar para conferir banco, contas, cópias, porta e certificado.')
-    ttk.Label(checks_box,textvariable=checks_title,font=('Segoe UI',10,'bold')).pack(anchor='w')
-    checks_text=tk.Text(checks_box,height=7,wrap='word',font=('Segoe UI',9),relief='flat',background='#f6f8f7',state='disabled')
-    checks_text.tag_configure('ok',foreground='#067647');checks_text.tag_configure('warn',foreground='#b54708');checks_text.tag_configure('fail',foreground='#b42318')
-    checks_text.tag_configure('fix',foreground='#516b5e')
-    checks_text.pack(fill='x',pady=(4,4))
-    def paint_checks(items):
-        checks_title.set(__import__('preflight').summary(items))
-        checks_text.configure(state='normal');checks_text.delete('1.0','end')
-        for check in items:
-            mark={'ok':'✓','warn':'!','fail':'✗'}[check['state']]
-            checks_text.insert('end',f"{mark} {check['label']}",check['state'])
-            if check['detail']: checks_text.insert('end',' — '+check['detail'])
-            if check['fix'] and check['state']!='ok': checks_text.insert('end','\n    → '+check['fix'],'fix')
-            checks_text.insert('end','\n')
-        checks_text.configure(state='disabled',height=min(14,max(5,len(items)+sum(1 for c in items if c['fix'] and c['state']!='ok'))))
+    home,_=screen('Visão geral','','')
+    home_head=ttk.Frame(home);home_head.pack(fill='x',pady=(2,7))
+    ttk.Label(home_head,text='Estado do servidor',font=('Segoe UI',16,'bold')).pack(anchor='w')
+    home_tools=ttk.Frame(home_head);home_tools.pack(fill='x',pady=(5,0))
+    home_verify=ttk.Button(home_tools,text='Verificar novamente',command=lambda:action(verify)());home_verify.pack(side='left')
+    checked_label=tk.StringVar(value='Aguardando verificação')
+    ttk.Label(home_head,textvariable=checked_label,foreground='#516b5e',font=('Segoe UI',9)).pack(anchor='w',pady=(4,0))
+    cards=ttk.Frame(home);cards.pack(fill='x')
+    state_cards={};state_labels=[]
+    for column,(key,label) in enumerate((('application','Aplicação Python'),('https','HTTPS corporativo'),('local_backup','Backup local'))):
+        card=ttk.Frame(cards,padding=8,style='Card.TFrame');card.grid(row=0,column=column,sticky='nsew',padx=3)
+        cards.columnconfigure(column,weight=1,uniform='summary')
+        title=ttk.Label(card,text=label,style='Panel.TLabel',font=('Segoe UI',10,'bold'));title.pack(anchor='w')
+        badge=ttk.Label(card,text='A confirmar',style='StatusNeutral.TLabel',justify='left');badge.pack(anchor='w',pady=5)
+        explanation=ttk.Label(card,style='Panel.TLabel',foreground='#516b5e',justify='left',font=('Segoe UI',9));explanation.pack(anchor='w',fill='x')
+        state_labels.extend((title,badge,explanation))
+        state_cards[key]=(badge,explanation)
+    def wrap_cards(event):
+        for widget in state_labels:widget.configure(wraplength=max(55,event.width//3-24))
+    cards.bind('<Configure>',wrap_cards)
+    callout=ttk.Frame(home,padding=9,style='Card.TFrame');callout.pack(fill='x',pady=(8,8))
+    callout_title=ttk.Label(callout,text='Conferir a instalação',style='Panel.TLabel',font=('Segoe UI',10,'bold'));callout_title.pack(anchor='w')
+    callout_detail=ttk.Label(callout,style='Panel.TLabel',foreground='#516b5e',justify='left',font=('Segoe UI',9));callout_detail.pack(fill='x',pady=(2,5))
+    callout.bind('<Configure>',lambda event:callout_detail.configure(wraplength=max(80,event.width-20)))
+    callout_button=ttk.Button(callout,text='Ver diagnóstico',style='Primary.TButton');callout_button.pack(anchor='w')
+    installation=ttk.Frame(home,padding=8,style='Card.TFrame');installation.pack(fill='x',pady=(0,4))
+    install_head=ttk.Frame(installation,style='Panel.TFrame');install_head.pack(fill='x')
+    ttk.Label(install_head,text='Instalação em execução',style='Panel.TLabel',font=('Segoe UI',10,'bold')).pack(side='left')
+    ttk.Button(install_head,text='Detalhes e caminhos',command=action(show_details)).pack(side='right')
+    install_fields=ttk.Frame(installation,style='Panel.TFrame');install_fields.pack(fill='x',pady=(4,0))
+    install_values={}
+    for column,(key,caption) in enumerate((('version','Versão em execução'),('database','Banco ativo'),('mode','Hospedagem'))):
+        install_fields.columnconfigure(column,weight=1,uniform='installation')
+        ttk.Label(install_fields,text=caption,style='Panel.TLabel',foreground='#516b5e',font=('Segoe UI',9)).grid(row=0,column=column,sticky='nw',padx=3)
+        install_values[key]=ttk.Label(install_fields,text='A confirmar',style='Panel.TLabel',justify='left',font=('Segoe UI',10,'bold'))
+        install_values[key].grid(row=1,column=column,sticky='nw',padx=3)
+    def wrap_install(event):
+        for label in install_values.values():label.configure(wraplength=max(65,event.width//3-10))
+    install_fields.bind('<Configure>',wrap_install)
+    def open_certificates():
+        __import__('certificate_center').show(win,CONFIG,can_edit=lambda:not(starting or open_pending or restarting or is_running()))
+    def go_diagnostics():
+        select_screen('Manutenção')
     def verify():
-        import preflight
-        def worker():
-            try: result=preflight.run(CONFIG,running=is_running())
-            except Exception as error: result=[preflight.item('fail','Verificação',str(error),'Consulte os logs.')]
-            win.after(0,lambda:paint_checks(result))
-        checks_title.set('Verificando…');threading.Thread(target=worker,daemon=True).start()
-    home_tile('Verificar antes de iniciar','Confere banco, administradores, cópias, ensaio de restauração, IP, porta e certificado. Roda também ao clicar em Iniciar.',verify)
-    home.winfo_children()[-1].pack_configure(before=checks_box)
-    home_tile('Testar comunicação','Confira separadamente a aplicação Python e o endereço HTTPS corporativo.',probe)
-    home_tile('Conferir instalação em execução','Versão, pasta, banco ativo, endereço, porta, cópia e recuperação da base atual.',show_details)
+        if starting or open_pending or restarting:return
+        verify_in_background(CONFIG,running=is_running())
     _,tile=screen('Acesso e rede','Acesso e rede','Contas de administrador, endereço, HTTPS e dispositivos. Alterações de hospedagem exigem servidor parado.')
     tile('Contas de administrador','Crie o primeiro administrador, redefina uma senha perdida e gere códigos de recuperação.',lambda:__import__('admin_accounts_dialog').show(win,CONFIG),True)
     tile('Trocar rede / IP e porta','Detecte a interface disponível, salve perfis locais e valide a porta.',network_profiles)
     tile('Escolher hospedagem','HTTP privado, HTTPS direto ou IIS. O modo não é alterado automaticamente.',hosting)
-    tile('Certificados HTTPS','Confira validade, identidade e confiança; importe certificado autorizado pela TI.',lambda:__import__('certificate_center').show(win,CONFIG,can_edit=lambda:not(starting or open_pending or restarting or is_running())))
+    tile('Certificados HTTPS','Confira validade, identidade e confiança; importe certificado autorizado pela TI.',open_certificates)
     tile('Conectar celulares e TVs','PCM Connect: endereço, QR Code e verificação de acesso. As TVs são pareadas na Central de Administração.',lambda:__import__('mobile_diagnostics').show(win,CONFIG))
     tile('Diagnóstico de rede','Confira IP, porta, certificado e orientações para acesso externo.',lambda:__import__('network_diagnostics').show(win,ROOT,CONFIG))
-    _,tile=screen('Dados e backups','Dados e backups','Confira a proteção atual, faça uma nova cópia ou teste a recuperação antes de trocar o banco.')
-    tile('Gerenciar banco e instalação','Primeiro acesso, troca de base, restauração ou transferência. Preserve o original.',installation_manager,True)
-    tile('Conferir última cópia','Resultado e caminho da última réplica. Use Testar recuperação para verificar se ela pode ser restaurada.',replica_status)
-    tile('Fazer backup agora','Gere uma cópia de segurança verificada.',make_backup)
-    tile('Testar recuperação','Valide e migre uma cópia temporária, sem substituir a produção.',recovery_test)
-    tile('Restaurar em arquivo separado','Crie uma cópia SQLite sem substituir o banco operacional.',recover)
-    tile('Escolher destino dos backups','Troque a pasta principal com o servidor parado; as cópias antigas permanecem.',backup_destination)
-    tile('Frequência e retenção','Intervalo, horário diário, retenção e destino secundário.',configure)
-    tile('Espaço de armazenamento','Espaço livre e quantidade máxima de cópias.',backup_storage)
-    _,tile=screen('Manutenção','Manutenção','Versões, inicialização com o Windows, logs e ferramentas técnicas.')
-    tile('Atualizar por ZIP','Use um pacote assinado com o mesmo esquema do banco. Confira o resultado da validação antes de instalar.',stage,True)
-    tile('Gerenciar versões / migrar','Use o pacote novo extraído para migrar uma cópia do banco. O banco anterior será preservado.',lambda:subprocess.Popen([sys.executable,str(ROOT/'corporate_server.py'),'gui','--gerenciador-versoes'],cwd=ROOT,creationflags=subprocess.CREATE_NO_WINDOW if os.name=='nt' else 0))
+    from backup_dashboard import mount as mount_backups
+    backups, _ = screen('Dados e backups', 'Dados e backups', 'Proteção, réplicas e recuperação da instalação.')
+    mount_backups(backups, CONFIG, backup=action(make_backup), recovery=action(recovery_test), configure=action(configure), actions=[
+        ('Conferir última cópia', action(replica_status)),
+        ('Espaço de armazenamento', action(backup_storage)),
+        ('Escolher destino dos backups', action(backup_destination)),
+        ('Restaurar em arquivo separado', action(recover)),
+        ('Gerenciar banco e instalação', action(installation_manager)),
+    ])
+    maintenance,tile=screen('Manutenção','','')
+    maintenance_head=ttk.Frame(maintenance);maintenance_head.pack(fill='x',pady=(2,8))
+    ttk.Label(maintenance_head,text='Diagnóstico e atualização',font=('Segoe UI',16,'bold')).pack(anchor='w')
+    last_summary={}
+    def current_results():
+        revision=config_revision(CONFIG)
+        checked,items=(verification[1:] if verification and verification[0]==revision else (None,[]))
+        observed={}
+        if communication and communication[0]==revision:
+            results=communication[1];started=last_summary.get('started_at')
+            if started is not None and started==results.get('started_at'):
+                for key in ('application','https'):
+                    evidence=results[key]
+                    stamp=runtime_health.parse_stamp(evidence.get('checked_at'))
+                    current=runtime_health.parse_stamp(last_summary.get(key,{}).get('checked_at'))
+                    if stamp and 0<=(dt.datetime.now(UTC)-stamp).total_seconds()<=runtime_health.HEALTH_MAX_AGE and (current is None or stamp>=current):
+                        observed[key]=evidence
+        return checked,items,observed
+    def copy_support():
+        checked,items,observed=current_results()
+        win.clipboard_clear();win.clipboard_append(dashboard.support_summary({**last_summary,**observed},items,checked))
+        feedback.set('Resumo de diagnóstico copiado para compartilhar com a TI.')
+    ttk.Button(maintenance_head,text='Copiar resumo para a TI',command=copy_support,style='Primary.TButton').pack(anchor='w',pady=(5,0))
+    checks_box=ttk.Frame(maintenance,padding=8,style='Card.TFrame');checks_box.pack(fill='x')
+    ttk.Label(checks_box,text='Verificação da instalação',style='Panel.TLabel',font=('Segoe UI',10,'bold')).pack(anchor='w')
+    checks_title=tk.StringVar(value='Aguardando verificação deste computador.')
+    ttk.Label(checks_box,textvariable=checks_title,style='Panel.TLabel',foreground='#516b5e').pack(anchor='w',pady=(3,5))
+    checks_actions=ttk.Frame(checks_box,style='Panel.TFrame');checks_actions.pack(fill='x',pady=(0,5))
+    verify_button=ttk.Button(checks_actions,text='Testar de novo',command=action(verify));verify_button.pack(side='left')
+    progress=ttk.Progressbar(checks_box,mode='indeterminate')
+    checks_table=ttk.Frame(checks_box,style='Panel.TFrame');checks_table.pack(fill='x')
+    descriptions=[];row_buttons={}
+    def wrap_checks(width):
+        for label in descriptions:label.configure(wraplength=max(135,width-270))
+    checks_table.bind('<Configure>',lambda event:wrap_checks(event.width))
+    extra_checks=False
+    rendered_rows=None
+    def toggle_checks():
+        nonlocal extra_checks
+        extra_checks=not extra_checks
+        paint_checks()
+    more_checks=ttk.Button(checks_actions,text='Mais verificações',command=toggle_checks)
+    tones={'ok':'Good','warn':'Warning','fail':'Bad','info':'Neutral'}
+    state_text={'available':'Respondendo','unavailable':'Indisponível','not_configured':'Não configurado','unverified':'A confirmar','stopped':'Parado','verified':'Cópia confirmada'}
+    state_tone={'available':'ok','unavailable':'warn','verified':'ok'}
+    def paint_checks(summary=None):
+        nonlocal rendered_rows
+        if summary is None: summary=last_summary
+        checked,items,observed=current_results()
+        if not verification_busy:
+            stamp=runtime_health.parse_stamp(checked)
+            checks_title.set('Último teste em '+stamp.astimezone().strftime('%d/%m %H:%M')+' · '+__import__('preflight').summary(items)
+                             if stamp else 'Aguardando verificação desta configuração.')
+        if items:
+            more_checks.configure(text='Recolher verificações' if extra_checks else 'Mais verificações')
+            if not more_checks.winfo_manager():more_checks.pack(side='left',padx=(5,0))
+        elif more_checks.winfo_manager():more_checks.pack_forget()
+        def state_row(key,label):
+            e=observed.get(key) or summary.get(key) or {}
+            state=e.get('state','unverified')
+            text=state_text[state];details=e.get('detail') or '';action_text=e.get('action');button='';fn=None
+            if key=='https' and state=='unavailable':
+                if e.get('code')=='tls':text='Confiança TLS a verificar'
+                button,fn='Certificados HTTPS',open_certificates
+            if key=='application':
+                details=details or {'available':'Sinal recente do supervisor para a base ativa.',
+                                    'unverified':'Aguardando sinal recente da aplicação.',
+                                    'stopped':'Conclua as verificações antes de iniciar.'}.get(state,'')
+                if state=='unavailable':
+                    details=details or 'Sem resposta local confirmada.'
+                    action_text='Confira o processo local e os logs do supervisor.'
+                    button,fn='Visualizar logs',logs_panel
+            return (label,text,state_tone.get(state,'info'),
+                    ' '.join(part for part in (details,e.get('technical'),action_text) if part),button,fn)
+        rows=[state_row('application','Aplicação Python'),state_row('https','HTTPS corporativo')]
+        db_check=next((check for check in items if check['label'] in ('Banco íntegro e na versão certa','Banco operacional')),None)
+        if db_check:
+            state=db_check['state']
+            rows.append(('Banco operacional',{'ok':'Íntegro','warn':'Atenção','fail':'Bloqueio'}[state],state,
+                         ' '.join(part for part in (db_check['detail'],db_check['fix']) if part),
+                         'Gerenciar banco' if state=='fail' else '',installation_manager if state=='fail' else None))
+        else:
+            rows.append(('Banco operacional','A confirmar','info','Use Testar de novo para verificar a integridade.','',None))
+        if items and extra_checks:
+            for check in items:
+                if check is db_check:continue
+                state=check['state'];label=check['label']
+                button,fn='',None
+                if state!='ok':
+                    if 'administrador' in label: button,fn='Contas de administrador',open_admins
+                    elif 'IP desta' in label or label.startswith(('Porta ','Hospedagem')):button,fn='Acesso e rede',open_network
+                    elif 'cópia' in label or 'restauração' in label or 'gravável' in label:button,fn='Dados e backups',open_data
+                    elif 'Certificado' in label:button,fn='Certificados HTTPS',open_certificates
+                    elif 'Autorização' in label:button,fn='Revisar configuração',configure
+                rows.append((label,{'ok':'OK','warn':'Atenção','fail':'Bloqueio'}[state],state,
+                             ' '.join(part for part in (check['detail'],check['fix']) if part and (part!=check['fix'] or state!='ok')),button,fn))
+        if rendered_rows==rows:return
+        rendered_rows=rows
+        focus=win.focus_get();focused_row=next((key for key,widget in row_buttons.items() if widget is focus),None)
+        for child in checks_table.winfo_children():child.destroy()
+        descriptions.clear();row_buttons.clear()
+        for col,title in enumerate(('Verificação','Situação','Próxima ação')):
+            ttk.Label(checks_table,text=title,style='Panel.TLabel',font=('Segoe UI',9,'bold')).grid(row=0,column=col,sticky='nw',padx=3,pady=(2,3))
+        checks_table.columnconfigure(0,weight=1)
+        checks_table.columnconfigure(2,weight=3)
+        for i,(label,text,tone,description,button,fn) in enumerate(rows,1):
+            ttk.Label(checks_table,text=label,style='Panel.TLabel',wraplength=125,justify='left').grid(row=i,column=0,sticky='nw',padx=3,pady=6)
+            ttk.Label(checks_table,text=text,style='Status'+tones[tone]+'.TLabel',wraplength=100,justify='left').grid(row=i,column=1,sticky='nw',padx=3,pady=4)
+            cell=ttk.Frame(checks_table,style='Panel.TFrame');cell.grid(row=i,column=2,sticky='ew',padx=3,pady=4)
+            desc=ttk.Label(cell,text=description or '—',style='Panel.TLabel',justify='left',foreground='#516b5e',font=('Segoe UI',9),wraplength=200)
+            desc.pack(fill='x');descriptions.append(desc)
+            if fn:
+                control=ttk.Button(cell,text=button,command=action(fn));control.pack(anchor='w',pady=(4,0))
+                row_buttons[(label,button)]=control
+        wrap_checks(checks_table.winfo_width())
+        screen_bindings['Manutenção']()
+        if focused_row:(row_buttons.get(focused_row) or verify_button).focus_set()
+    def open_network():
+        select_screen('Acesso e rede')
+    def open_data():
+        select_screen('Dados e backups')
+    def open_admins():
+        __import__('admin_accounts_dialog').show(win,CONFIG)
+
+    import update_center as update_ui
+    def signing_key_registered():
+        return (update_ui.base().parent/'config'/'release-signing-public.pem').is_file()
+    def open_versions():
+        if starting or open_pending or restarting:raise ValueError('Aguarde a operação em andamento.')
+        subprocess.Popen([sys.executable,str(ROOT/'corporate_server.py'),'gui','--gerenciador-versoes'],cwd=ROOT,creationflags=subprocess.CREATE_NO_WINDOW if os.name=='nt' else 0)
+    def migration_requirements():
+        if signing_key_registered():
+            messagebox.showinfo('Requisitos de migração','A política de assinatura local exige um procedimento autorizado pela TI. Ensaie em uma cópia verificada do banco. A atualização automática por ZIP exige o mesmo esquema e não migra a base.',parent=win)
+            return
+        open_versions()
+    update_panel=ttk.Frame(maintenance,padding=8,style='Card.TFrame');update_panel.pack(fill='x',pady=(8,3))
+    ttk.Label(update_panel,text='Atualizar ou migrar',style='Panel.TLabel',font=('Segoe UI',10,'bold')).pack(anchor='w')
+    signing_policy=ttk.Label(update_panel,text='Assinatura Ed25519 obrigatória',style='StatusNeutral.TLabel');signing_policy.pack(anchor='w',pady=(4,5))
+    update_cards=ttk.Frame(update_panel,style='Panel.TFrame');update_cards.pack(fill='x')
+    update_values={}
+    update_buttons={}
+    for column,(key,label,button_name,fn) in enumerate((('archive','Atualizar por ZIP','Selecionar ZIP assinado',stage),
+                                                       ('migration','Migrar o esquema','Ver requisitos de migração',migration_requirements))):
+        update_cards.columnconfigure(column,weight=1,uniform='updates')
+        option=ttk.Frame(update_cards,style='Card.TFrame',padding=6);option.grid(column=column,row=0,sticky='nsew',padx=2)
+        ttk.Label(option,text=label,style='Panel.TLabel',font=('Segoe UI',10,'bold')).pack(anchor='w')
+        badge=ttk.Label(option,style='StatusNeutral.TLabel',justify='left');badge.pack(anchor='w',pady=(4,0))
+        description=ttk.Label(option,style='Panel.TLabel',justify='left',foreground='#516b5e',font=('Segoe UI',9),wraplength=200)
+        description.pack(fill='x',pady=4)
+        update_buttons[key]=ttk.Button(option,text=button_name,command=action(fn));update_buttons[key].pack(anchor='w')
+        update_values[key]=(badge,description)
+    def wrap_options(event):
+        for labels in update_values.values():
+            for widget in labels:widget.configure(wraplength=max(65,event.width//2-20))
+    update_cards.bind('<Configure>',wrap_options)
     tile('Inicialização com Windows','Conta, partida após login ou ao ligar; consulte e teste a tarefa.',startup_settings)
     tile('Visualizar logs','Filtre mensagens de erro e alertas do supervisor.',logs_panel)
-    tile('Detalhes e caminhos','Copie os caminhos completos, versão e mensagens técnicas para a TI.',show_details)
     tile('Histórico de configurações','Consulte os arquivos de configuração anteriores.',config_history)
     tile('Abrir pasta de logs','Acesse os arquivos técnicos diretamente.',open_logs)
     tile('Homologação independente','Abra o iniciador de testes em ambiente separado.',homolog)
     tile('Manual de utilização','Abra o guia do projeto.',lambda:os.startfile(str(ROOT/'MANUAL_GERAL_PCM.html')) if os.name=='nt' else webbrowser.open((ROOT/'MANUAL_GERAL_PCM.html').as_uri()))
+
+    def paint_status(summary):
+        nonlocal last_summary
+        last_summary=summary
+        checked,items,observed=current_results()
+        def set_badge(label,state,tone):
+            label.configure(text=state,style='Status'+tones[tone]+'.TLabel')
+        for key,(badge,caption) in state_cards.items():
+            value=observed.get(key) or summary[key];state=value['state']
+            set_badge(badge,state_text[state],state_tone.get(state,'info'))
+            timestamp=runtime_health.parse_stamp(value.get('checked_at'))
+            signal=timestamp.astimezone().strftime('Verificado em %d/%m às %H:%M.') if timestamp else ''
+            text=value.get('detail') or signal or 'Aguardando confirmação do servidor.'
+            caption.configure(text=(signal+'\n'+text if key=='local_backup' and signal and text!=signal else text))
+        checked_at=runtime_health.parse_stamp(summary.get('observed_at'))
+        checked_label.set('Verificando instalação…' if verification_busy else
+                          'Painel atualizado às '+checked_at.astimezone().strftime('%H:%M') if checked_at else 'Aguardando sinal da instalação')
+        install_values['version'].configure(text=summary['running_version'] or 'A confirmar')
+        active=Path(summary['active_database']).name if summary['active_database'] else ''
+        schema=summary.get('active_schema')
+        if schema is None and active:
+            active_check=next((c for c in items if type(c.get('schema')) is int and c.get('database_id')==summary.get('active_database_id')),None)
+            if active_check:schema=active_check['schema']
+        if type(schema) is int:active+=' · esquema '+str(schema)
+        install_values['database'].configure(text=active or 'A confirmar')
+        install_values['mode'].configure(text=summary['mode'])
+        https=(observed.get('https') or summary['https'])
+        pending=summary['update_state']=='pending'
+        if pending:
+            next_step=('Resolver atualização pendente',summary['next_action'],'Abrir Central de atualizações',stage)
+        elif summary['application']['state']=='stopped':
+            next_step=('Conferir a instalação antes de iniciar',summary['next_action'],'Ver diagnóstico',go_diagnostics)
+        elif (observed.get('application') or summary['application'])['state']!='available':
+            next_step=('Conferir a aplicação Python','Confira o teste local e os logs do supervisor.','Ver diagnóstico',go_diagnostics)
+        elif https['state']=='unavailable':
+            next_step=('Investigar a comunicação HTTPS',https['detail']+' '+https['action'],'Ver diagnóstico HTTPS',go_diagnostics)
+        elif summary['local_backup']['state']=='unverified' and summary['configured_database']:
+            next_step=('Conferir a proteção da base',summary['local_backup'].get('action','Abra Dados e backups.'),'Ver dados e backups',open_data)
+        else:
+            next_step=('Acompanhar a instalação',summary['next_action'],'Ver diagnóstico',go_diagnostics)
+        title,body,button,fn=next_step
+        callout_title.configure(text=title);callout_detail.configure(text=body)
+        callout_button.configure(text=button,command=action(fn))
+        has_key=signing_key_registered()
+        signing_policy.configure(text='Política de assinatura ativa · chave registrada' if has_key else 'Assinatura obrigatória · chave da TI a configurar')
+        badge,desc=update_values['archive']
+        set_badge(badge,'Recuperação pendente' if pending else 'Aguardando pacote' if has_key else 'Chave da TI necessária','warn' if pending or not has_key else 'info')
+        requirement='Assinatura Ed25519 válida e esquema igual ao do banco.' if schema is None else 'Assinatura Ed25519 válida e esquema '+str(schema)+', igual ao do banco ativo.'
+        desc.configure(text=requirement)
+        update_buttons['archive'].configure(text='Recuperar atualização' if pending else 'Selecionar ZIP assinado')
+        badge,desc=update_values['migration']
+        set_badge(badge,'Procedimento da TI' if has_key else 'Migração em cópia','warn' if has_key else 'info')
+        desc.configure(text='Ensaie em uma cópia do banco. Solicite o procedimento assinado à TI.' if has_key else 'Abra o gerenciador para verificar compatibilidade e migrar uma cópia do banco.')
+        paint_checks(summary)
     select_screen('Visão geral')
     win.after(600,verify)
     ttk.Label(body,textvariable=feedback_preview,foreground='#516b5e',font=('Segoe UI',9)).pack(fill='x',pady=(3,0))
@@ -1129,71 +1398,29 @@ def gui(bootstrap=False, ip=None, manager=False, suppress_auto=False):
     # Avoid repeated integrity checks in the UI polling loop.
     def refresh():
         nonlocal open_pending
-        busy=starting or open_pending or restarting
         db_display.set(dashboard.configured_database(CONFIG))
         running=is_running()
+        busy=starting or open_pending or restarting
         for name,button in quick_buttons.items():
-            disabled=busy or (name=='Iniciar' and running) or (name in ('Parar','Reiniciar','Abrir PCM') and not running)
+            disabled=busy or (name=='Iniciar' and (running or verification_busy)) or (name=='Abrir PCM' and not running)
             button.configure(state='disabled' if disabled else 'normal')
+        for name in ('Copiar URL','Reiniciar','Parar'):
+            more_menu.entryconfigure(name,state='disabled' if busy or (name!='Copiar URL' and not running) else 'normal')
         if starting or restarting:
-            win.after(3000,refresh); return
+            win.after(3000,refresh);return
         if open_pending and launch_proc is not None and launch_proc.poll() is not None:
-            open_pending=False; status.set('Configuração pendente'); detail.set('Processo Python encerrou durante a partida (código '+str(launch_proc.returncode)+'). Consulte Logs e Diagnóstico.'); win.after(3000,refresh); return
-        if open_pending and time.time()-launched_at>120:
-            open_pending=False
-        if status.get()=='Configuração pendente' and not is_running():
-            win.after(3000,refresh); return
-        try:
-            raw=json.loads(CONFIG.read_text(encoding='utf-8-sig')); active_db=corporate_setup.resolve_path(raw['db'],CONFIG.parent);p=active_db.parent/'corporate'/'state.json'; st=json.loads(p.read_text()); fresh=time.time()-st['heartbeat']<90
-            database_id=dashboard.database_identity(active_db)
-            same_generation=st.get('database_id')==database_id
-            if running and not same_generation:fresh=False
-            if open_pending and st['started']<launched_at-1:
-                win.after(3000,refresh); return
-            status.set(st['status'] if fresh and running else 'Sem sinal recente' if running else 'Parado');
-            values['mode'].set({'direct':'Direct HTTPS','iis':'IIS','http':'Direct HTTP'}.get(raw.get('mode'),'—'))
-            values['uptime'].set(dashboard.elapsed(time.time()-st['started']) if running and fresh else '—')
-            values['heartbeat'].set(str(max(0,int(time.time()-st['heartbeat'])))+' s desde sinal' if running and fresh else 'Sem sinal')
-            values['backup'].set('Sem réplica confirmada')
-            b={}
-            info=(st['origin'] if running else raw.get('origin','—'))+'  •  Reinícios: '+str(st['restarts'])+'\nPainel: '+window_version()+' | Supervisor: '+str(st.get('version','não identificado'))+'\nBase ativa: '+str(active_db)+'\nGeração: '+database_id+'\nCódigo em execução: '+str(st.get('code_root','—'))+'\n'+st.get('detail','')
-            if raw.get('replica'):
-                try:
-                    b=json.loads((p.parent/'onedrive_backup.json').read_text(encoding='utf-8'));
-                    if not b.get('file') or not Path(b['file']).resolve().is_relative_to(Path(raw['replica']).resolve()): raise ValueError('Destino alterado')
-                    values['backup'].set(dashboard.backup_caption(b,raw['replica'],database_id));
-                    if backup_engine.status_matches(b,database_id):
-                        info+='\nRéplica: '+('cópia gravada ' if b.get('ok') else 'falha na última tentativa; última cópia ')+b.get('last_success','—')+' (UTC)\nSnapshot local: '+b.get('local_copy','—')
-                    else:info+='\nRéplica: sem confirmação para a geração atual.'
-                except (OSError,ValueError): info+='\nRéplica: aguardando primeira cópia.'
-            drill_info=None
-            try: drill_info=json.loads((p.parent/'restore_drill.json').read_text(encoding='utf-8'))
-            except (OSError,ValueError): pass
-            values['drill'].set(dashboard.drill_caption(drill_info,database_id))
-            if backup_engine.status_matches(drill_info,database_id):info+='\nEnsaio: '+drill_info.get('detail','')+'\nCópia ensaiada: '+drill_info.get('file','—')
-            if st.get('backup_job',{}).get('running') and fresh:
-                job=st['backup_job'];values['backup'].set('Copiando · '+str(job['elapsed_seconds'])+' s')
-            if st.get('certificate'): info+='\nTLS: '+lifecycle.describe(st['certificate'])
-            summary=dashboard.runtime_summary({**raw,'db':str(active_db)},st,root=ROOT,version=window_version(),
-                                              running=running,database_id=database_id,backup=b,drill=drill_info,
-                                              update=dashboard.update_summary(ROOT))
-            runtime_context.set(dashboard.runtime_text(summary));runtime_next.set(summary['next_action'])
-            for key in ('application','https','local_backup'):
-                values[key].set(dashboard.health_caption(summary[key]))
-            values['version'].set(summary['running_version'] or 'Não confirmada')
-            values['update'].set(summary['update'])
-            detail.set(info)
-            if open_pending and fresh and st['started']>=launched_at-1 and st['status']=='Online':
-                open_pending=False; webbrowser.open(st['origin'])
-            elif open_pending and time.time()-launched_at>120: open_pending=False
-        except Exception:
-            if not open_pending and status.get()!='Configuração pendente':
-                status.set('Parado / não configurado'); [v.set('—') for v in values.values()]; detail.set('Em Dados e backups, escolha Gerenciar banco e instalação. Em Acesso e rede, revise IP e porta.')
-                summary=dashboard.read_runtime_summary(CONFIG,ROOT,window_version(),running)
-                runtime_context.set(dashboard.runtime_text(summary));runtime_next.set(summary['next_action'])
-                for key in ('application','https','local_backup'):
-                    values[key].set(dashboard.health_caption(summary[key]))
-                values['update'].set(summary['update'])
+            open_pending=False;status.set('Configuração pendente')
+            detail.set('Processo Python encerrou durante a partida (código '+str(launch_proc.returncode)+'). Consulte os logs e o diagnóstico.')
+        if open_pending and time.time()-launched_at>120:open_pending=False
+        summary=dashboard.read_runtime_summary(CONFIG,ROOT,window_version(),running)
+        runtime_context.set(dashboard.runtime_text(summary))
+        paint_status(summary)
+        if not open_pending and not (status.get()=='Configuração pendente' and not running):
+            status.set(summary['state'])
+            info=runtime_context.get().splitlines()
+            detail.set('\n'.join([info[1]+'  •  '+info[2],info[3],summary['supervisor_detail']]))
+        if open_pending and summary['ready'] and isinstance(summary['started_at'],(int,float)) and summary['started_at']>=launched_at-1:
+            open_pending=False;webbrowser.open(summary['address'])
         win.after(3000,refresh)
     refresh()
     import installation_lifecycle as install_life

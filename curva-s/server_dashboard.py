@@ -42,9 +42,10 @@ def drill_caption(record,database_id):
     return ('Validado' if record.get('ok') else 'Falhou')+' · '+stamp
 
 
-def database_identity(path):
+def database_identity(path, *, interactive=False):
     import storage
     with storage.readonly(path) as db:
+        if interactive: db.execute('PRAGMA busy_timeout=100')
         row=db.execute('SELECT value FROM database_identity WHERE id=1').fetchone()
     return str(row[0]) if row else ''
 
@@ -119,7 +120,9 @@ def runtime_summary(config,state,*,root,version,running,database_id,backup=None,
     fresh=bool(running and generation and binding and 0<=age<90)
     status='Parado'
     if running:
-        status='Pronto' if fresh and state.get('status')=='Online' else 'Iniciando' if fresh and state.get('status')=='Iniciando' else 'Verificar'
+        transitions=('Iniciando','Reiniciando','Renovando TLS','Reiniciando TLS','Encerrando','Encerramento pendente','Finalizando cópia','Backup final')
+        phase=state.get('status') if fresh else None
+        status='Pronto' if phase=='Online' else phase if phase in transitions else 'Verificar'
     if update.get('state')=='pending':status='Atualização pendente'
     observed=dt.datetime.fromtimestamp(now,dt.timezone.utc)
     application=dict(state=('available' if status=='Pronto' else 'unavailable' if fresh and state.get('status')=='Verificar'
@@ -134,18 +137,22 @@ def runtime_summary(config,state,*,root,version,running,database_id,backup=None,
     elif running and not fresh:action='Confira a instalação e teste a comunicação. O sinal disponível não confirma esta base em execução.'
     elif status=='Pronto' and https['state']=='unavailable':
         action='Aplicação Python disponível. '+https['detail']+' '+https['action']
-    elif status=='Pronto':action='Servidor respondendo. Use Testar comunicação para conferir o acesso deste computador.'
+    elif status=='Pronto':action='Servidor respondendo. Use Testar de novo no diagnóstico para conferir o acesso deste computador.'
     elif running:action='Consulte a mensagem de estado e os logs antes de retomar a operação.'
     if update.get('state')=='pending':action=update.get('action','Conclua ou recupere a atualização pendente.')
     return dict(state=status,ready=status=='Pronto',fresh=fresh,next_action=action,
                 panel_version=str(version),running_version=str(state.get('version','')) if fresh else '',
                 installation=str(Path(root).resolve()),code_root=str(state.get('code_root','')) if fresh else '',
                 configured_database=str(configured or ''),active_database=str(configured) if fresh else '',
+                active_database_id=database_id if fresh else '',started_at=state.get('started') if fresh else None,
+                supervisor_detail=str(state.get('detail') or '') if fresh else '',
+                active_schema=state.get('schema') if fresh and type(state.get('schema')) is int else None,
+                observed_at=runtime_health.utc_stamp(observed),
                 address=str(state.get('origin') if fresh else config.get('origin') or ''),
                 port=config.get('port'),mode={'direct':'HTTPS direto','iis':'IIS','http':'HTTP privado'}.get(config.get('mode'),'Não configurado'),
                 application=application,https=https,local_backup=local_backup,backup=backup_caption(backup,config.get('replica',''),database_id),
                 recovery=drill_caption(drill,database_id),update=update.get('label','Sem atualização registrada'),
-                update_stamp=update.get('stamp',''))
+                update_stamp=update.get('stamp',''),update_state=update.get('state',''))
 
 
 def health_caption(evidence):
@@ -157,6 +164,39 @@ def health_caption(evidence):
     text=label+(' · '+when.astimezone().strftime('%d/%m %H:%M') if when else '')
     age=evidence.get('age_seconds')
     return text+(' · há '+elapsed(age) if age is not None else '')
+
+
+def support_summary(summary, checks, checked_at=None):
+    """Clipboard report for sharing, using only known categories and bounded versions."""
+    import re
+    import runtime_health
+    fields={'application':'Aplicação Python','https':'HTTPS corporativo','local_backup':'Backup local'}
+    states={'available':'Disponível','unavailable':'Indisponível','verified':'Cópia verificada',
+            'unverified':'A confirmar','not_configured':'Não configurado','stopped':'Parado'}
+    lines=['PCM Server | Resumo para a TI']
+    for key,label in (('panel_version','Painel'),('running_version','Versão em execução')):
+        value=summary.get(key,'')
+        version=r'\d{1,4}(?:\.\d{1,4}){1,3}'
+        if isinstance(value,str) and re.fullmatch(version+rf'(?: \| técnica {version})?(?: — pré-homologação)?',value):
+            lines.append(f'{label} – {value}')
+    mode=summary.get('mode')
+    if mode in ('HTTPS direto','IIS','HTTP privado'): lines.append('Hospedagem – '+mode)
+    for key,label in fields.items():
+        lines.append(label+' – '+states.get(summary.get(key,{}).get('state'),'A confirmar'))
+    cause=summary.get('https',{}).get('code')
+    if isinstance(cause,str) and cause in runtime_health.HTTPS_CAUSES:
+        lines.append(runtime_health.HTTPS_CAUSES[cause][0])
+    stamp=runtime_health.parse_stamp(checked_at)
+    if stamp:
+        lines.append('Verificação da instalação – '+stamp.astimezone().strftime('%d/%m/%Y %H:%M %Z'))
+        counts={state:sum(check.get('state')==state for check in checks) for state in ('ok','warn','fail')}
+        lines.append('{ok} aprovadas · {warn} alertas · {fail} bloqueios'.format(**counts))
+        for check in checks:
+            label=check.get('label')
+            if label in ('Banco íntegro e na versão certa','Configuração da instalação','Autorização da TI registrada','Certificado HTTPS'):
+                level={'ok':'OK','warn':'Atenção','fail':'Bloqueio'}.get(check.get('state'),'A confirmar')
+                lines.append(label+' – '+level)
+    return '\n'.join(lines)
 
 
 def runtime_text(summary):
@@ -175,6 +215,7 @@ def runtime_text(summary):
            f"Ensaio da base: {summary['recovery']}",
            f"Atualização: {summary['update']}"+(f" · {summary['update_stamp']}" if summary['update_stamp'] else ''),
            summary['next_action']]
+    if summary.get('supervisor_detail'): lines.append(summary['supervisor_detail'])
     return '\n'.join(lines)
 
 
@@ -192,7 +233,7 @@ def read_runtime_summary(config_path,root,version,running):
                 result=json.loads((folder/name).read_text(encoding='utf-8'))
                 return result if isinstance(result,dict) else {}
             except (OSError,ValueError):return {}
-        try:identity=database_identity(config['db'])
+        try:identity=database_identity(config['db'],interactive=True)
         except (OSError,ValueError,KeyError,TypeError,sqlite3.Error):identity=''
         return runtime_summary(config,read('state.json'),root=root,version=version,running=running,database_id=identity,
                                backup=read('onedrive_backup.json'),drill=read('restore_drill.json'),update=update_summary(root))

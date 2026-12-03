@@ -2,13 +2,16 @@
 
 Antes, uma falha de partida aparecia como um texto longo no topo do painel. Agora cada condição vira um item com
 situação (`ok`, `warn`, `fail`), o que foi visto e o que fazer. `fail` impede a partida; `warn` só avisa.
-Nada aqui altera arquivos, rede ou banco: só lê.
+A verificação consulta a configuração e testa a escrita da réplica com um arquivo temporário exclusivo.
 """
+import argparse
 import datetime as dt
 import json
 from pathlib import Path
 import socket
 import sys
+import tempfile
+from urllib.parse import urlsplit
 
 UTC = dt.timezone.utc
 
@@ -59,7 +62,7 @@ def run(config_path, *, running=False, now=None, port_probe=None):
         return checks
     checks.append(item('ok' if raw.get('approved_by_it') is True else 'fail', 'Autorização da TI registrada',
                        '' if raw.get('approved_by_it') is True else 'corporate.json sem approved_by_it.',
-                       'Manutenção → Configuração completa: confirme a autorização.'))
+                       'Confirme a autorização na configuração da instalação.'))
     try:
         db = corporate_setup.resolve_path(raw['db'], config_path.parent)
     except (KeyError, TypeError, ValueError):
@@ -81,9 +84,10 @@ def run(config_path, *, running=False, now=None, port_probe=None):
             accounts = conn.execute('SELECT count(*) FROM users').fetchone()[0]
             logins = [row[0] for row in conn.execute('SELECT name FROM users')]
         size = db.stat().st_size / 1e6
-        checks.append(item('ok' if schema == storage.SCHEMA_VERSION else 'fail', 'Banco íntegro e na versão certa',
-                           f'{db.name} · {size:.1f} MB · esquema {schema} · geração {database_id[:8]}',
-                           '' if schema == storage.SCHEMA_VERSION else 'Gerenciar banco e instalação → Iniciar projeto a partir de backup (migração em cópia).'))
+        checks.append({**item('ok' if schema == storage.SCHEMA_VERSION else 'fail', 'Banco íntegro e na versão certa',
+                              f'{db.name} · {size:.1f} MB · esquema {schema} · geração {database_id[:8]}',
+                              '' if schema == storage.SCHEMA_VERSION else 'Gerenciar banco e instalação → Iniciar projeto a partir de backup (migração em cópia).'),
+                       'schema':schema,'database_id':database_id})
         if accounts == 0:
             checks.append(item('fail', 'Existe ao menos um administrador', 'Banco sem nenhuma conta.', 'Acesso e rede → Contas de administrador.'))
         elif not admins:
@@ -110,12 +114,12 @@ def run(config_path, *, running=False, now=None, port_probe=None):
     if not replica:
         checks.append(item('fail', 'Destino das cópias de segurança', 'Não configurado.', 'Dados e backups → Escolher destino dos backups.'))
     else:
-        target = Path(replica)
+        target = corporate_setup.resolve_path(replica, config_path.parent)
         writable = target.is_dir()
         if writable:
-            probe = target / '.pcm-preflight'
             try:
-                probe.write_text('ok'); probe.unlink()
+                with tempfile.NamedTemporaryFile(mode='wb',dir=target,prefix='.pcm-preflight-') as probe:
+                    probe.write(b'ok')
             except OSError:
                 writable = False
         checks.append(item('ok' if writable else 'warn', 'Destino das cópias gravável', str(target),
@@ -144,6 +148,15 @@ def run(config_path, *, running=False, now=None, port_probe=None):
     else:
         checks.append(item('warn', 'Ensaio de restauração', 'A geração atual ainda não foi ensaiada.', 'Roda ao iniciar uma nova geração e semanalmente com o servidor ligado.'))
     mode, bind, port = raw.get('mode'), raw.get('bind', '127.0.0.1'), raw.get('port')
+    try:
+        from deployment import operational_origin
+        if mode not in ('direct','http','iis') or type(port) is not int or not 1<=port<=65535:
+            raise ValueError('Informe o modo de hospedagem e uma porta válida.')
+        origin=operational_origin(raw.get('origin') or '',mode,bind)
+        if mode in ('direct','http') and (urlsplit(origin).port or (443 if mode=='direct' else 80))!=port:
+            raise ValueError('A porta da origem deve ser a porta do servidor.')
+    except (argparse.ArgumentTypeError,TypeError,ValueError) as error:
+        checks.append(item('fail','Hospedagem configurada',str(error),'Acesso e rede → Escolher hospedagem.'))
     if mode in ('direct', 'http') and bind not in ('127.0.0.1', '0.0.0.0'):
         try:
             present = bind in corporate_setup.detect_ips()
@@ -151,7 +164,7 @@ def run(config_path, *, running=False, now=None, port_probe=None):
             present = True
         checks.append(item('ok' if present else 'fail', 'Endereço IP desta máquina', bind,
                            '' if present else 'O IP mudou. Acesso e rede → Trocar rede / IP e porta (o certificado e o QR acompanham).'))
-    if isinstance(port, int) and not running:
+    if type(port) is int and 1<=port<=65535 and not running:
         free = (port_probe or _port_free)(bind if mode != 'iis' else '127.0.0.1', port)
         checks.append(item('ok' if free else 'fail', f'Porta {port} livre', '' if free else 'Outro programa já usa a porta.',
                            '' if free else 'Feche a outra instância (PCM_Parar) ou escolha outra porta.'))

@@ -22,3 +22,15 @@ class Dashboard(unittest.TestCase):
   short=compact_line(path,52)
   self.assertEqual(len(short),52);self.assertTrue(short.startswith('Banco configurado:'));self.assertTrue(short.endswith('oficina.sqlite3'));self.assertIn('…',short)
   self.assertEqual(compact_line('Texto curto',52),'Texto curto')
+
+ def test_support_summary_excludes_paths_users_and_untrusted_text(self):
+  from server_dashboard import support_summary
+  secret='C:/Local/segredo.sqlite3 Operador Teste pcm.interno.test'
+  summary=dict(panel_version='16.4.0',running_version=secret,mode='IIS',active_database=secret,address=secret,
+               https=dict(state='unavailable',code='tls',detail=secret),application=dict(state='available',technical=secret))
+  checks=[dict(state='ok',label='Banco íntegro e na versão certa',detail=secret),dict(state='warn',label=secret,detail=secret)]
+  message=support_summary(summary,checks,'2026-06-01T12:00:00+00:00')
+  self.assertIn('O certificado apresentado pelo endereço corporativo não foi validado.',message)
+  self.assertIn('16.4.0',message)
+  self.assertIn('Banco íntegro e na versão certa – OK',message)
+  self.assertNotIn(secret,message)

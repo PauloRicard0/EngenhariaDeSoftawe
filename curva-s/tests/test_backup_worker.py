@@ -85,7 +85,7 @@ class BackupStatusTests(unittest.TestCase):
             store.user('admin','Senha-comprida-123','administrador')
             replica=root/'replica';replica.mkdir()
             config=root/'corporate.json'
-            config.write_text(json.dumps(dict(approved_by_it=True,db=str(path),replica=str(replica),mode='iis',port=8099)))
+            config.write_text(json.dumps(dict(approved_by_it=True,db=str(path),replica=str(replica),mode='iis',origin='https://pcm.office.test',port=8099)))
             now=dt.datetime.now(dt.timezone.utc)
             status=dict(ok=True,database_id='0'*32,stamp=now.isoformat(),last_success=now.isoformat(),file=str(replica/'copy.sqlite3'))
             folder=root/'corporate';folder.mkdir()

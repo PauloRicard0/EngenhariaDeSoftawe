@@ -140,7 +140,7 @@ def corporate_status(mode, probe, now=None):
     status = probe.get('http_status')
     if probe.get('code') == 'http' and type(status) is int and 100 <= status <= 599:
         detail = f'O endereço corporativo retornou HTTP {status} em /healthz.'
-    return dict(state='unavailable', checked_at=utc_stamp(checked), detail=detail, action=action)
+    return dict(state='unavailable', checked_at=utc_stamp(checked), code=probe.get('code'), detail=detail, action=action)
 
 
 def _catalog_tail(folder):

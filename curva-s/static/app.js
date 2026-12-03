@@ -58,16 +58,17 @@ import {executiveSummary,deliverySeries,deliveryGroupsAt,deliveryPeriod} from '/
 import {groupPerformance,groupPerformanceCards,groupPhysical,groupWeeklyMatrix,groupTimeline} from '/group-performance.js';
 import {activeImpediments,impedimentsByFleet,impedimentLabel} from '/impediments.js';
 import {operationalMetrics,permanenceTone,activityTone} from '/operational-metrics.js';
-import {completedFleets,completionDelay,groupCompletedFleets} from '/completed.js';
+import {completedFleets,completionDelay,completionRange,groupCompletedFleets} from '/completed.js';
 import {TV_SECTIONS as BASE_TV_SECTIONS,frameAt,mountTvLayout,tvPageKey} from '/tv-layout.js';
 import {EXECUTIVE_TV,expandPlaylist,configuredPlaylist,normalizeTv,TV_PROFILES,applyTvProfile,tvFreshness,scheduledPlaylist,cardSettings} from '/tv-preferences.js';
 import {fleetHistory} from '/fleet-history.js';
 const TV_SECTIONS={...BASE_TV_SECTIONS,...EXECUTIVE_TV};
-const COSTS_TV_REPORTS=[['costs-groups','Grupos e desvios',tvCostGroups],['costs-equipment','Equipamentos mais caros',tvCostEquipment]];
-import {formatMoney,mountPhysicalChart,physicalTableRows,shortMoney} from '/physical-chart.js';
+const COSTS_TV_REPORTS=[['costs-groups','Grupos e desvios',tvCostGroups,'showCostGroups'],
+ ['costs-equipment','Equipamentos mais caros',tvCostEquipment,'showCostEquipment']];
+import {formatMoney,mountPhysicalChart,physicalTableRows} from '/physical-chart.js';
 import {csvCell} from './csv.js';
 import {WINDOW_SOURCES,costStatus,parseMoney,summarize} from '/costs.js';
-import {compareBars,importSummary,paretoChart,percentText,rankBars,statusChip,tvCostEquipment,tvCostGroups} from '/cost-views.js';
+import {compareBars,costOverview,importSummary,paretoChart,percentText,rankBars,statusChip,toggleCostOverviewRows,tvCostEquipment,tvCostGroups} from '/cost-views.js';
 import {icon,iconGroups,paths} from '/icons.js';
 import {boxArt,classLook,fleetArt,officeArt,setClassLooks} from '/office-icons.js';
 import {autoModel,shapeSvg} from '/office-shapes.js';
@@ -826,9 +827,8 @@ function nav(){
  const [baseTitle,baseSub]=p==='office'&&!tvMode?officeHeading():p==='week'&&!tvMode&&canApproved()&&location.hash==='#cronograma-reforma'?['Cronograma aprovado','Referência do planejamento da reforma.']:headings[p];
  const copy=data.layout?.page_texts?.[p==='week'&&!tvMode&&location.hash==='#cronograma-reforma'&&canApproved()?'cronograma-reforma':p]||{};
  document.title=(copy.title||baseTitle)+' | PCM Maity';
- const title=esc(copy.title||baseTitle), sub=esc(copy.description||baseSub);
+ const title=esc(copy.title||baseTitle), sub=esc(copy.description||(p==='planning'?'':baseSub));
  const action=p==='curve'&&canView('actions')&&can('edit')&&data.tasks.length?btn('Apontar atividades','open-actions','edit','primary'):
- p==='planning'&&can('config')?btn('Cadastrar atividade','task','plus','primary'):
  p==='finance'&&can('finance')?btn('Cadastrar lançamento','finance','plus','primary'):
  p==='office'&&can('edit')&&plan().some(r=>r.box)?btn('Registrar troca de frota','substitution','swap','primary'):'';
  const navPage=!tvMode&&p==='week'&&location.hash==='#cronograma-reforma'&&canApproved()?'cronograma-reforma':p;
@@ -847,7 +847,7 @@ function nav(){
     <strong>PCM</strong><span class="brand-name">Planejamento e Controle da Manutenção</span><small>${projectUnit}</small></span></div>
    <nav class="side-pages" aria-label="Navegação principal">${modules.map(([group,...links])=>
     `<div class="nav-group">${group}</div>${navigationLinks(visibleRoutes(links.filter(([id])=>canView(id)),navPage,data.layout?.optional_modules),navPage,sideLink)}`).join('')}</nav>
-   <div class="side-foot">${btn('Minhas preferências','menu-personal-settings','palette','side-phone-only')}${btn(theme==='dark'?'Tema claro':'Tema escuro','menu-theme',theme==='dark'?'sun':'moon','side-phone-only')}${btn('Alterar minha senha','change-password','lock','','aria-label="Alterar minha senha"')}${btn('Sair','logout','exit','','aria-label="Sair"')}</div>
+   <div class="side-foot">${availableTvPages().length?btn('Modo TV','menu-tv-start','tv','side-phone-only'):''}${btn('Minhas preferências','menu-personal-settings','palette','side-phone-only')}${btn(theme==='dark'?'Tema claro':'Tema escuro','menu-theme',theme==='dark'?'sun':'moon','side-phone-only')}${btn('Alterar minha senha','change-password','lock','','aria-label="Alterar minha senha"')}${btn('Sair','logout','exit','','aria-label="Sair"')}</div>
   </aside>
   <div class="workspace" data-page="${p}">
    <header class="top">
@@ -934,6 +934,7 @@ function render(officeView){
  if(location.hash&&location.hash.slice(1)!==page()&&!(page()==='settings'&&location.hash.startsWith('#settings/'))&&!(page()==='week'&&WEEK_AREAS.has(location.hash.slice(1))&&(location.hash!=='#cronograma-reforma'||canApproved())))
   window.history.replaceState(null,'','#'+page());
  const prevContent=root.querySelector('#content');
+ const tvDeckFocused=tvMode&&prevContent?.classList.contains('tv-deck')&&prevContent.contains(document.activeElement);
  const officeFocused=page()==='office'&&!tvMode?captureOfficeFocus(prevContent):null;
  const agendaScroll=page()==='week'&&!tvMode?captureAgendaScroll(prevContent?.querySelector('#routine-view')):null;
  const officeFolds=page()==='office'&&!tvMode&&prevContent?.querySelector('#office-digital-inspector')?{id:selectedBox+'|'+selected,open:[...prevContent.querySelectorAll('.office-inspector-fold')].map(d=>d.open)}:null;
@@ -993,12 +994,16 @@ function render(officeView){
   }
   const title=menus.flatMap(group=>group.slice(1)).find(([id])=>id===page())?.[1]||'';
   prepareTvDeck(content,title,tvMode.restore||keepFrame);
+  if(tvDeckFocused)content.focus({preventScroll:true});
   for(const el of content.querySelectorAll(scrollSelector))if(savedScroll.has(scrollKey(el)))el.scrollTop=savedScroll.get(scrollKey(el));
   delete tvMode.restore;
  }
  if(page()==='executive'&&content.querySelector('#executive-delivery-chart'))mountExecutiveDelivery(content);
  if(page()==='executive'&&!tvMode)void mountExecutiveFinance(content);
- if(page()==='planning')markPartialFleets(content);
+ if(page()==='planning'){
+  markPartialFleets(content);
+  void mountPlanningReview(content);
+ }
  if(page()==='costs')hydrateCosts(content);
  const reliabilityAdmin=content.querySelector('#admin-reliability');
  if(reliabilityAdmin||(page()==='reliability'&&!tvMode)){
@@ -1072,19 +1077,20 @@ function restartTvTimer(frame){if(tvMode)tvMode.nextAt=Date.now()+tvDwell(frame)
 function tvHold(){tvMode.holdUntil=Date.now()+tvIdle();}
 function tvAdvance(direction=1,focus){
  const deck=tvDeck();
- if(!deck)return;
- const activeTitle=frameAt(tvFrames,deck.scrollTop)?.title;
- const board=[...deck.querySelectorAll('.tv-box-screen')].find(el=>el.closest('.tv-slide')?.dataset.title===activeTitle);
+ if(!deck||!tvFrames.length)return;
+ const active=frameAt(tvFrames,deck.scrollTop);
+ const board=[...deck.querySelectorAll('.tv-box-screen')].find(el=>el.closest('.tv-slide')?.dataset.title===active.title);
  if(board){
   const columns=[...board.querySelectorAll('[data-tv-box-column]')];
   const canScroll=columns.some(el=>direction>0?el.scrollTop<el.scrollHeight-el.clientHeight-3:el.scrollTop>3);
   if(canScroll){for(const el of columns)el.scrollTo({top:el.scrollTop+direction*Math.max(80,el.clientHeight-60),behavior:reduceMotion.matches?'instant':'smooth'});restartTvTimer();return;}
  }
 
- const top=deck.scrollTop, height=deck.clientHeight, bottom=Math.max(0,deck.scrollHeight-height);
+ const bottom=Math.max(0,deck.scrollHeight-deck.clientHeight);
  // Os quadros de fila/permanência têm offsets medidos (podem ter altura variável).
  const target=frame=>Math.min(bottom,frame.top);
- const frame=direction>0?tvFrames.find(item=>target(item)>top+3):tvFrames.findLast(item=>target(item)<top-3);
+ const currentTop=target(active);
+ const frame=direction>0?tvFrames.find(item=>target(item)>currentTop+3):tvFrames.findLast(item=>target(item)<currentTop-3);
  restartTvTimer();
  if(!frame){
   if(direction>0)nextTvPage(focus);
@@ -1111,6 +1117,7 @@ function prepareTvDeck(content,title,restore){
  content.addEventListener('keydown',event=>{
   if(!['PageUp','PageDown'].includes(event.key))return;
   event.preventDefault();
+  tvHold();
   tvAdvance(event.key==='PageDown'?1:-1);
  });
  let painting=false;
@@ -1120,7 +1127,11 @@ function prepareTvDeck(content,title,restore){
   requestAnimationFrame(()=>{painting=false;if(content.isConnected)paintTvPosition();});
  },{passive:true});
  content.tabIndex=0;
- stopTvLayout=mountTvLayout(content,frames=>{tvFrames=frames;paintTvPosition();if(content.querySelector('.tv-delivery-slide'))resizePhysicalChart?.();},restore);
+ stopTvLayout=mountTvLayout(content,frames=>{
+  tvFrames=frames;
+  paintTvPosition();
+  if(content.querySelector('.tv-delivery-slide,.tv-financial-curve'))resizePhysicalChart?.();
+ },restore);
 }
 function paintTvPosition(){
  const deck=tvDeck(), label=document.querySelector('#tv-position');
@@ -1192,15 +1203,22 @@ function toggleTvRotation(button){
  paintTv();
 }
 async function tvFullscreen(){
- if(document.fullscreenElement===document.documentElement){
-  await document.exitFullscreen();
- }else if(tvMode.expanded){
-  tvMode.expanded=false;
- }else{
-  try{await document.documentElement.requestFullscreen();}
-  catch{tvMode.expanded=true;}
- }
- root.querySelector('#shell')?.classList.toggle('tv-expanded',Boolean(tvMode?.expanded));
+ const session=tvMode, html=document.documentElement;
+ if(!session||session.fullscreenPending)return;
+ const entering=!session.expanded&&document.fullscreenElement!==html;
+ session.fullscreenWanted=entering;
+ session.fullscreenPending=true;
+ let timeout;
+ try{
+  const native=entering?html.requestFullscreen():document.fullscreenElement===html?document.exitFullscreen():null;
+  if(native)await Promise.race([native.then(()=>{
+   if(entering&&document.fullscreenElement===html&&(tvMode!==session||!session.fullscreenWanted))return document.exitFullscreen();
+  }),new Promise(resolve=>{timeout=setTimeout(resolve,700);})]);
+ }catch{/* A apresentação expandida também funciona quando o navegador recusa tela cheia. */}
+ finally{clearTimeout(timeout);session.fullscreenPending=false;}
+ if(tvMode!==session)return;
+ session.expanded=entering&&document.fullscreenElement!==html;
+ root.querySelector('#shell')?.classList.toggle('tv-expanded',session.expanded);
  paintTv();
 }
 async function exitTv(){
@@ -1215,7 +1233,9 @@ async function exitTv(){
   root.querySelector(`[data-action="tv-preview"][data-id="${previewing.role}"]`)?.focus({preventScroll:true});
   return;
  }
- root.querySelector('[data-action="tv-start"]')?.focus({preventScroll:true});
+ const topButton=root.querySelector('[data-action="tv-start"]');
+ const menuButton=root.querySelector('.top-left [data-action="menu"]');
+ (topButton?.getClientRects().length?topButton:menuButton)?.focus({preventScroll:true});
 }
 document.addEventListener('fullscreenchange',paintTv);
 const plan=()=>data.baseline?.plan.rows||[];
@@ -1477,7 +1497,9 @@ function overviewBoxes(reforms,records){
     <span class="fleet-percent" data-fleet-progress="${esc(fleet)}" data-progress-compact>Calculando…</span>
     </article>`;
   }).join('');
-  return panel('Equipamentos nos boxes',`<p class="panel-copy">${grouped.length} equipamentos · agrupados por grupo, classe e modelo</p><div class="stage-grid tv-occupancy-grid">${cards||'<p class="empty">Nenhum equipamento no recorte.</p>'}</div>${preview.hidden||preview.expanded?btn(preview.expanded?"Mostrar menos":`Mostrar mais (${preview.hidden})`,"tv-occupancy-toggle","chevron","secondary"):""}`);
+  const toggle=preview.hidden||preview.expanded?btn(preview.expanded?"Mostrar menos":`Mostrar mais (${preview.hidden})`,"tv-occupancy-toggle","chevron","secondary"):'';
+  const tools=`<div class="tv-occupancy-tools"><small>${pluralize(grouped.length,'equipamento','equipamentos')}</small>${toggle}</div>`;
+  return panel('Equipamentos nos boxes',`<div class="stage-grid tv-occupancy-grid">${cards||'<p class="empty">Nenhum equipamento no recorte.</p>'}</div>`,tools);
  }
  const contents=records.map((row,index)=>{
   const {fleet}=row, {box,inferred}=positions[fleet]||{}, {running,next}=reforms.get(fleet);
@@ -2156,10 +2178,10 @@ function curveTv(rows,reforms,delays,summary){
   sectors:()=>curveSectorPanel(),
   queue:()=>tvBoxScreen('queue'),
   adherence:()=>adherencePanel(data,monday(data.today),'sector','Todas',new Date().toLocaleString('sv-SE',{timeZone:'America/Sao_Paulo'}).replace(' ','T'),{tv:true}),
-  in_boxes:()=>overviewBoxes(reforms,boxes)||panel('Equipamentos nos boxes','<p class="empty">Nenhum equipamento no recorte.</p>')
+  in_boxes:()=>tvBoxViewport('in_boxes',overviewBoxes(reforms,boxes))
  };
  return tvRun(tvMode.section).map(id=>id==='overview'?tvSection(id,content[id](),'tv-overview-slide'):
-  tvSection(id,`<div class="curve-tv">${content[id]()}</div>`,id==='queue'?'tv-box-single':['in_boxes','adherence'].includes(id)?'tv-scroll-slide':'' )).join('');
+  tvSection(id,`<div class="curve-tv">${content[id]()}</div>`,['queue','in_boxes'].includes(id)?'tv-box-single':id==='adherence'?'tv-scroll-slide':'' )).join('');
 }
 function curve(){
  const scope=scopeRows(), rows=filterRows(scope), reforms=fleetReforms(groupByFleet(scope));
@@ -3163,10 +3185,11 @@ async function loadBoxTimes(content){
 }
 
 const completionPageSize=8;
-const completionLabels={'on-time':'No prazo','late':'Fora do prazo','unknown':'Sem previsão completa'};
+const completionListSize=24;
+const completionLabels={'on-time':'No prazo','late':'Fora do prazo','unknown':'Sem prazo comparável'};
 const completionTime=value=>value?`<time datetime="${esc(value)}"><span>${date(value)}</span>${recordHour(value)?`<small>${esc(recordHour(value))}</small>`:''}</time>`:'—';
-const completionBadge=entry=>`<span class="completion-signal ${entry.timing}">${entry.timing==='late'?
- esc(completionDelay(entry.end,entry.planned)):completionLabels[entry.timing]}</span>`;
+function completionTiming(entry){return entry.timing==='late'?completionDelay(entry.end,entry.planned):completionLabels[entry.timing];}
+const completionBadge=entry=>`<span class="completion-signal ${entry.timing}">${esc(completionTiming(entry))}</span>`;
 const completionDetail=entry=>btn('Ver histórico e etapas','completed-detail','arrow','secondary',
  `data-id="${esc(entry.fleet)}" aria-label="Ver etapas da frota ${esc(entry.fleet)}"`);
 
@@ -3509,24 +3532,63 @@ function executivePage(){
   <details class="panel pcm-advanced-analysis"><summary>Análises complementares e critérios</summary>${intelligencePanel()}${qualityPanel(executiveRows())}${occupancyPanel()}${recordedWorkPanel(executiveRows())}${indicatorDictionary()}</details></div>`;
 }
 function completedPage(){
- const selection=tvMode?tvFilter:filters('completed');
+ const selection=tvMode?{...tvFilter,period:'all'}:filters('completed');
+ const {all,matches,range}=completionSelection(selection);
+ const groupView=tvMode||selection.view==='groups';
+ const empty=all.length?'Nenhuma frota finalizada corresponde aos filtros.':'Nenhuma frota tem todas as etapas encerradas no escopo disponível.';
+ let results=`<p class="empty">${empty}</p>`;
+ if(matches.length){
+  if(groupView){
+   const assets=new Map(equipmentCatalog().map(asset=>[asset.fleet,asset]));
+   results=`<div class="completion-groups">${groupCompletedFleets(matches).map(([group,entries],index)=>completionGroupSection(group,entries,assets,index)).join('')}</div>`;
+  }else results=completionList(matches,selection);
+ }
+ const metrics=completionMetrics(matches);
+ if(tvMode)return tvSection('completed',`<section class="completion-view" aria-label="Reformas finalizadas">${metrics}${results}</section>`);
+ const period=selection.period||'30';
+ const active=Boolean(selection.search||selection.group||selection.timing||period!=='30');
+ const groupOptions=unique(all.map(entry=>entry.asset.group||'Sem grupo'));
+ const rangeText=range.from&&range.to?` de ${date(range.from)} a ${date(range.to)}`:
+  range.from?` desde ${date(range.from)}`:range.to?` até ${date(range.to)}`:' em todo o período';
+ const summary=pluralize(matches.length,'frota encerrada','frotas encerradas')+rangeText;
+ return `<section class="completion-view completion-register" aria-label="Reformas finalizadas">
+  <header class="completion-register-head"><p role="status">${esc(summary)}</p>
+   ${matches.length?btn('Exportar recorte','completed-export','download','secondary no-print','title="Baixar as reformas deste recorte em CSV"'):''}</header>
+  <div class="completion-register-controls no-print">
+   <form class="filters completion-register-filters" id="completed-filters" aria-label="Filtrar reformas finalizadas">
+    ${input('Buscar frota ou O.S.','search',selection.search,'search','maxlength="120" placeholder="Frota, equipamento ou O.S."')}
+    ${select('Período','period',[['30','Últimos 30 dias'],['all','Todo o período'],['custom','Personalizado']],period)}
+    ${select('Grupo','group',groupOptions,selection.group,'Todos os grupos')}
+    ${period==='custom'?input('Finalizada de','from',selection.from,'date')+input('Até','to',selection.to,'date'):''}
+    <details class="completion-extra-filters"${selection.timing?' open':''}><summary>Prazo${selection.timing?' · '+esc(completionLabels[selection.timing]):''}</summary>
+     ${select('Situação do prazo','timing',[['on-time','No prazo'],['late','Com atraso'],['unknown','Sem prazo comparável']],selection.timing,'Todas')}</details>
+    ${active?btn('Limpar filtros','completed-clear','clear','secondary'):''}
+    <p class="notice" role="alert"></p>
+   </form>
+   <div class="segmented completion-view-switch" role="group" aria-label="Forma de exibição">
+    ${[['list','Lista'],['groups','Por grupo']].map(([id,label])=>btn(label,'completed-view','','',`data-id="${id}" aria-pressed="${groupView===(id==='groups')}" aria-controls="completed-results"`)).join('')}
+   </div>
+  </div>
+  <div id="completed-results">${results}</div>
+  <details class="completion-indicators"><summary>Indicadores do recorte</summary>${metrics}</details>
+ </section>`;
+}
+function completionSelection(selection){
  const all=completedFleets(scopeRows(),row=>done(row)), query=searchKey(selection.search);
- const groups=groupCompletedFleets(all);
- const shown=groups.filter(([group])=>!selection.group||selection.group===group)
-  .map(([group,entries])=>[group,entries.filter(entry=>
-   (!selection.from||dateKey(entry.end)>=selection.from)&&(!selection.to||dateKey(entry.end)<=selection.to)&&
-   (!selection.class||selection.class===entry.asset.class)&&(!selection.fleet||selection.fleet===entry.fleet)&&
-   (!selection.sector||entry.sectors.includes(selection.sector))&&
-   (!selection.timing||selection.timing===(entry.timing||'unknown'))&&
-   (matchesSearch(entry.asset,query)||entry.orders.some(os=>searchKey(os).includes(query))))])
-  .filter(([,entries])=>entries.length);
- const matches=shown.flatMap(([,entries])=>entries);
+ const range=completionRange(selection,data.today);
+ const matches=all.filter(entry=>(!selection.group||selection.group===(entry.asset.group||'Sem grupo'))&&
+  (!range.from||dateKey(entry.end)>=range.from)&&(!range.to||dateKey(entry.end)<=range.to)&&
+  (!selection.class||selection.class===entry.asset.class)&&(!selection.fleet||selection.fleet===entry.fleet)&&
+  (!selection.sector||entry.sectors.includes(selection.sector))&&(!selection.timing||selection.timing===entry.timing)&&
+  (matchesSearch(entry.asset,query)||entry.orders.some(os=>searchKey(os).includes(query))));
+ if(selection.ascending)matches.sort((a,b)=>a.end.localeCompare(b.end)||compareFleets(a.fleet,b.fleet));
+ return {all,matches,range};
+}
+function completionMetrics(matches){
  const onTime=matches.filter(entry=>entry.timing==='on-time').length;
  const late=matches.filter(entry=>entry.timing==='late').length;
  const evaluated=onTime+late;
- const assets=new Map(equipmentCatalog().map(asset=>[asset.fleet,asset]));
- const body=`<section class="completion-view" aria-label="Reformas finalizadas">
-  <div class="completion-hero">
+ return `<div class="completion-hero">
    <div class="completion-heading"><h2>Reformas encerradas</h2><p class="panel-copy">Somente frotas da reforma. Encerramento físico não equivale à liberação técnica ou à entrega à operação.</p>
     <dl class="completion-metrics">
      <div><dt>Frotas finalizadas</dt><dd>${fmt(matches.length,0)}</dd></div>
@@ -3535,20 +3597,45 @@ function completedPage(){
     </dl>
    </div>
    ${completionBreakdown(onTime,late,matches.length-evaluated)}
-  </div>
-  ${tvMode?'':`  <form class="completion-filters filters" id="completed-filters" aria-label="Filtrar reformas finalizadas">
-   ${input('Buscar frota, equipamento ou OS','search',selection.search,'search','maxlength="120"')}
-   ${select('Grupo','group',groups.map(([group])=>group),selection.group,'Todos')}
-   ${input('Finalizada de','from',selection.from,'date')}
-   ${input('Até','to',selection.to,'date')}
-   ${select('Situação do prazo','timing',[['on-time','No prazo'],['late','Com atraso'],['unknown','Sem prazo comparável']],selection.timing,'Todas')}
-   ${btn('Limpar filtros','completed-clear','clear','secondary')}
-   <p class="notice" role="alert"></p>
-  </form>`}
-  ${shown.length?`<div class="completion-groups">${shown.map(([group,entries],index)=>completionGroupSection(group,entries,assets,index)).join('')}</div>`:
-   `<p class="empty">${all.length?'Nenhuma frota finalizada corresponde aos filtros.':'Nenhuma frota tem todas as etapas encerradas no escopo disponível.'}</p>`}
- </section>`;
- return tvMode?tvSection('completed',body):body;
+  </div>`;
+}
+function completionList(matches,selection){
+ const limit=selection.listLimit||completionListSize;
+ const direction=selection.ascending?'ascending':'descending';
+ const sortLabel=selection.ascending?'Ordenar do encerramento mais recente para o mais antigo':'Ordenar do encerramento mais antigo para o mais recente';
+ return `<div class="table-wrap completion-list-wrap"><table class="completion-list-table" aria-label="Frotas encerradas" role="table">
+  <thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Frota</th><th scope="col" role="columnheader">Grupo</th>
+   <th scope="col" role="columnheader" class="completion-sort" aria-label="Encerrada em" aria-sort="${direction}">
+    <button type="button" class="completion-sort-button" data-action="completed-sort" aria-label="${sortLabel}">Encerrada em ${icon(selection.ascending?'up':'down')}</button>
+    <span class="completion-sort-print">Encerrada em</span>
+   </th><th scope="col" role="columnheader">Prazo</th><th scope="col" role="columnheader">Liberação técnica</th><th scope="col" role="columnheader" class="no-print">Detalhes</th></tr></thead>
+  <tbody role="rowgroup">${matches.slice(0,limit).map(entry=>{
+   const {fleet,asset,end}=entry;
+   const release=data.fleet_readiness?.[fleet];
+   const status=release?.release_status;
+   const releaseLabel=status==='released'?'Liberada':status==='review'?'Revisar liberação':'A conferir';
+   return `<tr role="row" data-completed-fleet="${esc(fleet)}">
+    <td role="cell" data-label="Frota"><strong class="completion-fleet-id">${esc(fleet)}</strong>${asset.equipment?`<small>${esc(asset.equipment)}</small>`:''}</td>
+    <td role="cell" data-label="Grupo">${esc(asset.group||'Sem grupo')}</td>
+    <td role="cell" data-label="Encerrada em">${completionTime(end)}</td>
+    <td role="cell" data-label="Prazo">${completionBadge(entry)}</td>
+    <td role="cell" data-label="Liberação técnica"><span class="chip ${status==='released'?'green':'amber'}" title="${esc(technicalReleaseText(release))}">${releaseLabel}</span></td>
+    <td role="cell" data-label="Detalhes" class="no-print">${btn('Ver ficha','completed-detail','chevronRight','completion-record-link',`data-id="${esc(fleet)}" aria-label="Ver ficha da frota ${esc(fleet)}"`)}</td></tr>`;
+  }).join('')}</tbody></table></div>
+  ${limit<matches.length?`<div class="actions completion-list-more no-print"><span>${fmt(limit,0)} de ${fmt(matches.length,0)} frotas</span>${btn('Mostrar mais frotas','completed-list-more','down','secondary')}</div>`:''}`;
+}
+function exportCompleted(){
+ if(tvMode||!canView('completed'))return;
+ const {matches}=completionSelection(filters('completed'));
+ if(!matches.length)return;
+ const records=[['Frota','Equipamento','Grupo','Encerrada em','Prazo','Término previsto','Liberação técnica','O.S.'],...matches.map(entry=>[
+  entry.fleet,entry.asset.equipment,entry.asset.group||'Sem grupo',entry.end,completionTiming(entry),entry.planned,
+  technicalReleaseText(data.fleet_readiness?.[entry.fleet]),entry.orders.join(', ')
+ ])];
+ const csv=records.map(row=>row.map(csvCell).join(';')).join('\r\n');
+ const url=URL.createObjectURL(new Blob(['\ufeff',csv],{type:'text/csv;charset=utf-8'}));
+ Object.assign(document.createElement('a'),{href:url,download:`pcm-reformas-finalizadas-${data.today}.csv`}).click();
+ setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
 
 function readinessPanel(fleet){
@@ -3780,7 +3867,11 @@ root.addEventListener('drop',event=>{
  event.preventDefault();
  flowDropped(row.dataset.box);
 });
-const outsidePlanningWindow=row=>!!(row.end&&row.latest&&row.end.slice(0,10)>row.latest);
+function outsidePlanningWindow(row){
+ const end=row.end?.slice(0,10);
+ const midnight=/T00:00(?::00(?:\.0+)?)?$/.test(row.end||'');
+ return Boolean(end&&row.latest&&(midnight?add(end,-1):end)>row.latest);
+}
 function planTable(rows,resources,version){
  const titles=new Map(rows.map(row=>[row.id,activityTitle(row)]));
  return table(['Frota','Etapa / Setor','Backlog','Duração','Predecessoras','Equipe / Executantes','Box / Recurso','Início','Fim',...(version?['']:[])],[...rows].sort(compareFleetRows).map(r=>[
@@ -4550,7 +4641,21 @@ function planningGroupComparison(groups){
    pair(approved.pending,scenario.pending),finish(approved.finish,scenario.finish)]))+'</section>';
 }
 const simulationProgressLabel=()=>`${simulation.state==='cancelling'?'Cancelando…':'Alocando recursos…'} ${fmt((simulation.progress||0)*100,0)}%`;
-function planningResult(){
+function planningBlockReason(){
+ const sim=simulation.result;
+ if(!sim)return '';
+ if(sim.routine_preview_only)return 'Cenário integrado para análise de impacto. A aprovação permanece bloqueada para preservar a referência oficial da Curva S.';
+ if(sim.resources?.loans?.length||sim.resources?.teams?.some(team=>team.periods?.length||team.start||team.end)||
+    sim.resources?.people?.some(person=>person.assignments?.length||person.start||person.end))
+  return 'Este cenário foi calculado com cessões ou vínculos por vigência. Gere um novo cenário antes de aprovar.';
+ if(stagedSequence())return 'Calcule o planejamento com a nova ordem para atualizar este resultado.';
+ if(simulation.revision!==data.revision||simulation.parent!==(data.baseline?.id??null))
+  return 'Os cadastros ou o plano oficial mudaram desde esta execução. Simule novamente antes de aprovar.';
+ if(sim.errors.length)return 'Revise as pendências e gere o planejamento novamente.';
+ if(!sim.rows.length)return 'Inclua atividades no escopo e gere um cenário com alocações.';
+ return '';
+}
+function planningResult(showApproval=true){
  const sim=simulation.result;
  if(!sim){
   if(simulation.error)return panel('Resultado da simulação',`<p class="notice">${esc(simulation.error)}</p>`);
@@ -4560,7 +4665,6 @@ function planningResult(){
   return panel('Resultado da simulação',`<p role="status" data-simulation-progress-label>${simulationProgressLabel()}</p><progress data-simulation-progress aria-label="Progresso da simulação" value="${simulation.progress||0}" max="1"></progress>`);
  }
  const invalidated=simulation.revision!==data.revision||simulation.parent!==(data.baseline?.id??null);
- const edited=Boolean(stagedSequence());
  const groups=resultGroups(sim,'class');
  const first=sim.rows.reduce((earliest,row)=>!earliest||row.start<earliest?row.start:earliest,'');
  const finish=sim.rows.reduce((last,row)=>row.end>last?row.end:last,'');
@@ -4572,14 +4676,8 @@ function planningResult(){
  const rows=groups.map(([name,g])=>[esc(name),g.fleets.size,g.rows.length,g.rows.filter(outsidePlanningWindow).length,
   g.errors.length,fmt(g.hours)+' h',recordedDateTime(g.finish),g.errors.length?chip(g.rows.length?'Parcial':'Pendente','amber'):chip('Programada','green'),
   btn('Ver frotas','sim-class','list','',`data-id="${esc(name)}" aria-label="Ver frotas da classe ${esc(name)}"`)]);
- const legacyRoster=Boolean(sim.resources?.loans?.length||
-  sim.resources?.teams?.some(team=>team.periods?.length||team.start||team.end)||
-  sim.resources?.people?.some(person=>person.assignments?.length||person.start||person.end));
- const hint=sim.routine_preview_only?'Cenário integrado para análise de impacto. A aprovação permanece bloqueada para preservar a referência oficial da Curva S.':legacyRoster?'Este cenário foi calculado com cessões ou vínculos por vigência. Gere um novo cenário antes de aprovar.':
-  edited?'Calcule o planejamento com a nova ordem para atualizar este resultado.':
-  invalidated?'Os cadastros ou o plano oficial mudaram desde esta execução. Simule novamente antes de aprovar.':
-  sim.errors.length?'Revise as pendências e gere o planejamento novamente.':
-  can('approve')?'Revise as alocações antes de aprovar.':'Cenário salvo e disponível para aprovação.';
+ const blocked=planningBlockReason();
+ const hint=blocked||(can('approve')?'Revise as alocações antes de aprovar.':'Cenário salvo e disponível para aprovação.');
  return panel('Resultado da simulação',`<p class="panel-copy">${hint}</p>
   ${first?`<p class="panel-copy">Programação de <strong>${recordedDateTime(first)} a ${recordedDateTime(finish)}</strong>.</p>`:''}
   ${sim.allow_late?`<p class="panel-copy"><strong>${fmt(outside,0)} atividades programadas fora da janela</strong> da etapa.</p>`:''}
@@ -4588,7 +4686,7 @@ function planningResult(){
   ${sim.errors.length?`<h3>O que travou o planejamento</h3>${simulationBlockers(sim)}`:''}
   <h3>Carga semanal simulada</h3><div id="simulation-load">${simulationLoad(sim)}</div>`,
   `<div class="actions">${btn('Ver resumo do cenário','scenario-summary','','secondary')}
-  ${!sim.routine_preview_only&&!legacyRoster&&!edited&&!invalidated&&simulation.state==='ready'&&can('approve')?btn('Revisar e aprovar planejamento','approve','lock','primary',`data-id="${esc(simulation.id)}"`):''}</div>`);
+  ${showApproval&&!blocked&&simulation.state==='ready'&&can('approve')?btn('Revisar e aprovar planejamento','approve','lock','primary',`data-id="${esc(simulation.id)}"`):''}</div>`);
 }
 const scopeFieldLabels={
  sector:'Setor de origem',duration:'Duração',backlog:'Backlog',crew:'Qtd. de executantes',
@@ -4629,12 +4727,105 @@ function prepareCatalogScope(){
    });
   });
 }
-function planning(){
+const planningSteps=[['scope','Escopo'],['scenario','Cenário'],['approval','Aprovação']];
+const planningDateRange=new Intl.DateTimeFormat('pt-BR',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'});
+const planningReviewCache=new WeakMap();
+function selectPlanningStep(step,focusPanel=false){
+ if(!planningSteps.some(([id])=>id===step))return;
+ filters('planning').workspaceStep=step;
+ render();
+ const target=focusPanel?'#planning-step-content':'[data-planning-step][aria-current="step"]';
+ document.querySelector(target)?.focus({preventScroll:!focusPanel});
+}
+function planningChanges(sim){
+ const fields=['start','end','backlog','duration','crew','deps','dependency_rules','box','team','people','slots'];
+ const previous=new Map((data.baseline?.plan.rows||[]).map(row=>[row.id,row]));
+ const changes=[];
+ for(const row of sim.rows){
+  const old=previous.get(row.id);
+  previous.delete(row.id);
+  if(old&&!fields.some(field=>JSON.stringify(old[field])!==JSON.stringify(row[field])))continue;
+  const timeField=old?.start===row.start?'end':'start';
+  const before=old?.[timeField],after=row[timeField];
+  const hours=before&&after?(localMoment(after)-localMoment(before))/3600000:0;
+  const moved=hours<0?'Antecipa ':hours>0?'Adia ':'';
+  const impact=outsidePlanningWindow(row)?chip('Fora da janela','amber'):
+   !old?chip('Nova etapa','blue'):moved?chip(moved+fmt(Math.abs(hours),2)+' h',hours<0?'green':'amber'):chip('Alocação alterada','blue');
+  const caption=value=>recordedDateTime(value)+(timeField==='end'&&before!==after?'<small>Término previsto</small>':'');
+  changes.push([`<strong>${esc(row.fleet)} · ${esc(row.stage)}</strong>`,caption(before),caption(after),impact]);
+ }
+ // Um cenário parcial deixa de fora atividades que ainda podem ser alocadas em novo cálculo.
+ if(!sim.errors.length)for(const row of previous.values()){
+  changes.push([`<strong>${esc(row.fleet)} · ${esc(row.stage)}</strong>`,recordedDateTime(row.start),'—',chip('Retirada proposta','amber')]);
+ }
+ const preview=changes.slice(0,3);
+ const columns=['Frota / etapa','Antes','No cenário','Impacto'];
+ const reference=data.baseline?'Referência aprovada · versão '+fmt(data.baseline.id,0):'Primeiro planejamento';
+ return `<section class="planning-card"><header><h3>Mudanças em relação ao plano vigente</h3><small>${reference}</small></header>
+  ${table(columns,preview,'Nenhuma mudança de alocação neste cenário.')}
+  ${changes.length>preview.length?`<details class="planning-extra-changes"><summary>Ver mais ${fmt(changes.length-preview.length,0)} mudanças</summary>${table(columns,changes.slice(preview.length))}</details>`:''}</section>`;
+}
+function planningReviewLines(sim,blocked,impact,error){
+ const issue=(mark,label)=>`<li><span class="planning-check ${mark}" aria-hidden="true">${mark==='green'?'✓':mark==='amber'?'!':'○'}</span>${esc(label)}</li>`;
+ const protectedCount=new Set([...(impact?.protected_removed||[]),...(impact?.protected_changed||[])]).size;
+ const conflicts=impact?.reservation_conflicts?.length||0;
+ const waiting=blocked||!can('approve')?'Verificação na revisão para aprovação':error||'Conferindo os registros e as reservas…';
+ return issue(sim.errors.length||!sim.rows.length?'amber':'green',sim.errors.length?pluralize(sim.errors.length,'etapa pendente','etapas pendentes'):sim.rows.length?'Escopo programado integralmente':'Nenhuma etapa programada')+
+  issue(sim.errors.length||!sim.rows.length?'amber':'green',sim.errors.length?'Confira as pendências no cálculo':sim.rows.length?'Sem impedimentos de alocação na simulação':'Inclua atividades para verificar a alocação')+
+  (impact?issue(protectedCount?'amber':'green',protectedCount?pluralize(protectedCount,'etapa com execução exige revisão','etapas com execução exigem revisão'):'Registros de execução protegidos')+
+   issue(conflicts?'amber':'green',conflicts?pluralize(conflicts,'conflito com reserva de rotina','conflitos com reservas de rotina'):'Sem conflito com reservas de rotina'):
+   issue(error?'amber':'muted',waiting));
+}
+async function mountPlanningReview(content){
+ const list=content.querySelector('[data-planning-review]');
+ const sim=simulation.result;
+ if(!list||!can('approve')||simulation.state!=='ready'||planningBlockReason())return;
+ const id=simulation.id;
+ let request=planningReviewCache.get(data);
+ if(request?.id!==id){
+  const state=data;
+  const promise=api('approve',{action:'review',id}).catch(error=>{
+   if(planningReviewCache.get(state)?.id===id)planningReviewCache.delete(state);
+   return {error:error.message||'Conferência indisponível. Abra a revisão para tentar novamente.'};
+  });
+  request={id,promise};
+  planningReviewCache.set(state,request);
+ }
+ const impact=await request.promise;
+ if(list.isConnected&&simulation.id===id)list.innerHTML=planningReviewLines(sim,'',impact.error?null:impact,impact.error);
+}
+function planningReviewCard(sim,blocked,outside){
+ const warning=blocked||(outside===1?'Confira a etapa fora da janela antes de aprovar.':outside?
+  'Confira as '+fmt(outside,0)+' etapas fora da janela antes de aprovar.':'');
+ return `<aside class="planning-card planning-review"><h3>Conferência para aprovação</h3>
+  <ul data-planning-review aria-live="polite">${planningReviewLines(sim,blocked)}</ul>
+  ${warning?`<p class="planning-warning">${esc(warning)}</p>`:''}</aside>`;
+}
+function planningScenario(){
+ const sim=simulation.result;
+ if(!sim)return planningResult();
+ const outside=sim.rows.filter(outsidePlanningWindow).length;
+ const blocked=planningBlockReason();
+ const metric=(label,value)=>`<div><dt>${label}</dt><dd>${value}</dd></div>`;
+ const fleetCount=new Set([...sim.rows,...sim.errors].map(row=>row.fleet)).size;
+ const hours=sim.rows.reduce((total,row)=>total+row.duration*row.crew,0);
+ const baseline=data.baseline?'Versão '+fmt(data.baseline.id,0)+' vigente':'Sem versão aprovada';
+ const action=simulation.state==='ready'&&!blocked&&can('approve')?
+  btn('Revisar aprovação','approve','','primary',`data-id="${esc(simulation.id)}"`):'';
+ return `<dl class="planning-scenario-metrics">
+  ${metric('Frotas selecionadas',fmt(fleetCount,0))}
+  ${metric('Etapas programadas',fmt(sim.rows.length,0)+' de '+fmt(sim.rows.length+sim.errors.length,0))}
+  ${metric('Etapas fora da janela',fmt(outside,0))}
+  ${metric('Esforço previsto',fmt(hours,2)+' HH')}</dl>
+  <div class="planning-scenario-grid">${planningChanges(sim)}${planningReviewCard(sim,blocked,outside)}</div>
+  <div class="planning-step-footer"><span>${baseline}</span>${action}</div>
+  <details class="panel planning-scenario-details" ${sim.errors.length?'open':''}><summary><b>Detalhes do cenário</b></summary>
+   ${planningResult(false)}</details>`;
+}
+function planningSimulationForm(){
  const running=['running','cancelling'].includes(simulation.state);
  const mode=currentPlanMode();
- return `<div class="stack">${panel('Escopo do planejamento','<div id="planning-scope">'+planningScope()+'</div>',
-   can('config')?btn('Montar escopo a partir do cadastro','catalog-scope','plus','secondary'):'',
-   'Selecione frotas inteiras ou abra as etapas para ajustar o escopo.')}${panel('Simular cenário da reforma',`<form class="filters" id="simulation">
+ return `<form class="filters" id="simulation">
   ${can('plan')?`${select('Critério de prazo','planMode',
     [['strict','Respeitar os prazos cadastrados'],['extend','Permitir alocação após o prazo']],mode)}
   ${select('Prioridade da Borracharia','boxPriority',
@@ -4644,12 +4835,53 @@ function planning(){
   ${simulation.state==='running'?btn('Cancelar cálculo','cancel-sim'):''}${simulation.id&&!running?btn('Descartar cenário','delete-simulation'):''}`:''}
   <p class="notice" role="alert"></p></form>
   <p class="panel-copy" id="planning-scope-context" role="status">${planningScopeContext()}</p>
-  <details><summary>Como simular e revisar</summary><p>Selecione o escopo e simule com os prazos vigentes ou com permissão para datas posteriores. Depois revise a alocação e as pendências. As datas oficiais só mudam após aprovação.</p></details>`,
-  '','As datas vêm dos períodos cadastrados e da disponibilidade de equipes, boxes e calendário.')}
-  <div id="planning-sequence">${planningSequencePanel()}</div>
-  ${planningResult()}${approvalQueue()}${isAdmin()&&can('approve')?`<details class="panel danger-zone"><summary><b>Zona de perigo</b> <small>ações irreversíveis do planejamento</small></summary>
+  <details><summary>Como simular e revisar</summary><p>Selecione o escopo e simule com os prazos vigentes ou com permissão para datas posteriores. Depois revise a alocação e as pendências. As datas oficiais só mudam após aprovação.</p></details>`;
+}
+function planning(){
+ const saved=Boolean(simulation.id||simulation.result);
+ const running=['running','cancelling'].includes(simulation.state);
+ const step=filters('planning').workspaceStep||(saved?'scenario':!can('plan')&&can('approve')?'approval':'scope');
+ const ready=Boolean(simulation.result);
+ const label=planningSteps.find(([id])=>id===step)[1];
+ const status=running?simulation.state==='cancelling'?'Cancelando cálculo':'Cálculo em andamento':
+  simulation.state==='ready'?'Cenário calculado':simulation.state==='blocked'?'Cenário com pendências':
+  simulation.state==='cancelled'?'Cálculo cancelado':simulation.state==='interrupted'?'Cálculo interrompido':'Sem cenário calculado';
+ const start=simulation.result?.start||simulation.start,end=simulation.result?.end||simulation.end;
+ const stepButton=(name,id,style='secondary')=>btn(name,'planning-step','',style,`data-id="${id}"`);
+ const generateVisible=layoutBlockVisible('planning','generate');
+ const scopeVisible=layoutBlockVisible('planning','scope');
+ const tools=step==='scenario'&&can('plan')?
+  (scopeVisible?stepButton('Editar escopo','scope'):'')+
+  (ready&&generateVisible?`<button type="submit" form="simulation" class="btn secondary">Recalcular</button>`:''):'';
+ const scopeContent=()=>panel('Escopo do planejamento','<div id="planning-scope">'+planningScope()+'</div>',
+  '<div class="actions">'+(can('config')?btn('Cadastrar atividade','task','plus','secondary')+
+    btn('Montar escopo a partir do cadastro','catalog-scope','plus','secondary'):'')+'</div>',
+  'Selecione frotas inteiras ou abra as etapas para ajustar o escopo.')+
+  `<div id="planning-sequence">${planningSequencePanel()}</div>
+  <div class="planning-step-footer">${scopeVisible?`<span id="planning-scope-context" role="status">${planningScopeContext()}</span>`:''}
+   ${stepButton(can('plan')&&generateVisible?'Continuar para simular':'Consultar cenário','scenario','primary')}</div>`;
+ const scenarioContent=()=>ready?planningScenario()+
+  (can('plan')?`<details class="panel planning-scenario-details" data-planning-simulation-settings><summary><h2>Opções de cálculo</h2></summary>${planningSimulationForm()}</details>`:''):
+  panel('Simular cenário da reforma',planningSimulationForm(),'','As datas vêm dos períodos cadastrados e da disponibilidade de equipes, boxes e calendário.')+
+  (planningScenario()||(!generateVisible?'<p class="empty">Nenhum cenário para consultar.</p>':''));
+ const approvalContent=()=>panel('Aprovação do cenário',ready?
+  planningReviewCard(simulation.result,planningBlockReason(),simulation.result.rows.filter(outsidePlanningWindow).length):
+  '<p class="empty">'+(running?'Aguarde o término do cálculo para revisar a aprovação.':'Simule um cenário para iniciar a conferência de aprovação.')+'</p>',
+  simulation.state==='ready'&&!planningBlockReason()&&can('approve')?
+   btn('Revisar aprovação','approve','','primary',`data-id="${esc(simulation.id)}"`):stepButton(ready?'Voltar ao cenário':'Ir para Cenário','scenario'))+approvalQueue();
+ return `<section class="planning-workspace" aria-label="Etapas do planejamento">
+  <header class="planning-step-header">
+   <span>${start&&end?'Cenário de '+planningDateRange.formatRange(dateObj(start),dateObj(end)):'Defina o escopo e confira o cenário antes de aprovar.'}</span>
+   <span role="status">${chip(status,simulation.state==='blocked'?'amber':saved?'blue':'muted')}</span>
+  </header>
+  <div class="planning-step-control"><nav aria-label="Etapas do planejamento">${planningSteps.map(([id,name])=>
+   btn(name,'planning-step','','planning-step-button',`data-id="${id}" data-planning-step ${id===step?'aria-current="step"':''}`)).join('')}</nav>
+   ${tools?`<div class="actions">${tools}</div>`:''}</div>
+  <div id="planning-step-content" class="planning-step-content" tabindex="-1" role="group" aria-label="${label}">
+   ${step==='scope'?scopeContent():step==='scenario'?scenarioContent():approvalContent()}</div>
+  ${isAdmin()&&can('approve')?`<details class="panel danger-zone"><summary><b>Zona de perigo</b> <small>ações irreversíveis do planejamento</small></summary>
    <p class="panel-copy">Remove o plano aprovado em vigor e os cenários em rascunho. O realizado é preservado. Exige digitar a confirmação.</p>
-   ${btn('Excluir todo o planejamento','planning-clear','trash','planning-clear',running?'disabled':'')}</details>`:''}</div>`;
+   ${btn('Excluir todo o planejamento','planning-clear','trash','planning-clear',running?'disabled':'')}</details>`:''}</section>`;
 }
 function approvalQueue(){
  if(!can('approve'))return '';
@@ -5789,14 +6021,33 @@ function openCostPhysical(){
  for(const name of ['sector','team','status','physicalDate'])delete physical[name];
  go('curve');
 }
+function costFilters(){
+ const rows=equipmentCatalog(),selected=filters();
+ const group=select('Grupo','group',unique(rows.map(row=>row.group)),selected.group,'Todos');
+ const mode=select('Visualização','curveMode',[['daily','Diária acumulada'],['weekly','Semanal acumulada'],['weekly-flow','Semanal por período']],selected.curveMode||'daily');
+ const extra=[
+  select('Classe','class',unique(rows.map(row=>row.class)),selected.class,'Todas'),
+  select('Frota','fleet',fleetOptions(rows.map(row=>row.fleet)),selected.fleet,'Todas'),
+  input('Pesquisar frota','search',selected.search,'search','maxlength="120" placeholder="Frota ou equipamento"')
+ ].join('');
+ const active=['class','fleet','search'].filter(name=>selected[name]).length;
+ return `<form class="filters cost-overview-filters" id="filters">
+  <div class="cost-filter-main">${group}${mode}</div>
+  <details id="cost-filter-extra"${selected.costFiltersOpen?' open':''}><summary>Mais filtros${active?' ('+active+')':''}</summary>
+    <div class="cost-filter-fields">${extra}</div>
+  </details>${btn('Limpar','clear')}<p class="notice" role="alert"></p>
+ </form>`;
+}
+document.addEventListener('click',event=>{
+ const summary=event.target.closest?.('#cost-filter-extra > summary');
+ if(summary&&!event.defaultPrevented)filters('costs').costFiltersOpen=!summary.parentElement.open;
+});
 function costsPage(){
  const placeholder='<div class="stack cost-dashboard" id="costs-root" aria-busy="true"><p class="empty">Carregando os custos…</p></div>';
- if(tvMode)return tvSection('costs',placeholder,'',{title:'Curva S financeira'})+COSTS_TV_REPORTS.map(([key,title])=>
+ if(tvMode)return tvSection('costs',placeholder,'tv-financial-curve',{title:'Curva S financeira'})+COSTS_TV_REPORTS.filter(([, , ,option])=>tvLayout()?.[option]!==false).map(([key,title])=>
   tvSection('costs',`<div data-tv-report="${key}" aria-busy="true"><p class="empty">Carregando os custos…</p></div>`,'',{key,title})
  ).join('');
- const review=canReviewCostOrders()&&canView('costs')?'<div class="actions cost-order-review-shortcut no-print">'+btn('O.S. para conferir','finance-section','list','secondary','data-id="conferir-os"')+'</div>':'';
- const rows=equipmentCatalog(), fleets=select('Frota','fleet',fleetOptions(rows.map(row=>row.fleet)),filters().fleet,'Todas');
- return filtersForm({curveMode:true,rows,extra:fleets})+review+placeholder;
+ return costFilters()+placeholder;
 }
 async function hydrateCosts(content){
  const id=++chartRequest, host=content.querySelector('#costs-root');
@@ -5854,9 +6105,7 @@ function paintFinanceCosts(host,payload){
  host.innerHTML=financeCostStatus(payload)+(planned?costPlanPanel(payload,true,true):costUploadPanel(payload))+routineCostSummary(payload);
  paintBudgetDraft(host.querySelector('#cost-plan-form'),payload);
 }
-function costTopBody(view,mode){
- if(mode==='fleets')return rankBars(view.topFleets.map(row=>({label:row.fleet,sub:row.equipment,value:row.real,
-  note:row.planned==null?'':row.share==null?'Sem base percentual':percentText(row.share)+' do planejado'})),{empty:'Nenhum equipamento com custo no recorte.'});
+function costTopItems(view){
  return rankBars(view.topItems.map(item=>({label:item.label,sub:[item.code,item.system].filter(Boolean).join(' · '),value:item.total,
   note:item.fleets>1?item.fleets+' equipamentos':''})),{empty:'Nenhum item com custo no recorte.'});
 }
@@ -5877,29 +6126,53 @@ function gotoCostSection(id){
  target.scrollIntoView({behavior:reduceMotion.matches?'auto':'smooth',block:'start'});
 }
 const costWindowText=window=>window?date(window[0])+(window[1]!==window[0]?' a '+date(window[1]):'')+'<small>'+esc(WINDOW_SOURCES[window[2]]||'')+'</small>':'—';
-function costKpis(view,snapshot=null){
- if(!snapshot)return '<div class="grid kpis cost-kpis">'+kpi('Orçamento aprovado',view.totals.fleetsWithPlan?shortMoney(view.totals.planned):'—','Referência financeira','cost','blue')+kpi('Realizado vinculado',shortMoney(view.totals.real),'Custos conciliados','cost','green')+'</div>';
- const pct=snapshot.deviationPercent==null?'Sem base percentual':(snapshot.deviationPercent>0?'+':'')+fmt(snapshot.deviationPercent,1)+'% sobre o planejado até o corte';
- return '<div class="grid kpis cost-kpis financial-kpis">'+
-  kpi('Planejado até o corte',snapshot.hasReference?shortMoney(snapshot.planned):'—','Acumulado da referência aprovada','calendar','blue')+
-  kpi(snapshot.hasReference?'Realizado comparável':'Realizado datado',shortMoney(snapshot.hasReference?snapshot.comparableReal:snapshot.real),
-   snapshot.hasReference?'Somente frotas com orçamento aprovado':'Sem referência financeira aprovada','cost','green')+
-  kpi('Desvio do escopo orçado',snapshot.deviation==null?'—':signedMoney(snapshot.deviation),pct,'trend',snapshot.deviation>0?'red':snapshot.deviation<0?'blue':'')+
-  kpi('Referência financeira aprovada',snapshot.hasReference?shortMoney(snapshot.budget):'—',snapshot.remaining==null?'Aprove o orçamento de trabalho':
-   'Orçamento ainda não consumido · '+formatMoney(snapshot.remaining)+' após custos datados e sem data do escopo orçado','clipboard','')+'</div>';
+function costCurveMetrics(snapshot,scope,hasDatedCosts){
+ if(scope==='total')return hasDatedCosts?`<span class="plot-real"><i aria-hidden="true"></i>Realizado total até o corte <b>${formatMoney(snapshot.real)}</b></span>`:'';
+ const percent=snapshot.deviationPercent==null?'':` <small>(${snapshot.deviationPercent>0?'+':''}${fmt(snapshot.deviationPercent,1)}%)</small>`;
+ return `<span class="plot-planned"><i aria-hidden="true"></i>Planejado até o corte <b>${formatMoney(snapshot.planned)}</b></span>
+  <span class="plot-real"><i aria-hidden="true"></i>Realizado comparável <b>${formatMoney(snapshot.comparableReal)}</b></span>
+  <span class="cost-overview-deviation">Desvio <b${snapshot.deviation>0?' class="red"':''}>${signedMoney(snapshot.deviation)}</b>${percent}</span>`;
 }
 function financialSourceNote(snapshot,payload){
- const base=payload.balance_mode?'Realizado por coleta de saldo e lançamentos conciliados':'Realizado por data dos lançamentos conciliados';
- return `<div class="financial-context"><span><b>Corte ${esc(date(snapshot.cut))}</b> · ${esc(base)}</span><span>Realizado total ${formatMoney(snapshot.real)} · Importado ${formatMoney(snapshot.imported)} · Manual conciliado ${formatMoney(snapshot.manual)}</span></div>`+
-  (snapshot.unplannedReal?`<p class="notice financial-pending" role="status"><strong>${formatMoney(snapshot.unplannedReal)} sem referência financeira</strong> O desvio considera o realizado e o planejado das mesmas frotas com orçamento aprovado. ${tvMode?'':btn('Conferir custos sem referência','cost-trace','list','secondary','data-id="unplanned"')}</p>`:'')+
-  (snapshot.pendingCount?`<div class="notice financial-pending" role="status"><strong>${formatMoney(snapshot.pending)} a conciliar</strong> · ${snapshot.pendingCount} lançamento(s) manual(is) aguardam decisão antes de entrar no realizado. ${!tvMode&&canView('finance')?btn('Conferir lançamentos a conciliar','cost-pending','list','secondary'):''}</div>`:'')+
-  (snapshot.undated?`<p class="panel-copy">${formatMoney(snapshot.undated)} vinculado sem data entra no total financeiro e fica fora da Curva S. ${tvMode?'':btn('Conferir custos sem data','cost-trace','list','secondary','data-id="undated"')}</p>`:'');
+ const base=payload.balance_mode?'Saldos observados nas datas de coleta e lançamentos conciliados. O primeiro valor é o saldo inicial.':
+  'Realizado pelas datas dos lançamentos vinculados e conciliados.';
+ return `<div class="financial-context"><span>${esc(base)}</span><span>Realizado total datado ${formatMoney(snapshot.real)} · Importado ${formatMoney(snapshot.imported)} · Manual conciliado ${formatMoney(snapshot.manual)}</span></div>`+
+  (snapshot.hasReference?`<p class="panel-copy">Orçamento aprovado de ${formatMoney(snapshot.budget)}. Saldo de ${formatMoney(snapshot.remaining)} após custos datados e sem data das frotas orçadas.</p>
+  <p class="panel-copy">O desvio compara apenas frotas com orçamento aprovado. Custo abaixo do previsto pode acompanhar atraso de execução.</p>`:'')+
+  (snapshot.undated?'<p class="panel-copy">Custos vinculados sem data entram no total financeiro e ficam fora da Curva S.</p>':'');
+}
+function costExceptions(snapshot){
+ const review=canReviewCostOrders()&&canView('costs');
+ const entries=[
+  snapshot.unplannedReal&&`<span><b>${formatMoney(snapshot.unplannedReal)}</b> datados sem referência financeira</span>`+
+   btn('Ver custos sem referência','cost-trace','','secondary no-print','data-id="unplanned"'),
+  snapshot.pendingCount&&`<span><b>${formatMoney(snapshot.pending)}</b> em ${pluralize(snapshot.pendingCount,'lançamento manual a conciliar','lançamentos manuais a conciliar')}</span>`+
+   (canView('finance')?btn('Conferir lançamentos a conciliar','cost-pending','','secondary no-print'):''),
+  snapshot.undated&&`<span><b>${formatMoney(snapshot.undated)}</b> vinculados sem data</span>`+
+   btn('Ver custos sem data','cost-trace','','secondary no-print','data-id="undated"'),
+  review?'<span data-cost-review-count aria-live="polite"></span>'+btn('Conferir O.S.','finance-section','','secondary no-print','data-id="conferir-os"'):''
+ ].filter(Boolean);
+ return entries.length?`<section class="cost-exceptions" aria-label="Exceções de custos">${chip('Exceções','amber')}
+  <ul>${entries.map(item=>`<li>${item}</li>`).join('')}</ul></section>`:'';
+}
+async function paintCostReviewCount(host,fleets){
+ const status=host.querySelector('[data-cost-review-count]');
+ if(!status)return;
+ status.textContent='Consultando O.S. pendentes…';
+ try{
+  const {items}=await api('cost-order-review');
+  if(!status.isConnected)return;
+  const count=items.filter(item=>item.status==='pending'&&fleets.has(item.fleet)).length;
+  status.textContent=count?pluralize(count,'O.S. pendente no recorte','O.S. pendentes no recorte'):'Nenhuma O.S. pendente no recorte';
+ }catch{
+  if(status.isConnected)status.textContent='Abra a conferência para consultar as O.S.';
+ }
 }
 function financialGroups(snapshot){
  const rows=snapshot.groups.filter(g=>g.hasPlan||g.real).map(g=>({...g,totalReal:g.real,real:g.comparableReal,fleet:g.label,equipment:g.unplannedReal?formatMoney(g.unplannedReal)+' sem referência':'',planned:g.hasPlan?g.planned:null}));
  const values=table(['Grupo','Planejado até o corte','Realizado comparável','Sem referência','Realizado total','Desvio R$','Desvio %'],rows.map(g=>[esc(g.label),g.hasPlan?formatMoney(g.planned):'—',g.hasPlan?formatMoney(g.comparableReal):'—',formatMoney(g.unplannedReal),formatMoney(g.totalReal),g.deviation==null?'—':signedMoney(g.deviation),g.share==null?'—':((g.share-100)>0?'+':'')+fmt(g.share-100,1)+'%']));
- return panel('Desvio por grupo',compareBars(rows.filter(g=>g.hasPlan),{mode:'money',empty:'Sem referência financeira neste recorte.'})+
-  `<details><summary>Ver valores em tabela</summary>${values}</details>`,'','Planejado e desvio usam o mesmo escopo orçado.');
+ return pcmBlock('cost-groups-detail',panel('Desvio por grupo',compareBars(rows.filter(g=>g.hasPlan),{mode:'money',empty:'Sem referência financeira neste recorte.'})+
+  `<details><summary>Ver valores em tabela</summary>${values}</details>`,'','Planejado e desvio usam o mesmo escopo orçado.'));
 }
 
 function costTable(view,snapshot){
@@ -6028,6 +6301,7 @@ function paintTvCosts(host,payload,fleets,snapshot){
  const deck=host.closest('.tv-deck');
  for(const [key,,render] of COSTS_TV_REPORTS){
   const report=deck.querySelector(`[data-tv-report="${key}"]`);
+  if(!report)continue;
   report.removeAttribute('aria-busy');
   report.innerHTML=`<div class="tv-report">${render(snapshot)}</div>`;
  }
@@ -6039,24 +6313,24 @@ function paintTvCosts(host,payload,fleets,snapshot){
  }
  host.innerHTML=panel(title,'<div id="cost-curve"></div>','','Corte em '+date(snapshot.cut));
  const plot=host.querySelector('#cost-curve');
- const slide=host.closest('.tv-slide');
+ let plottedSize='';
  resizePhysicalChart=()=>{
   if(!plot.isConnected)return;
-  const used=plot.getBoundingClientRect().top-slide.getBoundingClientRect().top;
-  const chartHeight=Math.max(180,Math.min(700,deck.clientHeight-used-74));
-  const draw=height=>mountPhysicalChart(plot,curve,{today:snapshot.cut,mode:'weekly',television:true,money:true,
-   completePlan:curve.comparable,title,chartHeight:height});
-  draw(chartHeight);
-  const contentHeight=host.getBoundingClientRect().bottom-slide.getBoundingClientRect().top;
-  const overflow=contentHeight+14-deck.clientHeight;
-  if(overflow>0&&chartHeight>180)draw(Math.max(180,chartHeight-Math.ceil(overflow)));
+  const size=plot.clientWidth+'x'+plot.clientHeight;
+  if(size===plottedSize)return;
+  plottedSize=size;
+  const options={today:snapshot.cut,mode:'weekly',television:true,money:true,completePlan:curve.comparable,title};
+  const chartHeight=Math.max(150,plot.clientHeight-52);
+  mountPhysicalChart(plot,curve,{...options,chartHeight});
+  const height=Math.max(150,plot.querySelector('svg').clientHeight);
+  if(height!==chartHeight)mountPhysicalChart(plot,curve,{...options,chartHeight:height});
  };
  resizePhysicalChart();
 }
 function routineCostSummary(payload){
  if(!payload.routine_costs)return '';
  const rows=Object.entries(payload.routine_costs).map(([kind,r])=>[routineTag(kind),fmt(r.with_cost,0)+'/'+fmt(r.orders,0),formatMoney(r.planned_cents/100),formatMoney(r.actual_cents/100)]);
- return `<details class="panel financial-detail"><summary>Custos de manutenção de rotina · todas as ordens autorizadas</summary>
+ return `<details class="panel financial-detail" id="routine-cost-summary"><summary>Custos de manutenção de rotina · todas as ordens autorizadas</summary>
   <p class="panel-copy">Valores manuais das ordens de rotina. Os filtros deste painel se aplicam à reforma.</p>
   ${table(['Modalidade','Ordens com valor','Previsto','Realizado'],rows)}</details>`;
 }
@@ -6077,13 +6351,15 @@ function financialReferencePanel(payload,fleets){
  const balancePanel=balanceRows.length?`<details class="panel"><summary class="panel-head">Histórico de saldos por O.S. (${balanceRows.length})</summary>${balanceRows.map(h=>`<details class="cost-order-detail"><summary>${esc(h.fleet)} · O.S. ${esc(h.os)} — ${formatMoney(h.values.at(-1)[1])}${h.missing?' · Ausente na última coleta (saldo mantido)':''}</summary>${table(['Coleta','Saldo observado','Variação','Vínculo desta coleta'],h.values.map(([stamp,value],i)=>{const link=h.links?.[i];const attribution=link?.shared_routine?'Compartilhada com rotina':link?.stages?.length?link.stages.join(' · '):'Sem apropriação';return [esc(dateTime(stamp)),formatMoney(value),i?signedMoney(value-h.values[i-1][1]):'Saldo inicial',esc(attribution)+(link?.origin==='reconstruido_na_migracao'?' · reconstruído na migração':link?.origin==='legado_sem_vinculo_comprovado'?' · sem evidência suficiente no acervo legado':'')];}))}</details>`).join('')}</details>`:'';
  return balancePanel+panel('Referência financeira aprovada',`<p class="panel-copy">${ref?'Versão '+esc(String(ref.id))+' · '+(ref.physical_id==null?'Escopo financeiro independente':'Baseline física de origem '+esc(String(ref.physical_id)))+' · '+esc(String(ref.method||'').replaceAll('_',' ')):'A curva usa o orçamento de trabalho depois que a referência financeira é aprovada.'}</p>${ref?.stamp?`<p class="panel-copy">Aprovada em ${esc(dateTime(ref.stamp))}.</p>`:''}${ref?.reason?`<p class="panel-copy">${esc(ref.reason)}</p>`:''}${ref?.window?`<p class="panel-copy">Período de apropriação de ${esc(date(ref.window.start))} a ${esc(date(ref.window.end))}.</p>`:''}`)+`<details class="panel"><summary class="panel-head">Orçamento e apropriação por etapa</summary>${stageTable}<p class="panel-copy">${formatMoney(unassigned)} em O.S. compartilhadas, sem rateio por etapa.</p></details><details class="panel"><summary class="panel-head">Top 10 O.S. por custo</summary>${orderRows||'<p class="empty">Sem lançamentos vinculados.</p>'}</details>`;
 }
-function costCurvePanel(payload,snapshot){
- const method=(snapshot.hasReference?'Planejado pela referência financeira aprovada. ':'')+
-  (payload.balance_mode?'Realizado observado pelas datas de coleta de saldo.':'Realizado pelas datas dos lançamentos vinculados.');
- return panel('Curva S financeira · custos apropriados',`<div id="cost-curve-controls"></div><div id="cost-curve"></div>
+function costCurvePanel(snapshot){
+ return `<section class="panel cost-curve-panel"><header class="cost-curve-head">
+  <div><h2>Curva S financeira</h2><p class="panel-copy">Corte em ${date(snapshot.cut)}</p></div>
+  <div id="cost-curve-controls"></div></header>
+  <div id="cost-curve-metrics" class="cost-curve-metrics" aria-live="polite"></div><div id="cost-curve"></div>
+  <footer class="cost-curve-footer">
   <p class="panel-copy chart-note" id="cost-curve-note" role="status"></p>
-  ${snapshot.hasReference?'<p class="panel-copy">Custo abaixo do previsto pode acompanhar atraso de execução.</p>':''}
-  <div class="actions no-print">${canView('curve')?btn('Conferir avanço físico','cost-physical','trend','secondary'):''}${financeHelp()}</div>`,'',method);
+  <div class="actions no-print">${canView('curve')?btn('Conferir avanço físico','cost-physical','trend','secondary'):''}${financeHelp()}</div>
+  </footer></section>`;
 }
 function paintCosts(host,payload){
  host.removeAttribute('aria-busy');
@@ -6094,11 +6370,13 @@ function paintCosts(host,payload){
  costComparison=snapshot;
  const hasData=payload.lines.length>0||payload.unmatched.length>0||payload.source_summary?.pending_count>0||Object.keys(payload.plan||{}).length>0||Object.keys(payload.draft_plan||{}).length>0;
  const planOpen=filters().costPlanOpen??!Object.keys(payload.plan||{}).length;
+ const overview=costCurvePanel(snapshot)+costOverview(snapshot,filters().costOverviewExpanded)+costExceptions(snapshot);
+ const adminForms=editable&&!costsInFinance()?costPlanPanel(payload,planOpen)+costUploadPanel(payload):'';
  if(!hasData){
-  host.innerHTML=costCurvePanel(payload,snapshot)+(editable?'<div class="actions">'+costImportButton()+'</div>':'')+
-   (editable&&!costsInFinance()?costPlanPanel(payload,true)+costUploadPanel(payload):'')+routineCostSummary(payload);
+  host.innerHTML=overview+(editable?'<div class="actions">'+costImportButton()+'</div>':'')+adminForms+routineCostSummary(payload);
   paintBudgetDraft(host.querySelector('#cost-plan-form'),payload);
   paintCostCurve(host,payload,fleets,snapshot);
+  void paintCostReviewCount(host,fleets);
   return;
  }
  const hasDetail=payload.lines.some(l=>l[9]!=='balance');
@@ -6107,17 +6385,19 @@ function paintCosts(host,payload){
   `<button type="button" data-action="cost-compare" data-id="${id}" aria-pressed="${compareMode===id}">${label}</button>`).join('')+'</div>';
  const tools=editable?`<div class="cost-toolbar"><p class="cost-import-meta">${payload.imported?'Última importação: '+esc(dateTime(payload.imported.stamp))+' por '+esc(userName(payload.imported.author))+'.':'Nenhuma planilha importada ainda.'}</p>
   <div class="actions">${costAdminButtons()}</div></div>`:'';
- host.innerHTML=tools+financialSourceNote(snapshot,payload)+costKpis(view,snapshot)+costCurvePanel(payload,snapshot)+
-  financialGroups(snapshot)+panel('Equipamentos com maior custo realizado',`<div id="cost-top-body">${costTopBody(view,'fleets')}</div>`)+
-  `<details class="panel financial-detail" id="cost-other-details"><summary>Detalhes dos custos</summary><div id="financial-traceability"></div><div class="cost-grid">${hasDetail?panel('Itens com maior custo',`<div id="cost-top-items">${costTopBody(view,'items')}</div>`):''}
+ host.innerHTML=overview+
+  `<details class="panel financial-detail" id="cost-other-details"><summary>Detalhes dos custos</summary>${tools}
+   <div id="financial-traceability"></div><div class="cost-grid">${financialGroups(snapshot)}
+   ${hasDetail?panel('Itens com maior custo',`<div id="cost-top-items">${costTopItems(view)}</div>`):''}
    ${panel('Planejado × realizado',`<div id="cost-compare-body">${compareBars(comparable,{mode:compareMode,empty:'Informe o custo planejado dos equipamentos para compará-lo com o realizado.'})}</div>`,comparable.length?compareToggle:'',
     comparable.length?'Os 12 equipamentos mais próximos ou acima do planejado até o corte. O traço azul da escala percentual marca 100%.':'')}
    ${hasDetail?panel('Pareto dos sistemas mais caros','<div id="cost-pareto"></div>','','Somente custos detalhados com sistema.'):''}
    ${costQuality(view,payload)}</div></details>`+
-  `<details class="panel financial-detail"><summary>Detalhamento financeiro e referência aprovada</summary>${financialReferencePanel(payload,fleets)+costTable(view,snapshot)}</details>`+(editable&&!costsInFinance()?costPlanPanel(payload,planOpen)+costUploadPanel(payload):'')+routineCostSummary(payload);
+  `<details class="panel financial-detail"><summary>Detalhamento financeiro e referência aprovada</summary>${financialSourceNote(snapshot,payload)+financialReferencePanel(payload,fleets)+costTable(view,snapshot)}</details>`+adminForms+routineCostSummary(payload);
  mountFinancialTraceability(host.querySelector('#financial-traceability'),payload,fleets,{cut:snapshot.cut,selection:filters().financialTrace??={}});
  paintBudgetDraft(host.querySelector('#cost-plan-form'),payload);
  paintCostCurve(host,payload,fleets,snapshot);
+ void paintCostReviewCount(host,fleets);
  const pareto=host.querySelector('#cost-pareto');
  if(pareto)pareto.innerHTML=paretoChart(view.pareto,Math.max(280,pareto.clientWidth||520));
 }
@@ -6143,15 +6423,25 @@ function paintCostCurveControls(controls,payload,fleets,snapshot,scope){
 function paintCostCurve(host,payload,fleets,snapshot){
  const curveScope=!snapshot.hasReference||filters().costCurveScope==='total'?'total':'comparable';
  const curve=financialCurve(payload,fleets,{scope:curveScope,planRows:plan()}),curveHost=host.querySelector('#cost-curve'),curveNote=host.querySelector('#cost-curve-note');
+ const hasDatedCosts=Object.keys(curve.real).length>0;
+ host.querySelector('#cost-curve-metrics').innerHTML=costCurveMetrics(snapshot,curveScope,hasDatedCosts);
  paintCostCurveControls(host.querySelector('#cost-curve-controls'),payload,fleets,snapshot,curveScope);
- if(Object.keys(curve.real).length||Object.keys(curve.planned).length){
-  mountPhysicalChart(curveHost,curve,{today:snapshot.cut,mode:filters().curveMode||'daily',money:true,completePlan:curve.comparable,
-   comparisonUnavailable:snapshot.hasReference?'Desvio indisponível no realizado total':'Sem referência financeira aprovada',
-   title:curveScope==='comparable'?'Curva S financeira · escopo orçado':'Curva financeira · realizado total'});
-  curveNote.textContent=curveScope==='comparable'?'Planejado e realizado das mesmas frotas com orçamento aprovado. '+formatMoney(snapshot.unplannedReal)+' sem referência permanece separado.':snapshot.hasReference?'O realizado total inclui frotas sem orçamento. O desvio dos cartões acima continua restrito ao escopo comparável.':'Sem orçamento aprovado neste recorte: somente o realizado total é apresentado.';
-  curveNote.textContent+=' Período exibido de '+date(curve.horizon.from)+' a '+date(curve.horizon.to)+'.';
-  if(payload.balance_mode)curveNote.textContent+=' Saldos observados nas datas de coleta; não há reconstrução anterior à primeira coleta.';
-  if(snapshot.undated)curveNote.textContent+=' '+formatMoney(snapshot.undated)+' sem data de lançamento, fora da curva.';
+ resizePhysicalChart=null;
+ if(hasDatedCosts||Object.keys(curve.planned).length){
+  let width=0;
+  const mode=filters().curveMode||'daily';
+  resizePhysicalChart=()=>{
+   if(!curveHost.isConnected||!curveHost.clientWidth||curveHost.clientWidth===width)return;
+   width=curveHost.clientWidth;
+   mountPhysicalChart(curveHost,curve,{today:snapshot.cut,mode,money:true,completePlan:curve.comparable,chartHeight:width<560?232:238,
+    comparisonUnavailable:snapshot.hasReference?'Desvio indisponível no realizado total':'Sem referência financeira aprovada',
+    title:curveScope==='comparable'?'Curva S financeira · escopo orçado':'Curva financeira · realizado total'});
+   curveHost.querySelector('.plot-today-label').textContent='Corte';
+  };
+  resizePhysicalChart();
+  curveNote.textContent='Período exibido de '+date(curve.horizon.from)+' a '+date(curve.horizon.to)+'.'+
+   (payload.balance_mode?' Valores nas datas de coleta de saldo.':'')+
+   (curveScope==='total'&&snapshot.hasReference?' Selecione Escopo com orçamento para consultar o planejado.':'');
  }else{
   const notice=!fleets.size?'Selecione outro grupo, classe ou frota para consultar a curva.':
    payload.lines.some(line=>fleets.has(line[0])&&!line[8])?'Há custos sem data de lançamento. Eles aparecem no detalhamento e ficam fora da curva.':
@@ -8226,10 +8516,12 @@ function serviceStayRows(model, physical){
   return {...row,planned,actual,gap:planned!=null&&actual!=null?actual-planned:null,record:null,release:{late:false}};
  });
 }
-// One full-width TV screen per panel, with all cards and independent scrolling.
+// Um quadro por painel da TV, com rolagem dos cartões antes de avançar a playlist.
+function tvBoxViewport(kind,body){
+ return `<div class="tv-box-screen"><div class="tv-box-column" data-tv-box-column="${kind}" tabindex="0" role="region" aria-label="${esc(TV_SECTIONS[kind].title)}">${body}</div></div>`;
+}
 function tvBoxScreen(kind,model=buildOfficeModel(scopeRows())){
- const permanence=kind==='permanence', title=permanence?'Permanência por box':'Fila por box';
- return `<div class="tv-box-screen"><div class="tv-box-column" data-tv-box-column="${kind}" tabindex="0" aria-label="${title}">${permanence?boxPermanencePanel(model):boxQueuePanel(model)}</div></div>`;
+ return tvBoxViewport(kind,kind==='permanence'?boxPermanencePanel(model):boxQueuePanel(model));
 }
 function boxPermanencePanel(model){
  const physical=model.boxes.flatMap(box=>box.actual.filter(position=>!position.inferred&&!position.routine).map(position=>{
@@ -8567,12 +8859,12 @@ function office(){
  if(tvMode){
   const content={
    plant:()=>`<div class="office-plant-panel">${mapPanel}</div>`,
-   flow:()=>boxFlowPanel(model),
+   flow:()=>tvBoxViewport('flow',boxFlowPanel(model)),
    assets:()=>`<section class="panel office-drill-panel"><div class="panel-head"><div><h2>Detalhamento por box e ativo</h2>
     <p class="panel-copy">Toque em uma linha para ver os processos de cada disciplina.</p></div></div><div id="office-drill">${officeDrill(model)}</div></section>`,
    permanence:()=>tvBoxScreen('permanence',model)
   };
-  return tvRun(tvMode.section).map(id=>tvSection(id,`<div class="office-board stack">${content[id]()}</div>`,id==='plant'?'tv-plant-slide':id==='permanence'?'tv-box-single':id==='flow'?'tv-scroll-slide':'')).join('');
+  return tvRun(tvMode.section).map(id=>tvSection(id,`<div class="office-board stack">${content[id]()}</div>`,id==='plant'?'tv-plant-slide':['permanence','flow'].includes(id)?'tv-box-single':'')).join('');
  }
  const boxes=officeWorkspaceView==='boxes'?`<section id="office-boxes" class="panel office-workspace-boxes"><div id="office-decision-metrics">${officeDecisionMetrics(model)}</div>
   <div id="office-decision-list">${officeDecisionList()}</div><div id="office-decision-detail">${officeDecisionDetail(model)}</div></section>`:'';
@@ -8866,8 +9158,8 @@ function boxFlowPanel(model){
  return `<section class="panel office-flow-panel"><div class="panel-head"><div><h2>Fluxo e movimentações</h2>
   ${edit?'<p class="panel-copy">Para registrar a entrada, use “Entrar” ou arraste uma frota liberada até o box.</p>':''}</div>
   <div class="flow-tools no-print">${pickers}<button type="button" class="chip-toggle" data-action="flow-filter" aria-pressed="${flowOnlyQueue}">Só boxes com fila ou pendência</button>${edit?btn('Colocar reforma na fila','reform-queue','list','secondary','data-kind="queue_enqueue"')+btn('Central de movimentações','movement-center','list','primary'):''}${canAuditMoves()?btn('Auditoria de movimentações','movement-audit','list','secondary'):''}</div></div>
-  <p class="flow-hint" id="flow-hint" role="status" aria-live="polite"></p>
-  ${queueLegend(goals().queue_days)}<div id="flow-board">${flowBoard(model)}</div></section>`;
+  ${tvMode?'':`<p class="flow-hint" id="flow-hint" role="status" aria-live="polite"></p>${queueLegend(goals().queue_days)}`}
+  <div id="flow-board">${flowBoard(model)}</div></section>`;
 }
 function paintFlowBoard(){
  const host=document.querySelector('#flow-board');
@@ -11047,6 +11339,7 @@ async function generateScenario(request,inputs,replace){
  simulation=current;
  const planningFilters=filters('planning');
  Object.assign(planningFilters,inputs);
+ planningFilters.workspaceStep='scenario';
  delete planningFilters.sequence;
  delete planningFilters.simWeek;
  resetScenarioSummary();
@@ -11197,6 +11490,14 @@ async function updateFilters(form,field){
   notice.textContent='Preencha as datas do recorte.';return;
  }
  const completedRange=form.id==='completed-filters';
+ if(completedRange){
+  if(values.period!=='custom'){delete values.from;delete values.to;}
+  else if(!Object.hasOwn(values,'from')){
+   const previous=filters('completed');
+   values.from=previous.from??add(data.today,-29);
+   values.to=previous.to??data.today;
+  }
+ }
  const historyRange=form.id==='history-filters';
  if(values.from&&values.to&&(values.to<values.from||!completedRange&&!historyRange&&days(values.from,values.to)>739)){
   notice.textContent=completedRange||historyRange?'A data final deve ser igual ou posterior à inicial.':'Selecione um período válido de até 740 dias.';
@@ -11209,7 +11510,7 @@ async function updateFilters(form,field){
  const selection=focus&&field.type==='search'?[field.selectionStart,field.selectionEnd]:null;
  const scroll=window.scrollY;
  Object.assign(filters(),values);
- if(completedRange)delete filters().groupLimits;
+ if(completedRange){delete filters().groupLimits;delete filters().listLimit;}
  if(page()==='actions'){actionFleet=null;fleetLimit=24;}
  render(sceneStop?.getView());
  window.scrollTo(0,scroll);
@@ -11276,8 +11577,15 @@ root.addEventListener('submit',async event=>{
   if(form.id==='cost-upload'){await analyseCosts(form,obj.workbook,event.submitter?.value==='saved_link');return;}
   if(form.id==='cost-plan-form'){await saveCostPlan(form);return;}
   if(form.id==='simulation'){
-   form.querySelector('.notice').textContent='';
-   await requestScenario(simulationInput(form),obj);
+   const notice=form.querySelector('.notice');
+   notice.textContent='';
+   try{await requestScenario(simulationInput(form),obj);}
+   catch(error){
+    const options=form.closest('[data-planning-simulation-settings]');
+    if(options)options.open=true;
+    notice.textContent=error.message;
+   }
+   return;
   }
   if(form.id==='operational-policy-form'){
    const operational_policy={first_entry:obj.first_entry==='on',combined_entry:obj.combined_entry==='on',reservation_minutes:Number(obj.reservation_minutes)};
@@ -11401,6 +11709,7 @@ document.addEventListener('click',async e=>{
    'global-search':globalSearch,
    'physical-scope':()=>{filters().physicalScope=id==='operational'?'operational':'approved';renderPhysical(document.querySelector('#content'));},
    'cost-curve-scope':()=>changeCostCurveScope(id),
+   'cost-overview-more':()=>{(filters().costOverviewExpanded??={})[id]=toggleCostOverviewRows(target);},
    'cost-clear-selection':clearCostSelection,
    'cost-trace':()=>openCostTrace(id),
    'cost-pending':openPendingFinance,
@@ -11502,8 +11811,27 @@ document.addEventListener('click',async e=>{
    'executive-group':()=>{filters('executive').group=id;render();},
    'executive-group-curve':()=>{if(canView('curve')){pageFilters.set('curve',{group:id});go('curve');}},
    'executive-clear':()=>{pageFilters.delete('executive');render();},
-   'executive-completed':()=>{pageFilters.set('completed',{group:filters('executive').group||''});go('completed');},
+   'executive-completed':()=>{pageFilters.set('completed',{group:filters('executive').group||'',period:'all'});go('completed');},
    'completed-detail':()=>openFleetDrawer(id),
+   'completed-view':()=>{
+    filters('completed').view=id==='groups'?'groups':'list';
+    render();
+    root.querySelector('[data-action="completed-view"][aria-pressed="true"]')?.focus({preventScroll:true});
+   },
+   'completed-sort':()=>{
+    const selection=filters('completed');
+    selection.ascending=!selection.ascending;
+    delete selection.listLimit;
+    render();
+    root.querySelector('[data-action="completed-sort"]')?.focus({preventScroll:true});
+   },
+   'completed-export':exportCompleted,
+   'completed-list-more':()=>{
+    const selection=filters('completed'), previous=selection.listLimit||completionListSize;
+    selection.listLimit=previous+completionListSize;
+    render();
+    root.querySelectorAll('.completion-list-table [data-action="completed-detail"]')[previous]?.focus();
+   },
    'completed-more':()=>{
     const options=filters('completed'), limits=options.groupLimits??=new Map();
     const previous=limits.get(id)||completionPageSize;
@@ -11512,7 +11840,12 @@ document.addEventListener('click',async e=>{
     const section=[...root.querySelectorAll('[data-completion-group]')].find(group=>group.dataset.completionGroup===id);
     section?.querySelectorAll('[data-action="completed-detail"]')[previous]?.focus();
    },
-   'completed-clear':()=>{pageFilters.delete('completed');render();},
+   'completed-clear':()=>{
+    const {view,ascending}=filters('completed');
+    pageFilters.set('completed',{view,ascending});
+    render();
+    root.querySelector('#completed-filters [name="search"]')?.focus({preventScroll:true});
+   },
    'kpi-go':()=>{
     const {target:to,lens,section}=target.dataset;
     if(to==='actions'){actionLens=lens||'all';actionFleet=null;go('actions');if(page()==='actions')render();}
@@ -11696,6 +12029,7 @@ document.addEventListener('click',async e=>{
    },
    'history-back':()=>{historyTokens.pop();return renderHistory();},
    'history-more':()=>{historyTokens.push(Number(id));return renderHistory();},
+   'planning-step':()=>selectPlanningStep(id,!target.hasAttribute('data-planning-step')),
    'cancel-sim':async()=>{simulation=await api('simulation',{action:'cancel',id:simulation.id});render();poll();},
    'refresh-planning':async()=>{await load();await restoreScenario();},
    'scenario-summary':()=>{resetScenarioSummary();go('summary');},
@@ -11870,7 +12204,7 @@ document.addEventListener('click',async e=>{
    root.querySelector('.sidebar')?.classList.remove('open');
    root.querySelector('[data-action="menu"]')?.setAttribute('aria-expanded','false');
   }
-  await steps[{'menu-theme':'theme','menu-personal-settings':'personal-settings'}[action]||action]?.();
+  await steps[{'menu-theme':'theme','menu-personal-settings':'personal-settings','menu-tv-start':'tv-start'}[action]||action]?.();
  }catch(err){note(err.message);}
 });
 document.addEventListener('change',e=>{

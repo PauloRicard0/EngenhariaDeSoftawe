@@ -59,7 +59,7 @@ def main():
                 admin=login('admin');admin.goto(url+'/#layout');admin.locator('#layout-form').wait_for()
                 profile=admin.locator('details.tv-admin-profile').filter(has_text='TV dedicada'); profile.locator(':scope > summary').click();profile.locator('[name=profile_tv]').check();
                 profile.locator('input[name^=show_tv_]').evaluate_all('(nodes)=>nodes.forEach(n=>n.checked=false)'); profile.locator('[name=show_tv_overview]').evaluate('(n)=>{n.checked=true}'); profile.locator('[name=time_tv_overview]').evaluate('(n)=>{n.value=45}'); profile.locator('[name=refresh_tv]').evaluate('(e)=>{e.value=10;e.dispatchEvent(new Event("input",{bubbles:true}))}'); profile.locator('[name=autoplay_tv]').uncheck();
-                admin.locator('[data-action=layout-save]').click();admin.wait_for_function("() => document.querySelector('#toast')?.textContent.includes('Layout salvo')")
+                admin.locator('[data-action=layout-save]').click();admin.wait_for_function("() => document.querySelector('#layout-status')?.textContent.includes('Layout salvo')")
                 tv=login('tv'); errors=[];tv.on('pageerror',lambda e:errors.append(str(e)));tv.locator('[data-action=tv-start]').click();tv.locator('#shell.tv-compact-header').wait_for();tv.wait_for_function("() => document.querySelector('#tv-position')?.textContent.includes('Evolução física')");
                 assert not tv.locator('[data-action=tv-customize], [data-action=tv-refresh-toggle]').count()
                 assert tv.locator('.tv-deck>.tv-slide').count()==1

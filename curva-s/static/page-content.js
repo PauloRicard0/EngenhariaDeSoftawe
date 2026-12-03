@@ -291,7 +291,7 @@ export const PAGE_CONTENT = {
    [
     "kpis",
     "Indicadores de custos",
-    ".cost-kpis"
+    "#cost-curve-metrics"
    ],
    [
     "curve",
@@ -301,7 +301,7 @@ export const PAGE_CONTENT = {
    [
     "ranking",
     "Top 10 maiores custos",
-    "@Top 10 maiores custos"
+    "[data-cost-overview=equipment]"
    ],
    [
     "comparison",
@@ -326,7 +326,7 @@ export const PAGE_CONTENT = {
    [
     "routine",
     "Custos de manutenção de rotina",
-    "@Custos de manutenção de rotina"
+    "#routine-cost-summary"
    ],
    [
     "import",
@@ -340,13 +340,18 @@ export const PAGE_CONTENT = {
    ],
    [
     "group_costs",
-    "Gráfico de desvio financeiro por grupo",
-    "@Desvio por grupo"
+    "Grupos e desvios financeiros",
+    "[data-cost-overview=groups],[data-pcm-block=cost-groups-detail]"
    ],
    [
     "traceability",
     "Rastreabilidade dos custos",
     "#financial-traceability"
+   ],
+   [
+    "exceptions",
+    "Exceções de custos",
+    ".cost-exceptions"
    ]
   ]
  ],
@@ -571,7 +576,7 @@ export const PAGE_CONTENT = {
    [
     "generate",
     "Simular cenário da reforma",
-    "@Simular cenário da reforma"
+    ".panel:has(> #simulation), [data-planning-simulation-settings]"
    ],
    [
     "sequence",

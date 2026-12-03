@@ -30,3 +30,21 @@
 .rel-tv .rel-columns .rel-col { grid-template-rows: auto clamp(80px,27vh,290px) auto; }
 .rel-tv .rel-columns { align-items: end; }
 .rel-tv .rs-investigate .rs-systems { margin-block-end: 0; }
+.rel-tv .rs-story.rs-profile { display: block; }
+@media(max-width:700px){
+ .rel-tv .rs-story { padding: 10px 12px; }
+ .rel-tv .rs-story h3 { margin: 6px 0 4px; font-size: 1rem; line-height: 1.25; }
+ .rel-tv .rs-story > small { display: block; line-height: 1.3; }
+ .rel-tv :is(.rs-lead,.rs-facts) { padding: 6px 0; gap: 10px 16px; }
+ .rel-tv .rs-lead>div:first-child strong { font-size: 2rem; }
+ .rel-tv .rs-ledger>:is(header,div) { padding-block: 3px; line-height: 1.3; }
+ .rel-tv .rs-story.rs-profile > header h2 { font-size: 1.2rem; }
+ .rel-tv .rs-story.rs-profile > .rs-facts { padding-block: 4px; }
+ .rel-tv .rs-profile article { margin-top: 0; padding: 5px 8px; line-height: 1.3; }
+ .rel-tv .rs-profile article p { margin: 3px 0 6px; }
+ .rel-tv .rs-profile article div { grid-template-columns: minmax(48px,max-content) minmax(0,1fr) 54px; }
+ .rel-tv .rel-columns .rel-col { grid-template-rows: auto clamp(76px,22vh,180px) auto; }
+ .rel-tv .rel-group-availability .rel-group-row { padding-block: 6px; }
+ .rel-tv .rel-group-row .rel-group-name strong { font-size: 1rem; }
+ .rel-tv .rel-group-row .rel-group-name small { font-size: .82rem; }
+}

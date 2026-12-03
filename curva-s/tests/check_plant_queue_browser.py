@@ -15,6 +15,7 @@ QUEUE = '#office-plant-queue'
 QUEUE_BOX = '[data-action="plant-queue-box"]'
 SCENE = '#office-scene canvas'
 REGISTERED = {'BOX 1': 'R1953', 'BOX 2': 'R1954'}
+PLANT_TV_VIEWPORTS = ((897, 624), (721, 405), (640, 480), (640, 360), (481, 400), (390, 650), (897, 624))
 
 
 def login(page, url):
@@ -118,14 +119,9 @@ def check_workspace(page):
     assert_queue(queue)
 
 
-def check_television(page):
-    page.locator('[data-action="tv-start"]').first.click()
-    expect(page.locator('#tv-position')).to_have_text('Planta da oficina')
+def check_plant_resize(page, *, queue_shown):
     slide = page.locator('.tv-plant-slide')
-    queue = slide.locator(QUEUE)
-    assert_queue(queue)
-    expect(queue.locator('button, a[href], [role="button"]')).to_have_count(0)
-    for width, height in ((897, 624), (640, 480), (897, 624)):
+    for width, height in PLANT_TV_VIEWPORTS:
         page.set_viewport_size({'width': width, 'height': height})
         expect(slide.locator(SCENE)).to_be_visible()
         page.wait_for_function('''() => {
@@ -136,19 +132,36 @@ def check_television(page):
         bounds = slide.evaluate(f'''slide => {{
             const frame = slide.getBoundingClientRect();
             const map = slide.querySelector('{SCENE}').getBoundingClientRect();
-            const queue = slide.querySelector('{QUEUE}').getBoundingClientRect();
+            const layout = slide.querySelector('.digital-map-layout').getBoundingClientRect();
+            const queue = slide.querySelector('{QUEUE}')?.getBoundingClientRect();
+            const queueList = slide.querySelector('{QUEUE} .plant-queue-scroll')?.getBoundingClientRect();
             const inside = rect => rect.top >= frame.top - 2 && rect.bottom <= frame.bottom + 2
               && rect.left >= frame.left - 2 && rect.right <= frame.right + 2;
-            return {{mapHeight: map.height, queueHeight: queue.height,
-                mapInFrame: inside(map), queueInFrame: inside(queue),
-                separated: map.right <= queue.left + 2 || map.bottom <= queue.top + 2,
+            return {{mapHeight: map.height, queueListHeight: queueList?.height, mapInFrame: inside(map),
+                queueInFrame: queue && inside(queue), mapFullWidth: Math.abs(map.width - layout.width) <= 8,
+                separated: queue && (map.right <= queue.left + 2 || map.bottom <= queue.top + 2),
                 overflow: slide.scrollWidth - slide.clientWidth}};
         }}''')
-        assert bounds['mapHeight'] >= 100 and bounds['queueHeight'] >= 24, (width, height, bounds)
-        assert bounds['mapInFrame'] and bounds['queueInFrame'] and bounds['separated'], (width, height, bounds)
+        assert bounds['mapHeight'] >= 100 and bounds['mapInFrame'], (width, height, bounds)
         assert bounds['overflow'] <= 2, (width, height, bounds)
-        assert_queue(queue)
+        if queue_shown:
+            assert bounds['queueInFrame'] and bounds['separated'], (width, height, bounds)
+            assert bounds['queueListHeight'] >= 24, (width, height, bounds)
+            assert_queue(slide.locator(QUEUE))
+        else:
+            assert bounds['mapFullWidth'], (width, height, bounds)
+            expect(slide.locator(QUEUE)).to_have_count(0)
         expect(page.locator('#tv-position')).to_have_text('Planta da oficina')
+
+
+def check_television(page):
+    page.locator('[data-action="tv-start"]').first.click()
+    expect(page.locator('#tv-position')).to_have_text('Planta da oficina')
+    slide = page.locator('.tv-plant-slide')
+    queue = slide.locator(QUEUE)
+    assert_queue(queue)
+    expect(queue.locator('button, a[href], [role="button"]')).to_have_count(0)
+    check_plant_resize(page, queue_shown=True)
     page.locator('[data-action="tv-next"]').click()
     expect(page.locator('#tv-position')).to_have_text(re.compile(r'^Fluxo do box'))
     page.locator('[data-action="tv-prev"]').click()
@@ -201,12 +214,22 @@ def check_hidden_tv_queue(page, url):
     scene_width = scene.bounding_box()['width']
     layout_width = slide.locator('.digital-map-layout').bounding_box()['width']
     assert scene_width > initial_width and abs(scene_width - layout_width) <= 8, (initial_width, scene_width, layout_width)
+    check_plant_resize(page, queue_shown=False)
 
     page.evaluate('window.plantFloorLabels.length = 0')
     page.locator('[data-action="tv-exit"]').click()
     expect(page.locator(SCENE)).to_be_visible()
     assert_queue(page.locator(QUEUE))
     page.wait_for_function('window.plantFloorLabels.some(label => /em fila/i.test(label))')
+
+    page.set_viewport_size({'width': 390, 'height': 650})
+    menu = page.get_by_role('button', name='Alternar menu')
+    menu.click()
+    page.locator('[data-action="menu-tv-start"]').click()
+    expect(page.locator('#tv-position')).to_have_text('Planta da oficina')
+    expect(scene).to_be_visible()
+    page.locator('[data-action="tv-exit"]').click()
+    expect(menu).to_be_focused()
 
 
 def check_canvas_fallback(browser, url):

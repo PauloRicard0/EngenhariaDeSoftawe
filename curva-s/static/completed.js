@@ -1,4 +1,10 @@
-import {compareFleets, dateKey, days, natural} from './util.js';
+import {add, compareFleets, dateKey, days, natural} from './util.js';
+
+export function completionRange({period='30',from='',to=''},today) {
+ if(period==='all')return {from:'',to:''};
+ if(period==='custom')return {from,to};
+ return {from:add(today,-29),to:today};
+}
 
 const endsAfter=(actual,planned)=>dateKey(actual)>dateKey(planned)||
  (dateKey(actual)===dateKey(planned)&&actual.length>10&&planned.length>10&&actual.slice(11,16)>planned.slice(11,16));

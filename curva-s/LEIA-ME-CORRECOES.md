@@ -31,6 +31,22 @@ Em **Oficina digital → Planta 3D**, a fila lateral lista os boxes com espera e
 
 Na tela **Fila por box** do Modo TV, cada cartão mostra frota, etapa, tempo de espera e motivo. Para exibir a Planta 3D em toda a largura na TV, desmarque **Mostrar fila na Planta 3D** em **Administração → Layout e Modo TV** e salve. Para tirar a tela dedicada da apresentação, retire **Fila por box** da sequência usada pela TV.
 
+## Painel de custos, Planejamento e Reformas finalizadas
+
+- **Painel de custos.** Comece pela Curva S financeira para acompanhar todo o período do planejamento. Abaixo do gráfico, consulte **Grupos e desvios** e **Equipamentos mais caros**. A faixa de exceções indica valores fora do orçamento aprovado, lançamentos sem data e O.S. a conferir, conforme o recorte e o acesso da conta.
+- **Planejamento.** Escolha o escopo, simule e revise o cenário. Na revisão, confira a referência vigente, os impactos e as ações de aprovação disponíveis para a sua conta.
+- **Reformas finalizadas.** Use a lista por data para consultar cada frota ou alterne para **Por grupo**. A situação do prazo e a liberação técnica aparecem em campos próprios. Abra a ficha pela linha da frota ou exporte o recorte.
+
+Para ajustar a apresentação, abra **Administração → Layout e Modo TV → Painel de custos na TV**. Desmarque **Mostrar Grupos e desvios** ou **Mostrar Equipamentos mais caros** para retirar essas páginas da sequência. A opção **Painel de custos** em **Telas da apresentação** controla a presença da Curva S financeira. A faixa **Exceções de custos** pertence à navegação web e pode ser ocultada por perfil em **Central de Administração → Telas, plantas e gráficos**.
+
+No Modo TV, a Curva S financeira e a Planta 3D se ajustam ao espaço abaixo dos controles. Em Ocupação e Fluxo do box, **Próxima tela** percorre os cartões que excedem a altura antes de trocar de quadro. Em janelas estreitas, abra **Modo TV** pelo menu lateral.
+
+## PCM Server
+
+- **Visão geral.** Confira o estado da aplicação Python, do HTTPS corporativo e da proteção dos dados. Use os detalhes da instalação para distinguir a versão em execução da janela aberta. A verificação mostra o progresso antes da partida.
+- **Dados e backups.** Consulte a cópia local, os resultados por destino, a próxima verificação estimada e o último ensaio. Para uma réplica em pasta OneDrive, confira o envio no próprio OneDrive. A política de frequência e retenção pode ser revisada na seção de backups.
+- **Diagnóstico e atualização.** Confira a próxima ação para cada impedimento e copie o resumo para a TI quando necessário. **Atualizar ou migrar** direciona a operação conforme a política de assinatura e o esquema do banco.
+
 ## Integridade e homologação
 
 O arquivo `MANIFESTO-INTEGRIDADE.sha256` identifica cada arquivo desta cópia. O `SHA256SUMS` preserva o manifesto dos iniciadores Windows fornecidos no pacote original, que também foram preservados byte a byte. Esses hashes verificam a integridade. A distribuição oficial assinada exige o procedimento da TI.

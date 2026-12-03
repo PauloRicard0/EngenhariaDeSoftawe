@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {completedFleets,groupCompletedFleets} from '../static/completed.js';
+import {completedFleets,completionRange,groupCompletedFleets} from '../static/completed.js';
 
 const row=(fleet,end,plan='2026-11-20T14:00:00',extra={})=>({fleet,actual_end:end,backlog:4,
  status:'Encerrada',os:'OS-502',end:plan,...extra});
@@ -27,3 +27,8 @@ console.log('Encerramento, prazo, agrupamento, horas, OS e exclusão de etapas p
 const mixed=[row('R','2026-11-20'),row('R','',undefined,{status:'Em andamento',routine:{type:'Corretiva'}}),row('C','2026-11-20',undefined,{type:'Corretiva'}),row('P','2026-11-20',undefined,{type:'Preventiva'}),row('X','2026-11-20',undefined,{type:'Reforma'}),row('X','',undefined,{status:'Em andamento',type:'Reforma'})];
 assert.deepEqual(completedFleets(mixed,r=>r.status==='Encerrada'&&!!r.actual_end).map(r=>r.fleet),['R']);
 console.log('Modalidades de rotina excluídas do indicador de conclusão de reforma.');
+
+assert.deepEqual(completionRange({},'2026-01-02'),{from:'2025-12-04',to:'2026-01-02'});
+assert.deepEqual(completionRange({period:'all',from:'2026-01-01',to:'2026-01-02'},'2026-01-02'),{from:'',to:''});
+assert.deepEqual(completionRange({period:'custom',to:'2026-01-02'},'2026-01-02'),{from:'',to:'2026-01-02'});
+console.log('Recorte inicial de 30 dias, todo o período e intervalo personalizado conferidos.');
