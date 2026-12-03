@@ -137,14 +137,14 @@ with sync_playwright() as p:
 
     # 4. Modo TV: lista arrastável, telas novas e pré-visualização sem perder o rascunho
     page.goto(url + '/#layout'); page.wait_for_selector('[data-tv-builder=global]')
-    for tid in ('reliability', 'reliability_critical', 'week_occupancy'):
+    for tid in ('reliability', 'week_occupancy'):
         page.click(f'[data-tv-builder=global] [data-tv-b=add][data-tv-id={tid}]')
     for _ in range(40):
         if page.locator('[data-tv-builder=global] .tv-b-item').first.get_attribute('data-tv-id') == 'reliability':
             break
         page.click('[data-tv-builder=global] .tv-b-item[data-tv-id=reliability] [data-tv-b=up]')
     page.click('[data-action=tv-preview][data-id=""]')
-    page.wait_for_selector('.tv-slide[data-title="Confiabilidade"] .rel-kpis')
+    page.wait_for_selector('.tv-summary-single[data-title="Confiabilidade"]:not(:has([aria-busy=true]))')
     page.click('[data-action=tv-exit]'); page.wait_for_selector('[data-tv-builder=global]')
     assert page.locator('[data-tv-builder=global] .tv-b-item').first.get_attribute('data-tv-id') == 'reliability', 'rascunho preservado'
     page.click('[data-action=layout-save]')

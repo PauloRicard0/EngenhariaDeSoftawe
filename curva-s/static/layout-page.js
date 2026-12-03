@@ -44,7 +44,7 @@ export function layoutPage({layout,esc,icon,btn,canEdit,draft='',editStatus='',c
  const rows=tvBuilder({scope:'global',chosen:playlist,all:ALL_TV,dwell:layout.tv.dwell,dis});
  const profileRows=Object.entries(TV_ROLES).map(([role,label])=>{
   const saved=layout.tv.profiles?.[role], base=playlist, chosen=saved?.playlist||base;
-  const ids=[...new Set([...chosen,...Object.keys(ALL_TV)])];
+  const ids=chosen.filter(id=>ALL_TV[id]);
   return `<details class="tv-admin-profile"><summary>${label} · ${saved?'Personalizado':'Padrão global'}</summary>
    ${check('profile_'+role,'Usar programação personalizada para este perfil',!!saved)}
    <div class="layout-grid">${range('Atualização dos dados','refresh_'+role,saved?.refreshSeconds??layout.refresh,10,300,5,' s')}
@@ -90,7 +90,7 @@ export function layoutPage({layout,esc,icon,btn,canEdit,draft='',editStatus='',c
    ${check('tv_autoplay','Rolar automaticamente ao abrir o Modo TV',layout.tv.autoplay)}${check('tv_clock','Mostrar a hora da última atualização',layout.tv.clock)}${check('tv_progress','Mostrar a barra de progresso e os pontos de navegação',layout.tv.progress)}
    <h3 class="layout-sub" id="tv-playlist-heading">Telas da apresentação</h3>
    ${check('tv_showPlantQueue','Mostrar fila na Planta 3D',layout.tv.showPlantQueue!==false,'Para retirar também a tela Fila por box, remova-a da sequência de apresentação.')}
-   <fieldset><legend>Painel de custos na TV</legend>
+   <fieldset><legend>Blocos do Painel de custos na TV</legend>
     ${check('tv_showCostGroups','Mostrar Grupos e desvios',layout.tv.showCostGroups!==false)}
     ${check('tv_showCostEquipment','Mostrar Equipamentos mais caros',layout.tv.showCostEquipment!==false)}
    </fieldset>

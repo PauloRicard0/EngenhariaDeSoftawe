@@ -17,11 +17,11 @@ with store.db(True, actor='Conferência fictícia') as db:
 EXAMPLE_COSTS = {'QA-101': 450, 'QA-109': 300, 'QA-117': 250, 'QA-213': 200, 'QA-222': 150, 'QA-308': 100}
 
 
-def with_example_costs(route):
+def with_example_costs(route, *, approved=True):
     data = route.fetch().json()
     data.update(
-        plan={'QA-101': 1000}, cut_totals={},
-        planned_days={'QA-101': {'2026-11-02': 500, '2026-12-16': 500}},
+        plan={'QA-101': 1000} if approved else {}, cut_totals={},
+        planned_days={'QA-101': {'2026-11-02': 500, '2026-12-16': 500}} if approved else {},
         real_days={fleet: {'2026-11-26': [value, 0]} for fleet, value in EXAMPLE_COSTS.items()},
         lines=[[fleet, 'QA-OS', 'Motor', 'QA-ITEM', 'Peça de teste', 1, value, 0, '2026-11-26', 'detail']
                for fleet, value in EXAMPLE_COSTS.items()],
@@ -209,10 +209,19 @@ def check_cost_tv(page, origin):
     page.locator('[data-action="tv-start"]').click()
 
     position = page.locator('#tv-position')
-    chart = page.locator('.tv-deck #cost-curve svg')
-    expect(page.locator('.tv-deck > .tv-slide')).to_have_count(3)
-    expect(position).to_have_text('Curva S financeira')
+    slide = page.locator('.tv-deck > .tv-summary-single')
+    chart = slide.locator('#cost-curve svg')
+    groups = slide.locator('[data-tv-report=costs-groups]')
+    equipment = slide.locator('[data-tv-report=costs-equipment]')
+    ranking = equipment.locator('tbody tr')
+    metrics = slide.locator('.cost-tv-curve-metrics')
+    expect(page.locator('.tv-deck > .tv-slide')).to_have_count(1)
+    expect(position).to_have_text('Painel de custos')
+    expect(slide.get_by_role('heading', name='Curva S financeira')).to_be_visible()
     expect(chart).to_be_visible()
+    for metric in ('Planejado total R$ 1.000,00', 'Realizado no escopo orçado R$ 450,00', 'Desvio −R$ 550,00 (-55%)'):
+        expect(metrics).to_contain_text(metric)
+    expect(slide).not_to_contain_text('Corte em')
     expect(page.locator('.tv-deck .cost-exceptions')).to_have_count(0)
     expect(page.locator('.tv-deck .financial-kpis,.tv-deck .financial-context')).to_have_count(0)
     fullscreen = page.locator('[data-action="tv-fullscreen"]')
@@ -226,31 +235,80 @@ def check_cost_tv(page, origin):
         page.wait_for_function('''([width,height]) => {
             const container = document.querySelector('.tv-deck');
             const deck = container.getBoundingClientRect();
-            const chart = document.querySelector('#cost-curve svg').getBoundingClientRect();
+            const svg = document.querySelector('#cost-curve svg');
+            const chart = svg.getBoundingClientRect();
+            const axes = [...svg.querySelectorAll(':scope > line.plot-grid')].slice(0, 5)
+                .map(line => line.getBoundingClientRect().y);
+            const axisLabels = [...svg.querySelectorAll(':scope > text, .plot-date text')];
+            const dates = [...svg.querySelectorAll('.plot-date text')].map(text => text.getBoundingClientRect());
+            const axisFont = parseFloat(getComputedStyle(axisLabels[0]).fontSize);
+            const positions = [...container.querySelectorAll('[data-tv-report]')].map(report => ({
+                heading: report.querySelector('h2').getBoundingClientRect(),
+                row: report.querySelector('tbody tr').getBoundingClientRect(),
+                bottom: report.getBoundingClientRect().bottom
+            }));
             const root = document.documentElement;
             return root.clientWidth === width && root.clientHeight === height &&
                 container.style.getPropertyValue('--tv-frame-height') === `${container.clientHeight}px` &&
-                chart.height >= Math.max(180, deck.height - 170) && chart.top >= deck.top && chart.bottom < deck.bottom - 2;
+                container.scrollHeight <= container.clientHeight + 1 && root.scrollWidth <= width &&
+                chart.height >= Math.max(120, deck.height * .38) && chart.top >= deck.top &&
+                Math.abs(chart.height - svg.viewBox.baseVal.height) <= 1 &&
+                Math.max(...axes) - Math.min(...axes) >= chart.height * .55 &&
+                axes.slice(1).every((y, i) => Math.abs(y - axes[i]) >= axisFont + 4) &&
+                svg.querySelector('.plot-cost-axis') && axisFont >= 12 &&
+                axisLabels.every(text => {
+                    const box = text.getBoundingClientRect();
+                    return box.left >= chart.left && box.right <= chart.right + 1 && box.bottom <= chart.bottom + 1;
+                }) &&
+                dates.length >= 2 && dates.slice(1).every((date, i) => date.left > dates[i].right + 2) &&
+                positions.length === 2 && positions.every(item => item.heading.top >= chart.bottom &&
+                    item.bottom <= deck.bottom + 1 && item.row.bottom <= item.bottom);
         }''', arg=[width,height])
-        expect(position).to_have_text('Curva S financeira')
-    page.locator('[data-action="tv-next"]').click()
-    expect(position).to_have_text('Grupos e desvios')
-    groups = page.locator('[data-tv-page="costs-groups"] table')
-    expect(groups).to_be_in_viewport()
-    expect(groups.locator('tr', has_text='Irrigação')).to_contain_text('−R$ 50,00')
-    page.locator('.tv-deck').evaluate('deck => { deck.scrollTop -= 12; }')
-    expect(position).to_have_text('Grupos e desvios')
-    page.locator('[data-action="tv-next"]').click()
-    expect(position).to_have_text('Equipamentos mais caros')
-    ranking = page.locator('[data-tv-page="costs-equipment"] tbody tr')
+        expect(position).to_have_text('Painel de custos')
+    expect(groups.locator('table')).to_be_in_viewport()
+    irrigacao = groups.locator('tr', has_text='Irrigação').locator('td')
+    expect(irrigacao.nth(0)).to_have_text('R$ 1.000,00')
+    expect(irrigacao.nth(1)).to_have_text('R$ 450,00')
+    expect(irrigacao.nth(2)).to_contain_text('−R$ 550,00')
+    expect(irrigacao.nth(2).locator('small')).to_have_text('(-55%)')
+    assert groups.locator('tr', has_text='Irrigação').locator('th').evaluate('''cell => {
+        const label = document.createRange();
+        label.selectNodeContents(cell);
+        return label.getClientRects().length === 1;
+    }''')
+    expect(groups.locator('tr', has_text='Apoio agrícola').locator('td')).to_have_text(['—', 'R$ 600,00', '—'])
     expect(ranking.first).to_be_in_viewport()
     expect(ranking).to_have_count(len(EXAMPLE_COSTS))
     expect(ranking.first).to_contain_text('QA-101')
     expect(ranking.last).to_contain_text('QA-308')
-    page.locator('[data-action="tv-prev"]').click()
-    expect(position).to_have_text('Grupos e desvios')
-    page.locator('[data-action="tv-prev"]').click()
-    expect(position).to_have_text('Curva S financeira')
+    ranking_region = equipment.get_by_role('region', name='Equipamentos mais caros')
+    ranking_region.focus()
+    ranking_region.press('End')
+    expect(ranking.last).to_be_in_viewport()
+    expect(position).to_have_text('Painel de custos')
+
+    page.set_viewport_size({'width': 390, 'height': 620})
+    expect(chart).to_be_in_viewport()
+    expect(position).to_have_text('Painel de custos')
+    page.wait_for_function('''() => document.documentElement.scrollWidth <= innerWidth &&
+        [...document.querySelectorAll('[data-tv-report] thead')].every(head =>
+            head.getBoundingClientRect().height > 10)''')
+    equipment.get_by_role('heading').scroll_into_view_if_needed()
+    expect(equipment.get_by_role('heading')).to_be_in_viewport()
+    expect(position).to_have_text('Painel de custos')
+
+    def without_reference(route):
+        with_example_costs(route, approved=False)
+
+    page.route('**/api/costs', without_reference)
+    page.set_viewport_size({'width': 897, 'height': 624})
+    page.reload()
+    page.locator('[data-action="tv-start"]').click()
+    expect(metrics).to_contain_text('Realizado total R$ 1.450,00')
+    expect(metrics).to_contain_text('Planejado total Sem orçamento aprovado')
+    expect(metrics).to_contain_text('Desvio —')
+    expect(chart.locator('.plot-planned')).to_have_count(0)
+    page.unroute('**/api/costs', without_reference)
 
     def without_costs(route):
         original = route.fetch().json()
@@ -263,9 +321,23 @@ def check_cost_tv(page, origin):
     page.locator('[data-action="tv-start"]').click()
     expect(page.locator('.tv-deck #costs-root')).to_contain_text('Sem custos datados no recorte.')
     expect(chart).to_have_count(0)
-    page.locator('[data-action="tv-slide"][data-tv-page="costs-equipment"]').click()
-    expect(page.locator('[data-tv-page="costs-equipment"] p.empty')).to_be_in_viewport()
+    expect(groups.locator('p.empty')).to_be_in_viewport()
+    expect(equipment.locator('p.empty')).to_be_in_viewport()
     page.unroute('**/api/costs', without_costs)
+
+    def budget_without_dated_series(route):
+        original = route.fetch().json()
+        original.update(plan={'QA-101': 1000}, planned_days={}, real_days={}, lines=[], cut_totals={})
+        route.fulfill(json=original)
+
+    page.route('**/api/costs', budget_without_dated_series)
+    page.reload()
+    page.locator('[data-action="tv-start"]').click()
+    expect(metrics).to_contain_text('Planejado total R$ 1.000,00')
+    expect(metrics).to_contain_text('Realizado no escopo orçado R$ 0,00')
+    expect(metrics).to_contain_text('Desvio −R$ 1.000,00 (-100%)')
+    expect(chart).to_have_count(0)
+    page.unroute('**/api/costs', budget_without_dated_series)
 
     for show_groups, show_equipment in ((False, True), (True, False), (False, False)):
         state = page.request.get(origin + '/api/state').json()
@@ -276,14 +348,14 @@ def check_cost_tv(page, origin):
         assert saved.ok, saved.text()
         page.reload()
         page.locator('[data-action="tv-start"]').click()
-        expect(position).to_have_text('Curva S financeira')
-        expect(page.locator('.tv-deck > .tv-slide')).to_have_count(1 + show_groups + show_equipment)
-        expect(page.locator('.tv-deck > .tv-slide[data-tv-page="costs-groups"]')).to_have_count(int(show_groups))
-        expect(page.locator('.tv-deck > .tv-slide[data-tv-page="costs-equipment"]')).to_have_count(int(show_equipment))
+        expect(position).to_have_text('Painel de custos')
+        expect(page.locator('.tv-deck > .tv-slide')).to_have_count(1)
+        expect(groups).to_have_count(int(show_groups))
+        expect(equipment).to_have_count(int(show_equipment))
         expect(chart).to_be_visible()
         expect(page.locator('.tv-deck [role="alert"]')).to_have_count(0)
         page.locator('[data-action="tv-next"]').click()
-        expect(position).to_have_text('Grupos e desvios' if show_groups else 'Equipamentos mais caros' if show_equipment else 'Curva S financeira')
+        expect(position).to_have_text('Painel de custos')
         expect(page.locator('.tv-deck .cost-exceptions')).to_have_count(0)
 
     state = page.request.get(origin + '/api/state').json()
@@ -294,7 +366,7 @@ def check_cost_tv(page, origin):
     assert saved.ok, saved.text()
     page.reload()
     page.locator('[data-action="tv-start"]').click()
-    expect(position).to_have_text('Curva S financeira')
+    expect(position).to_have_text('Painel de custos')
     deck = page.locator('.tv-deck')
     deck.focus()
     page.keyboard.press('PageDown')

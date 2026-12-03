@@ -27,17 +27,9 @@ export const TV_SECTIONS = {
   week_day: {route: 'week', title: 'Programação por dia'},
   week_person: {route: 'week', title: 'Programação por executante'},
   week_team: {route: 'week', title: 'Programação por equipe'},
-  rel_story_balance:{route:'reliability',title:'Balanço de horas'},
-  rel_story_investigate:{route:'reliability',title:'Investigação de falhas'},
-  rel_story_profile:{route:'reliability',title:'Perfil das manutenções'},
-  rel_mix: {route: 'reliability', title: 'Composição das horas de O.S.'},
-  rel_times: {route: 'reliability', title: 'MTBF e MTTR'},
-  rel_groups: {route: 'reliability', title: 'Disponibilidade por grupo'},
-  rel_fleets: {route: 'reliability', title: 'Disponibilidade por equipamento'},
   week_occupancy: {route: 'week', title: 'Ocupação geral da semana'},
   costs: {route: 'costs', title: 'Painel de custos'},
-  reliability: {route: 'reliability', title: 'Confiabilidade'},
-  reliability_critical: {route: 'reliability', title: 'Top 10 menores disponibilidades'}
+  reliability: {route: 'reliability', title: 'Confiabilidade'}
 };
 
 // Cada página da apresentação começa e termina entre linhas de cartões.
@@ -244,68 +236,6 @@ function groupPager(slide) {
   return {paginate,reset};
 }
 
-function reportPager(slide) {
-  const host=slide.querySelector(':scope > [data-rel-tv],:scope > [data-tv-report]');
-  const report=host?.querySelector(':scope > .rel-tv,:scope > .tv-report');
-  if(!report)return null;
-  const context=report.querySelector(':scope > .rel-tv-context');
-  const panels=[...report.children].filter(child=>child!==context);
-  if(!panels.length)return null;
-  let pages=[], lastSize='';
-
-  function paginate(height){
-    slide.style.minHeight='0px';
-    const size=slide.clientWidth+'x'+height;
-    if(size===lastSize&&pages.every(frame=>frame.offsetHeight<=height+1))return pages;
-    lastSize=size;
-    slide.replaceChildren();
-    slide.classList.add('tv-report-paginated');
-    pages=[];
-    function newPage(panel){
-      const frame=document.createElement('div');
-      frame.className=host.hasAttribute('data-rel-tv')?'tv-report-frame rel-tv-frame':'tv-report-frame';
-      frame.style.minHeight=height+'px';
-      const pageHost=host.cloneNode(false);
-      const pageReport=report.cloneNode(false);
-      const pagePanel=panel.cloneNode(true);
-      if(context)pageReport.append(context.cloneNode(true));
-      pageReport.append(pagePanel);
-      pageHost.append(pageReport);
-      frame.append(pageHost);
-      slide.append(frame);
-      pages.push(frame);
-      return {frame,panel:pagePanel};
-    }
-
-    const rowSelector='[data-rel-tv-rows],[data-tv-report-rows]';
-    const rowList=panel=>panel.matches(rowSelector)?panel:panel.querySelector(rowSelector);
-    for(const panel of panels){
-      const template=panel.cloneNode(true);
-      const list=rowList(template);
-      const rows=[...(list?.children||[])].filter(row=>!row.hasAttribute('data-rel-tv-repeat'));
-      for(const row of rows)row.remove();
-      if(!rows.length){newPage(template);continue;}
-      for(let start=0;start<rows.length;){
-        const {frame,panel:pagePanel}=newPage(template);
-        const target=rowList(pagePanel), remaining=rows.slice(start);
-        if(target.tagName==='OL' && start)target.start=start+1;
-        target.append(...remaining);
-        // Measure the batch together. Measuring after every insertion holds
-        // up resizing large tables while the browser lays out each partial row set.
-        const footer=frame.firstElementChild.getBoundingClientRect().bottom-target.getBoundingClientRect().bottom;
-        const limit=frame.getBoundingClientRect().top+height-24-footer;
-        const firstOverflow=remaining.findIndex(row=>row.getBoundingClientRect().bottom>limit);
-        const kept=firstOverflow<0?remaining.length:Math.max(1,firstOverflow);
-        for(const row of remaining.slice(kept))row.remove();
-        start+=kept;
-      }
-    }
-    return pages;
-  }
-
-  return {paginate};
-}
-
 export function frameAt(frames, top) {
   let current = 0;
   for (let index = 1; index < frames.length; index++) {
@@ -348,9 +278,12 @@ export function mountTvLayout(deck, onLayout, restore) {
       counts.set(page, firstPart + offsets.length);
     }
     for (const slide of slides) {
-      const pager = pagers.get(slide) || reportPager(slide);
+      if (slide.classList.contains('tv-summary-single')) {
+        addPages(slide, [slide.offsetTop]);
+        continue;
+      }
+      const pager = pagers.get(slide);
       if(pager){
-        pagers.set(slide, pager);
         const pages=pager.paginate(height);
         const offsets=pages.flatMap(page=>{
           const top=page.getBoundingClientRect().top-deck.getBoundingClientRect().top+deck.scrollTop;
@@ -365,15 +298,6 @@ export function mountTvLayout(deck, onLayout, restore) {
       if (executive) slide.classList.remove('tv-exec-overflow');
       const executiveFits = executive && slide.scrollHeight <= height + 1 && [...slide.querySelectorAll('.exec-kpi,.exec-panel,.exec-group')].every(card=>card.scrollHeight <= card.clientHeight+1);
       if(executive && !executiveFits) slide.classList.add('tv-exec-overflow');
-      // Nunca reduzir toda a tela: manter tipografia legível e paginar os painéis.
-      const reliability=slide.querySelector('.rel-tv');
-      if(reliability){
-        reliability.style.removeProperty('zoom');
-        const groups=reliability.querySelector('.rel-group-list');
-        if(groups)groups.style.setProperty('--rel-group-cols',String(deck.clientWidth>=1450&&groups.children.length>8?2:1));
-        // Cada bloco tem altura natural. Alinhar os blocos que cabem à próxima página.
-        keepRowsTogether(reliability,slide.getBoundingClientRect().top,height);
-      }
       const bounds = slide.getBoundingClientRect();
       if (!executiveFits && !['1','true'].includes(getComputedStyle(slide).getPropertyValue('--tv-fixed-overview').trim())) {
         for (const grid of slide.querySelectorAll(cardGrids)) {

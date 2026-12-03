@@ -65,6 +65,17 @@ function tickDays(first,last,count){
  return [...ticks].sort().map(day=>({day,year:day===first||day===change}));
 }
 
+function televisionCostTicks(first,last,plotWidth,fontSize){
+ const gap=fontSize*5;
+ const ticks=tickDays(first,last,Math.max(2,Math.min(9,1+Math.floor(plotWidth/gap))));
+ const span=Math.max(DAY,timestamp(last)-timestamp(first));
+ const spacing=(a,b)=>(timestamp(b)-timestamp(a))*plotWidth/span;
+ const visible=[ticks[0]];
+ for(const tick of ticks.slice(1,-1))if(spacing(visible.at(-1).day,tick.day)>=gap&&spacing(tick.day,last)>=gap)visible.push(tick);
+ if(last!==first)visible.push({day:last,year:last.slice(0,4)!==visible.at(-1).day.slice(0,4)});
+ return visible;
+}
+
 // Uma marca por segunda-feira, com rótulos espaçados segundo a largura disponível.
 // O ano fica em uma faixa independente, centralizado em seu intervalo visível.
 export function weeklyAxis(first,last,plotWidth,minGap=66){
@@ -106,6 +117,7 @@ function seriesPath(points){
    com `money: true` os valores são reais e o eixo mostra reais, com desvio positivo (acima do planejado) em vermelho. */
 export function mountPhysicalChart(container,report,{today,mode='daily',television=false,money=false,count=false,title='Curva S',chartHeight,groupDetails,onDate,completePlan=true,initialDate,onSelectDate,comparisonUnavailable='Sem referência financeira aprovada'}){
  const {points,first,last,flow,realToday}=makePeriods(report,today,mode);
+ const tvMoney=money&&television;
  const den=money||count?1:report.denominator;
  const availableLines=money&&report.observed?[['planned','Planejado'],['real','Realizado observado']]:series;
  const lines=money&&!completePlan?availableLines.filter(([key])=>key!=='planned'):availableLines;
@@ -120,15 +132,21 @@ export function mountPhysicalChart(container,report,{today,mode='daily',televisi
  const narrow=width<560;
   const standardHeight=narrow?360:Math.max(430,Math.min(620,window.innerHeight*.62));
  const height=chartHeight??(money?(narrow?287:354):television?Math.max(248,Math.min(760,window.innerHeight-202)):standardHeight);
- const left=money?(narrow?68:82):(narrow?53:74),right=width-(narrow?18:35),top=38,bottom=height-(money?53:76);
+ const axisFont=tvMoney?Math.max(12,Math.min(28,window.innerWidth*.0115)):13;
+ const top=tvMoney?axisFont+9:38, bottom=height-(tvMoney?2*axisFont+24:money?53:76);
  const peak=money||count?Math.max(0,...points.flatMap(point=>lines.map(([id])=>point.values[id]))):
   Math.round(100*Math.max(flow?4:100,...points.flatMap(point=>lines.map(([id])=>percent(point.values[id])))))/100;
  const countUnit=peak>=40?Math.max(5,5*10**Math.max(0,Math.floor(Math.log10(peak/40)))):1;
  const max=!money&&!count&&!flow&&peak<=100?100:count?Math.max(4,4*countUnit*Math.ceil(peak/(4*countUnit))):money?niceMax(peak):4*([1,2,2.5,5,10,20,25,50,100].find(step=>step*4>=peak)??Math.ceil(peak/4));
- const span=Math.max(DAY,timestamp(last)-timestamp(first));
- const x=day=>left+(timestamp(day)-timestamp(first))/span*(right-left);
  const min=money?Math.min(0,...points.flatMap(point=>lines.map(([id])=>point.values[id]))):0;
  const floor=min<0?-niceMax(-min):0;
+ const intervals=tvMoney&&(bottom-top)/4<axisFont+7?2:4;
+ const axisValues=Array.from({length:intervals+1},(_,index)=>floor+(max-floor)*index/intervals);
+ const labelWidth=tvMoney?Math.max(...axisValues.map(value=>shortMoney(value).length))*axisFont*.69:0;
+ const left=tvMoney?Math.max(66,Math.ceil(labelWidth)+16):money?(narrow?68:82):(narrow?53:74);
+ const right=width-(narrow?18:35);
+ const span=Math.max(DAY,timestamp(last)-timestamp(first));
+ const x=day=>left+(timestamp(day)-timestamp(first))/span*(right-left);
  const y=value=>bottom-(percent(value)-floor)/(max-floor)*(bottom-top);
  const todayX=x(today);
  // Custos já lançados podem ser apropriados a uma etapa planejada para depois de hoje.
@@ -144,16 +162,16 @@ export function mountPhysicalChart(container,report,{today,mode='daily',televisi
   const index=points.findIndex(point=>point.start<=today&&point.end>today);
   if(index>=0)plotted.planned.splice(index,0,[todayX,y(plannedToday)]);
  }
- const grid=Array.from({length:5},(_,index)=>{
-  const value=floor+(max-floor)*index/4, yy=bottom-(bottom-top)*index/4;
+ const grid=axisValues.map((value,index)=>{
+  const yy=bottom-(bottom-top)*index/intervals;
   return `<line class="plot-grid" x1="${left}" y1="${yy}" x2="${right}" y2="${yy}"/>
-   <text x="${left-(money?9:15)}" y="${yy+4}" text-anchor="end">${money?shortMoney(value):count?number.format(value):number.format(value)+'%'}</text>`;
+   <text x="${left-(money?9:15)}" y="${yy+(tvMoney?axisFont*.32:4)}" text-anchor="end">${money?shortMoney(value):count?number.format(value):number.format(value)+'%'}</text>`;
  }).join('');
- const costAxis=()=>tickDays(first,last,narrow?5:television?7:9).map(({day,year},index)=>{
+ const costAxis=()=>(tvMoney?televisionCostTicks(first,last,right-left,axisFont):tickDays(first,last,narrow?5:9)).map(({day,year},index)=>{
   const at=x(day), label=dateLabel(day), anchor=day===first?'start':day===last?'end':'middle';
-  return `<g class="plot-date${year||day===last||index%2===0?'':' plot-extra-tick'}">
+  return `<g class="plot-date${tvMoney||year||day===last||index%2===0?'':' plot-extra-tick'}">
    <line class="plot-grid" x1="${at}" y1="${bottom}" x2="${at}" y2="${bottom+5}"/>
-   <text x="${at}" y="${bottom+21}" text-anchor="${anchor}">${label.slice(0,5)}${year?`<tspan x="${at}" dy="17">${day.slice(0,4)}</tspan>`:''}<title>${label}</title></text></g>`;
+   <text x="${at}" y="${bottom+(tvMoney?axisFont+7:21)}" text-anchor="${anchor}">${label.slice(0,5)}${year?`<tspan x="${at}" dy="${tvMoney?axisFont+4:17}">${day.slice(0,4)}</tspan>`:''}<title>${label}</title></text></g>`;
  }).join('');
  const layout=money?null:weeklyAxis(first,last,right-left,television?88:66);
  const weekGrid=layout?layout.weeks.map(day=>`<line class="plot-week-grid" x1="${x(day)}" x2="${x(day)}" y1="${top}" y2="${bottom}"/>`).join(''):'';
@@ -171,17 +189,22 @@ export function mountPhysicalChart(container,report,{today,mode='daily',televisi
  const historical=plotted.real;
  const endPoint=!flow&&(!money||realFirst)?`<circle class="plot-current plot-real" cx="${todayX}" cy="${y(realToday)}" r="4"/>`:'';
  const todayTitle=todayX>right-56?'end':todayX<left+55?'start':'middle';
+ const marker=tvMoney?'':`<line class="plot-today" x1="${todayX}" x2="${todayX}" y1="${top}" y2="${bottom}"/>
+   <text class="plot-today-label" x="${todayX}" y="${top-10}" text-anchor="${todayTitle}">Hoje</text>`;
+ const costAxes=tvMoney?`<path class="plot-cost-axis" fill="none" d="M ${left} ${top} V ${bottom} H ${right}"/>`:'';
  // A curva física mostra apenas as duas séries. O preenchimento de custo é preservado.
  const shade=money&&!report.observed&&!flow&&historical.length>1?`<path class="plot-area" d="${seriesPath(historical)} L ${x(realUntil)} ${bottom} L ${historical[0][0]} ${bottom} Z"/>`:'';
  const legend=lines.map(([key,label])=>`<span class="plot-${key}"><i aria-hidden="true"></i><span>${label}</span><b>${key==='real'&&money&&!realFirst?'—':fmt(key==='planned'?plannedToday:realToday)}</b></span>`).join('');
- const header=`<div class="plot-header${money?'':' plot-physical-metrics'}"><div class="plot-legend">${legend}</div>
+ const header=tvMoney?'':`<div class="plot-header${money?'':' plot-physical-metrics'}"><div class="plot-legend">${legend}</div>
   ${money?`<strong class="${!completePlan?'muted':behind?'red':'green'}">${completePlan?'Desvio até o corte '+deviation:esc(comparisonUnavailable)}</strong>`:
    `<div class="plot-deviation"><span>Desvio até hoje</span><strong class="${count&&!completePlan?'':behind?'red':'green'}">${deviation}</strong></div>`}</div>`;
+ const description=tvMoney?'Evolução financeira acumulada no período geral':money&&!completePlan?
+  'Realizado '+fmt(realToday)+'. '+comparisonUnavailable:
+  'Planejado '+fmt(plannedToday)+', realizado '+fmt(realToday)+' e desvio de '+deviation+' '+(money?'no corte':'hoje');
  container.innerHTML=`<div class="physical-chart">${header}
   <svg class="chart" viewBox="0 0 ${width} ${height}" tabindex="0" role="img"
-   aria-label="${esc(title)} interativa. ${money&&!completePlan?'Realizado '+fmt(realToday)+'. '+esc(comparisonUnavailable):'Planejado '+fmt(plannedToday)+', realizado '+fmt(realToday)+' e desvio de '+deviation+' '+(money?'no corte':'hoje')}. Use as setas para consultar as datas.">
-   ${grid}${weekGrid}${shade}<line class="plot-today" x1="${todayX}" x2="${todayX}" y1="${top}" y2="${bottom}"/>
-   <text class="plot-today-label" x="${todayX}" y="${top-10}" text-anchor="${todayTitle}">Hoje</text>
+   aria-label="${esc(title)} interativa. ${esc(description)}. Use as setas para consultar as datas.">
+   ${grid}${weekGrid}${shade}${marker}${costAxes}
    ${plots}${!money&&!flow?`<circle class="plot-current plot-planned" cx="${todayX}" cy="${y(plannedToday)}" r="4"/>`:''}${endPoint}${axis}
    <g class="plot-focus" visibility="hidden">
     <line class="plot-focus-line" x1="0" x2="0" y1="${top}" y2="${bottom}"/>

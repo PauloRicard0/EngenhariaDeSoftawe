@@ -7,11 +7,12 @@ const PAGES={executive:'Resumo Geral',curve:'Curva S',office:'Oficina 3D',action
 
 function rowHtml(scope,id,meta,index,seconds,dis){
  const global=scope==='global';
+ const pageName=PAGES[meta.route]||meta.route;
  const hidden=global?`<input type="checkbox" name="tv_section" value="${esc(id)}" checked hidden><input type="hidden" name="global_order_${esc(id)}" value="${index+1}">`
   :`<input type="checkbox" name="show_${esc(scope)}_${esc(id)}" checked hidden><input type="hidden" name="order_${esc(scope)}_${esc(id)}" value="${index+1}">`;
  return `<li class="tv-b-item" data-tv-id="${esc(id)}"${dis?'':' draggable="true"'}>
   <span class="tv-b-handle" aria-hidden="true">⠿</span><span class="tv-b-pos">${index+1}</span>
-  <span class="tv-b-title"><b>${esc(meta.title)}</b><small>${esc(PAGES[meta.route]||meta.route)}</small></span>
+  <span class="tv-b-title"><b>${esc(meta.title)}</b>${pageName===meta.title?'':`<small>${esc(pageName)}</small>`}</span>
   ${global?'':`<label class="tv-b-time">s<input type="number" name="time_${esc(scope)}_${esc(id)}" min="5" max="300" value="${esc(seconds)}" aria-label="Segundos em ${esc(meta.title)}"${dis}></label>`}
   ${dis?'':`<button type="button" data-tv-b="up" aria-label="Subir ${esc(meta.title)}" title="Subir">↑</button><button type="button" data-tv-b="down" aria-label="Descer ${esc(meta.title)}" title="Descer">↓</button><button type="button" data-tv-b="remove" aria-label="Tirar ${esc(meta.title)} da apresentação" title="Tirar da apresentação">✕</button>`}
   ${hidden}</li>`;
@@ -28,7 +29,11 @@ export function tvBuilder({scope,chosen,all,durations={},dwell=15,dis=''}){
    <ol class="tv-b-list" aria-label="Ordem da apresentação">${ids.map((id,i)=>rowHtml(scope,id,all[id],i,durations[id]??dwell,dis)).join('')||'<li class="tv-b-empty">Nenhuma tela. Adicione ao lado.</li>'}</ol>
    ${dis?'':'<p class="tv-b-hint">Arraste pela alça ⠿ ou use ↑ ↓. A ordem vale de cima para baixo.</p>'}</section>
   <section class="tv-b-available"><header><b>Telas disponíveis</b><small>${rest.length} fora da apresentação</small></header>
-   ${Object.entries(groups).map(([route,list])=>`<div class="tv-b-group"><small>${esc(PAGES[route]||route)}</small>${list.map(id=>`<button type="button" class="tv-b-add" data-tv-b="add" data-tv-id="${esc(id)}"${dis}>+ ${esc(all[id].title)}</button>`).join('')}</div>`).join('')||'<p class="panel-copy">Todas as telas já estão na apresentação.</p>'}
+   ${Object.entries(groups).map(([route,list])=>{
+    const pageName=PAGES[route]||route;
+    const showGroup=list.length>1||all[list[0]].title!==pageName;
+    return `<div class="tv-b-group">${showGroup?`<small>${esc(pageName)}</small>`:''}${list.map(id=>`<button type="button" class="tv-b-add" data-tv-b="add" data-tv-id="${esc(id)}"${dis}>+ ${esc(all[id].title)}</button>`).join('')}</div>`;
+   }).join('')||'<p class="panel-copy">Todas as telas já estão na apresentação.</p>'}
    <div hidden>${rest.map((id,i)=>scope==='global'?`<input type="checkbox" name="tv_section" value="${esc(id)}" hidden><input type="hidden" name="global_order_${esc(id)}" value="${ids.length+i+1}">`
     :`<input type="checkbox" name="show_${esc(scope)}_${esc(id)}" hidden><input type="hidden" name="order_${esc(scope)}_${esc(id)}" value="${ids.length+i+1}"><input type="hidden" name="time_${esc(scope)}_${esc(id)}" value="${esc(durations[id]??dwell)}">`).join('')}</div></section></div>`;
 }

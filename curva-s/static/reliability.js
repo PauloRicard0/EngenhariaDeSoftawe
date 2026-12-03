@@ -6,7 +6,7 @@ import {csvCell} from './csv.js';
    um eixo cada (MTBF e MTTR em gráficos separados), meta como linha tracejada com rótulo, valor no hover (title). */
 import {esc,fmt} from './util.js';
 import {icon} from './icons.js';
-import {columns,fleetPanel,fleetPresentation} from './reliability-bars.js';
+import {columns,fleetPanel} from './reliability-bars.js';
 import {RELIABILITY_DEFAULT_PRESET,RELIABILITY_PRESETS,reliabilityPeriodLabel,reliabilityFilterLabels} from './reliability-context.js';
 let ascending=false, fleetPage=0;
 import {mountDataSource} from './data-source-ui.js';
@@ -78,7 +78,7 @@ function mixPanel(r){
 function times(r,interactive=true){return `<div class="rel-time-pair">${monthlyMetric(r,'mtbf','MTBF mês a mês',interactive)}${monthlyMetric(r,'mttr','MTTR mês a mês',interactive)}</div>`;}
 function model(r){return `<div class="rel-charts-layout">${topTen(r,true)}${fleetPanel(r,ascending,fleetPage)}${groupsPanel(r,true)}${mixPanel(r)}</div>`;}
 
-export function groupAvailabilityPanel(r,interactive=true){
+export function groupAvailabilityPanel(r,interactive=true,{compact=false}={}){
  const rows=[...(r.groups||[])].sort((a,b)=>(a.availability==null)-(b.availability==null)||(a.availability??101)-(b.availability??101)||String(a.name).localeCompare(String(b.name),'pt-BR'));
  const entries=rows.map(group=>{
   const target=Number(group.target??r.target)||0,targetAt=Math.max(0,Math.min(100,target));
@@ -88,8 +88,13 @@ export function groupAvailabilityPanel(r,interactive=true){
   const label=interactive?`<button type="button" class="rel-group-link" data-rel-group="${esc(group.name)}">${esc(group.name)}</button>`:`<strong>${esc(group.name)}</strong>`;
   const difference=gap==null?'Sem exposição':(gap>0?'+':'')+fmt(gap,1)+' p.p.';
   const description=group.name+': '+(known?fmt(group.availability,1)+'%; meta '+fmt(target,1)+'%; desvio '+difference:'sem exposição calculável');
-  return `<article class="rel-group-row"><div class="rel-group-name">${label}<small>${fmt(group.equipment||0,0)} de ${fmt(group.registered??group.equipment??0,0)} frotas · meta ${pct(target)}</small></div><div class="rel-group-track" role="img" aria-label="${esc(description)}"><i class="${tone}" style="width:${value}%"></i><span class="rel-group-target" style="left:${targetAt}%"></span></div><div class="rel-group-value"><strong class="${tone}">${pct(group.availability)}</strong><small class="${tone}">${difference}</small></div></article>`;
+  const base=compact?'':`<small>${fmt(group.equipment||0,0)} de ${fmt(group.registered??group.equipment??0,0)} frotas · meta ${pct(target)}</small>`;
+  return `<article class="rel-group-row"><div class="rel-group-name">${label}${base}</div><div class="rel-group-track" role="img" aria-label="${esc(description)}"${compact?` title="${esc(description)}"`:''}><i class="${tone}" style="width:${value}%"></i><span class="rel-group-target" style="left:${targetAt}%"></span></div><div class="rel-group-value"><strong class="${tone}">${pct(group.availability)}</strong><small class="${tone}">${difference}</small></div></article>`;
  }).join('');
+ if(compact)return `<section class="panel rel-group-availability rel-tv-groups">
+  <header><h2 id="rel-tv-groups-title">Disponibilidade por grupo</h2>${rows.length?`<span>${fmt(rows.length,0)} ${rows.length===1?'grupo':'grupos'}</span>`:''}</header>
+  <div class="rel-group-comparison"${rows.length?' role="region" aria-labelledby="rel-tv-groups-title" tabindex="0"':''}>${entries||'<p class="empty">Sem grupos com dados no período.</p>'}</div>
+  ${rows.length?'<p class="rel-chart-caption">O traço pontilhado indica a meta do grupo.</p>':''}</section>`;
  return `<section class="panel rel-group-availability"><div class="panel-head"><div><h2>Disponibilidade por grupo</h2><p class="panel-copy">Desvio em relação à meta · menor disponibilidade primeiro</p></div><span class="rel-meta-badge">Meta ponderada ${pct(r.target)}</span></div><div class="rel-group-scale" aria-hidden="true"><span>0%</span><span>50%</span><span>100%</span></div><div class="rel-group-comparison"${interactive?'':' data-rel-tv-rows'}>${entries||'<p class="empty">Sem grupos com dados neste período.</p>'}</div><p class="rel-chart-caption">Traço pontilhado: meta. Frotas com exposição calculada / cadastradas.</p></section>`;
 }
 
@@ -490,42 +495,4 @@ export async function mountReliability(host,{api,can,isAdmin,canPrint=false,main
  });
  paint();
  await load();
-}
-
-// Modo TV: filtros próprios da sessão, aplicados pelo servidor a todo o painel.
-export async function mountReliabilityTv(hosts,{api,settings={}}){
- const list=hosts.filter(Boolean);if(!list.length)return;
- try{
-  const preset=settings.preset||RELIABILITY_DEFAULT_PRESET;
-  const filters={exclude_groups:settings.exclude_groups||[]};
-  const {report:r}=await api('reliability',{preset,filters});
-  const date=v=>String(v).slice(0,10).split('-').reverse().join('/');
-  const period=r?`${reliabilityPeriodLabel(preset)} · ${date(r.period.start)} a ${date(r.period.end)} · ${reliabilityFilterLabels(filters).join(' · ')}`:'';
-  const render={
-   reliability:()=>kpiRow(r),
-   rel_availability_monthly:()=>monthlyAvailability(r,false),
-   rel_groups:()=>groupAvailabilityPanel(r,false),
-   rel_groups_monthly:()=>groupsPanel(r,false),
-   rel_times:()=>monthlyMetric(r,'mtbf','MTBF mês a mês',false),
-   rel_mttr:()=>monthlyMetric(r,'mttr','MTTR mês a mês',false),
-   rel_fleets:()=>fleetPresentation(r,settings.rank==='ascending'),
-   reliability_critical:()=>topTen(r),
-   rel_mix:()=>mixPanel(r),
-   rel_story_balance:()=>story(r,'balance'),
-   rel_story_investigate:()=>story(r,'investigate','systems'),
-   rel_story_fleets:()=>story(r,'investigate','fleets'),
-   rel_story_profile:()=>story(r,'profile')
-  };
-  for(const host of list){
-   if(!host.isConnected)continue;
-   host.removeAttribute('aria-busy');
-   if(!r){host.innerHTML='<section class="panel"><h2>Confiabilidade</h2><p class="empty">Nenhuma O.S. importada.</p></section>';continue;}
-   host.innerHTML=`<div class="rel-tv"><p class="rel-tv-context">${esc(period)} · Calendário 24 h/dia${r.unconfirmed?' · Cobertura parcial':''}</p>${(render[host.dataset.relTv]||render.reliability)()}</div>`;
-  }
- }catch(error){
-  for(const host of list)if(host.isConnected){
-   host.removeAttribute('aria-busy');
-   host.innerHTML=`<p class="notice" role="status">${esc(errorMessage(error,'Não foi possível atualizar os indicadores de Confiabilidade.'))}</p>`;
-  }
- }
 }

@@ -22,8 +22,3 @@ export function fleetPanel(report,ascending=false,page=0,interactive=true,contex
  const sort=interactive?`<label class="no-print">Ordem dos equipamentos <select data-rel-sort><option value="desc">Maior para menor</option><option value="asc"${ascending?' selected':''}>Menor para maior</option></select></label>`:'';
  return `<section class="panel rel-fleet-page" data-rel-fleet-page="${current}" aria-label="Disponibilidade por equipamento · página ${current+1} de ${pages}"><div class="panel-head"><h2>Disponibilidade por equipamento</h2>${sort}</div>${context?`<p class="rel-page-context">${esc(context)}</p>`:''}<small>${ascending?'Menor para maior':'Maior para menor'} · ${rows.length?start+1:0}–${Math.min(start+size,rows.length)} de ${rows.length} · Página ${current+1}/${pages}</small>${columns(rows.slice(start,start+size).map(x=>({label:x.equipment,value:x.availability,target:x.target})),{target:report.target})}${interactive&&pages>1?`<nav class="actions rel-pagination" aria-label="Páginas de equipamentos"><button type="button" class="btn secondary btn-compact" data-rel-page="${current-1}" ${current===0?'disabled':''}>Anterior</button><span role="status">${current+1} de ${pages}</span><button type="button" class="btn secondary btn-compact" data-rel-page="${current+1}" ${current===pages-1?'disabled':''}>Próxima</button></nav>`:''}</section>`;
 }
-
-// The TV layout paginates these complete panels; the separate Top 10 stays a ranking.
-export function fleetPresentation(report,ascending=false,context=''){
- return Array.from({length:fleetPageCount(report)},(_,page)=>fleetPanel(report,ascending,page,false,context)).join('');
-}

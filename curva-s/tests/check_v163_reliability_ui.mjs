@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
-import {mountReliability,mountReliabilityTv,groupAvailabilityPanel} from '../static/reliability.js';
-import {fleetPageCount,fleetPanel,fleetPresentation} from '../static/reliability-bars.js';
-import {defaultReliabilityTvFilters,RELIABILITY_DEFAULT_PRESET,RELIABILITY_TV_PAGES} from '../static/reliability-context.js';
+import {mountReliability,groupAvailabilityPanel} from '../static/reliability.js';
+import {mountReliabilityTv} from '../static/reliability-tv.js';
+import {fleetPageCount,fleetPanel} from '../static/reliability-bars.js';
+import {defaultReliabilityTvFilters,RELIABILITY_DEFAULT_PRESET} from '../static/reliability-context.js';
 import {contrastInk,layoutCss} from '../static/layout.js';
 
 const fleets=Array.from({length:23},(_,i)=>({equipment:'F'+String(i+1).padStart(2,'0'),availability:60+i}));
@@ -39,28 +40,16 @@ const remount=host();await mountReliability(remount,{api,can:()=>false,isAdmin:(
 assert.ok(remount.details().find(item=>item.dataset.relDisclosure==='charts').open,'Estado sobrevive atualização do pai');
 
 assert.equal(fleetPageCount(report),3);assert.match(fleetPanel(report,false,99),/Página 3\/3/);
-const tv=host('rel_fleets'),top10=host('reliability_critical');
-const sections=Object.values(RELIABILITY_TV_PAGES).flat().map(({key})=>host(key));
-await mountReliabilityTv([tv,top10,...sections],{api});
+const tv=host('reliability');
+await mountReliabilityTv(tv,{api});
 assert.equal(requests.at(-1)[1].preset,requests[0][1].preset,'TV e web usam mesma janela padrão');
-assert.equal((tv.innerHTML.match(/data-rel-fleet-page=/g)||[]).length,3);
-for(const fleet of fleets)assert.equal((tv.innerHTML.match(new RegExp('>'+fleet.equipment+'<','g'))||[]).length,1,'Frota da TV aparece uma única vez');
-assert.equal((top10.innerHTML.match(/class="rel-col"/g)||[]).length,10,'Ranking permanece Top 10');
-assert.doesNotMatch(fleetPresentation(report),/data-rel-page=/,'TV recebe páginas completas, sem botões');
+assert.equal((tv.innerHTML.match(/data-rel-tv-metric=/g)||[]).length,3);
+assert.equal((tv.innerHTML.match(/class="rel-group-row"/g)||[]).length,report.groups.length);
+for(const key of ['Disponibilidade', 'MTBF', 'MTTR'])assert.match(tv.innerHTML,new RegExp(key+' mês a mês'));
 assert.match(tv.innerHTML,/Últimos 90 dias/);
-const displays={reliability:'rel-model-kpis',rel_availability_monthly:'rel-monthly',rel_groups:'rel-group-availability',
- rel_groups_monthly:'rel-model-groups',rel_times:'rel-monthly-mtbf',rel_mttr:'rel-monthly-mttr',
- rel_story_investigate:'rs-systems',rel_story_fleets:'Frotas para investigação'};
-for(const section of sections){
- const kind=section.dataset.relTv;
- assert.ok(section.innerHTML.includes(displays[kind]),kind);
- assert.match(section.innerHTML,/Últimos 90 dias/);
- for(const [other,selector] of Object.entries(displays)){
-  if(kind!==other && !selector.startsWith('rel-monthly'))assert.ok(!section.innerHTML.includes(selector),`${kind} também renderizou ${other}`);
- }
-}
-assert.doesNotMatch(sections.find(s=>s.dataset.relTv==='rel_times').innerHTML,/rel-monthly-mttr/);
-assert.doesNotMatch(sections.find(s=>s.dataset.relTv==='rel_mttr').innerHTML,/rel-monthly-mtbf/);
+assert.match(tv.innerHTML,/6 p.p./);
+assert.match(tv.innerHTML,/role="region" aria-labelledby="rel-tv-groups-title" tabindex="0"/);
+assert.doesNotMatch(tv.innerHTML,/data-rel-(group|page|fleet)=/,'TV é apenas de leitura');
 const groups=groupAvailabilityPanel(report);
 assert.ok(groups.indexOf('>Baixo</button>')<groups.indexOf('>Alto</button>'));
 assert.match(groups,/−10 p.p.|-10 p.p./);assert.match(groups,/\+5 p.p./);assert.match(groups,/Sem exposição/);assert.match(groups,/left:90%/);
@@ -82,4 +71,4 @@ const luminance=hex=>{const raw=hex.slice(1),values=[0,2,4].map(i=>parseInt(raw.
 for(let r=0;r<256;r+=17)for(let g=0;g<256;g+=17)for(let b=0;b<256;b+=17){const color='#'+[r,g,b].map(n=>n.toString(16).padStart(2,'0')).join(''),ink=contrastInk(color),a=luminance(color),z=luminance(ink),ratio=(Math.max(a,z)+.05)/(Math.min(a,z)+.05);assert.ok(ratio>=4.5,`${color} / ${ink}: ${ratio}`);}
 const css=layoutCss({preset:'maity',colors:{accent:'#ffff00',header:'auto',sidebar:'auto'},font:{family:'segoe',size:14,weight:600},icons:'md',density:'compact',radius:8,shadow:'soft'});
 assert.match(css,/--btn-h:36px/);assert.match(css,/--on-accent:#101820/);
-console.log('Confiabilidade: KPIs, estado/paginação, painéis separados na TV, frotas/Top 10, classificação e contraste: OK');
+console.log('Confiabilidade: estado e paginação na Web, indicadores e grupos na TV, classificação e contraste: OK');

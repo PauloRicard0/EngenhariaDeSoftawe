@@ -1,6 +1,6 @@
-# PCM Maity V16.4.1 · Projeto completo
+# PCM Maity V16.4.2 · Projeto completo
 
-Este ZIP reúne a última entrega do PCM e as correções de inicialização, status do servidor e fila lateral. Extraia a pasta `curva-s` em um diretório novo. Para homologação, use dados fictícios ou uma cópia independente do banco.
+Este ZIP reúne a última entrega do PCM e os quadros consolidados de Custos e Confiabilidade no Modo TV. Extraia a pasta `curva-s` em um diretório novo. Para homologação, use dados fictícios ou uma cópia independente do banco.
 
 ## Correções incluídas
 
@@ -23,7 +23,7 @@ Em **Custos e materiais → O.S. para conferir**, o administrador com permissão
 
 No **Painel de custos**, a Curva S informa quando falta orçamento aprovado ou quando o recorte está sem valores datados e oferece o próximo passo conforme o acesso da conta. **Conferir avanço físico** transfere os filtros visíveis e o modo de visualização para a Curva S física.
 
-No **Modo TV**, os gráficos e as tabelas de Confiabilidade e do Resumo avançam em páginas próprias. Disponibilidade por grupo e Disponibilidade mensal por grupo aparecem em sequência. O Painel de custos mostra **Curva S financeira**, **Grupos e desvios** e **Equipamentos mais caros**, com valores realizados até o mesmo corte. Use **Próxima tela** e **Tela anterior** para acessar relatórios longos com o cabeçalho repetido. A ordem e a duração continuam definidas na programação do perfil.
+No **Modo TV**, o **Painel de custos** mostra **Curva S financeira**, **Grupos e desvios** e **Equipamentos mais caros** no mesmo quadro. O **Planejado total** usa o orçamento aprovado do período geral. O desvio compara o realizado do escopo orçado com esse total, também por grupo. **Confiabilidade** reúne **Disponibilidade**, **MTBF** e **MTTR**, tendências e disponibilidade por grupo no seu quadro. A sequência e a duração continuam definidas na programação do perfil.
 
 Em **Oficina digital → Planta 3D**, a fila lateral lista os boxes com espera e as frotas na ordem operacional. Clique em **Fila por box** para recolher a lista e liberar espaço para o mapa. Clique na faixa lateral para reabrir. A opção funciona também no Modo TV e cada modo lembra sua escolha no navegador. Com a fila expandida, selecione um box vinculado ao mapa para enquadrá-lo.
 
@@ -35,7 +35,7 @@ Na tela dedicada **Fila por box** do Modo TV, cada cartão mostra frota, etapa, 
 - **Planejamento.** Escolha o escopo, simule e revise o cenário. Na revisão, confira a referência vigente, os impactos e as ações de aprovação disponíveis para a sua conta.
 - **Reformas finalizadas.** Use a lista por data para consultar cada frota ou alterne para **Por grupo**. A situação do prazo e a liberação técnica aparecem em campos próprios. Abra a ficha pela linha da frota ou exporte o recorte.
 
-Para ajustar a apresentação, abra **Administração → Layout e Modo TV → Painel de custos na TV**. Desmarque **Mostrar Grupos e desvios** ou **Mostrar Equipamentos mais caros** para retirar essas páginas da sequência. A opção **Painel de custos** em **Telas da apresentação** controla a presença da Curva S financeira. A faixa **Exceções de custos** pertence à navegação web e pode ser ocultada por perfil em **Central de Administração → Telas, plantas e gráficos**.
+Em **Administração → Layout e Modo TV**, os itens **Painel de custos** e **Confiabilidade** entram uma vez cada na sequência. Em **Blocos do Painel de custos na TV**, desmarque **Mostrar Grupos e desvios** ou **Mostrar Equipamentos mais caros** para ocultar o bloco dentro do quadro. A faixa **Exceções de custos** pertence à navegação web e pode ser ocultada por perfil em **Central de Administração → Telas, plantas e gráficos**.
 
 No Modo TV, a Curva S financeira e a Planta 3D se ajustam ao espaço abaixo dos controles. Em Ocupação e Fluxo do box, **Próxima tela** percorre os cartões que excedem a altura antes de trocar de quadro. Em janelas estreitas, abra **Modo TV** pelo menu lateral.
 
@@ -51,7 +51,7 @@ Para gerenciar um PCM que já iniciou com o Windows, abra os iniciadores do paco
 
 O arquivo `MANIFESTO-INTEGRIDADE.sha256` identifica cada arquivo desta cópia. O `SHA256SUMS` preserva o manifesto dos iniciadores Windows fornecidos no pacote original, que também foram preservados byte a byte. Esses hashes verificam a integridade. A distribuição oficial assinada exige o procedimento da TI.
 
-A versão técnica desta cópia é 16.4.1 e o esquema SQLite é 22. Consulte `docs/TESTES.md` para os comandos da suíte. O cenário `tests/check_restored_browser.py` valida a abertura das rotas e o fluxo do Resumo Geral e da Curva S física com uma base fictícia.
+A versão técnica desta cópia é 16.4.2 e o esquema SQLite é 22. Consulte `docs/TESTES.md` para os comandos da suíte. O cenário `tests/check_restored_browser.py` valida a abertura das rotas e o fluxo do Resumo Geral e da Curva S física com uma base fictícia.
 
 ### Verificações desta cópia
 

@@ -22,13 +22,15 @@ COLOR_KEYS = ('accent', 'header', 'sidebar', 'done', 'progress', 'start', 'criti
 
 TV_PODIUM_SECTIONS = ('podium_team', 'podium_group')
 TV_CURVE_SECTIONS = ('overview', 'groups', 'causes', 'collections', 'late', 'sectors', 'queue', 'in_boxes')
-TV_PLAYLIST_VERSION = 3
+TV_PLAYLIST_VERSION = 4
 DEFAULT_TV_SECTIONS = (('executive',) + TV_CURVE_SECTIONS[:1] + TV_PODIUM_SECTIONS + TV_CURVE_SECTIONS[1:]
                        + ('labor', 'losses', 'impediments', 'plant', 'flow', 'permanence', 'assets'))
 TV_EXECUTIVE_DETAILS = ('executive_performance', 'executive_deliveries', 'executive_groups', 'executive_today', 'executive_week')
 TV_SECTIONS = DEFAULT_TV_SECTIONS + ('fleets', 'schedule', 'costs', 'completed') + TV_EXECUTIVE_DETAILS + ('intelligence', 'forecast', 'priorities', 'adherence')
 # Telas novas ficam disponíveis desmarcadas (não entram sozinhas em TVs já configuradas).
-TV_SECTIONS += ('rel_story_balance','rel_story_investigate','rel_story_profile','week_day', 'week_person', 'week_team', 'rel_times', 'rel_mix', 'rel_groups', 'rel_fleets', 'week_occupancy', 'reliability', 'reliability_critical')
+TV_SECTIONS += ('week_day', 'week_person', 'week_team', 'week_occupancy', 'reliability')
+LEGACY_RELIABILITY_TV_SECTIONS = ('rel_story_balance', 'rel_story_investigate', 'rel_story_profile',
+                                  'rel_times', 'rel_mix', 'rel_groups', 'rel_fleets', 'reliability_critical')
 # Telas retiradas do Modo TV: somem da lista; uma programação salva que ainda as cite continua válida.
 RETIRED_TV_SECTIONS = ('recorded_flow',)
 TV_ROLES = ('administrador', 'planejador', 'encarregado', 'gestor', 'tv')
@@ -38,16 +40,20 @@ def _without_retired(value):
     return [key for key in value if key not in RETIRED_TV_SECTIONS] if isinstance(value, list) else value
 
 
+def _tv_screen(key):
+    return 'reliability' if key in LEGACY_RELIABILITY_TV_SECTIONS else key
+
+
 def _tv_playlist(value):
     kept = _without_retired(value)
     if isinstance(value, list) and value and not kept:
         return list(DEFAULT_TV_SECTIONS)   # só tinha telas retiradas: volta à programação padrão
     value = kept
-    if not isinstance(value, list) or not value or any(not isinstance(key, str) or key not in TV_SECTIONS for key in value):
+    if not isinstance(value, list) or not value or any(not isinstance(key, str) or _tv_screen(key) not in TV_SECTIONS for key in value):
         raise ValueError('Selecione ao menos uma tela válida para o Modo TV.')
     if len(set(value)) != len(value):
         raise ValueError('Cada tela pode aparecer uma vez na programação do Modo TV.')
-    return list(value)
+    return list(dict.fromkeys(map(_tv_screen, value)))
 
 
 CARD_LIMITS = {'webQueue': 3, 'webStay': 6, 'tvQueue': 3, 'tvStay': 6, 'tvOccupancy': 15}
@@ -124,7 +130,8 @@ def _tv_schedule(value, playlist):
         raise ValueError('Informe até três horários especiais por perfil.')
     used=set(); result=[]
     for slot in value:
-        if not isinstance(slot,dict) or slot.get('screen') not in playlist:
+        screen = _tv_screen(slot.get('screen')) if isinstance(slot, dict) else None
+        if screen not in playlist:
             raise ValueError('Escolha uma tela da programação deste perfil.')
         start,end=slot.get('start'),slot.get('end')
         if not all(isinstance(v,str) and re.fullmatch(r'(?:[01]\d|2[0-3]):[0-5]\d',v) for v in (start,end)) or start==end:
@@ -133,8 +140,25 @@ def _tv_schedule(value, playlist):
         a,b=minute(start),minute(end)
         minutes=set(range(a,b)) if a<b else set(range(a,1440))|set(range(b))
         if used & minutes: raise ValueError('Horários especiais não podem se sobrepor.')
-        used.update(minutes); result.append({'start':start,'end':end,'screen':slot['screen']})
+        used.update(minutes); result.append({'start':start,'end':end,'screen':screen})
     return result
+
+
+def _tv_durations(value, original_playlist):
+    if not isinstance(value, dict):
+        raise ValueError('Duração de TV inválida.')
+    durations = {}
+    for key, duration in value.items():
+        if key in RETIRED_TV_SECTIONS:
+            continue
+        if _tv_screen(key) not in TV_SECTIONS:
+            raise ValueError('Duração de TV inválida.')
+        durations[key] = _number(duration, 'tempo por tela', 5, 300)
+    if 'reliability' not in durations:
+        legacy = next((key for key in original_playlist if key in LEGACY_RELIABILITY_TV_SECTIONS and key in durations), None)
+        if legacy is not None:
+            durations['reliability'] = durations[legacy]
+    return {key: duration for key, duration in durations.items() if key not in LEGACY_RELIABILITY_TV_SECTIONS}
 
 
 def _tv_profiles(value):
@@ -144,14 +168,10 @@ def _tv_profiles(value):
     for role, raw in value.items():
         if not isinstance(raw, dict):
             raise ValueError('Perfil de TV inválido.')
-        playlist = _tv_playlist(raw.get('playlist'))
-        durations = raw.get('durations', {})
-        if isinstance(durations, dict):
-            durations = {key: v for key, v in durations.items() if key not in RETIRED_TV_SECTIONS}
-        if not isinstance(durations, dict) or any(key not in TV_SECTIONS for key in durations):
-            raise ValueError('Duração de TV inválida.')
+        original = raw.get('playlist')
+        playlist = _tv_playlist(original)
         profiles[role] = {'playlist': playlist,
-                          'durations': {key: _number(v, 'tempo por tela', 5, 300) for key, v in durations.items()},
+                          'durations': _tv_durations(raw.get('durations', {}), original),
                           'refreshSeconds': _number(raw.get('refreshSeconds', 30), 'atualização da TV', 10, 300),
                           'autoplay': _flag(raw.get('autoplay', True), 'rotação automática'),
                           'contrast': _flag(raw.get('contrast', False), 'alto contraste'),
@@ -239,7 +259,7 @@ def current(config):
     normalized = normalize_layout(saved)
     saved_tv = (saved or {}).get('tv') or {}
     # A versão gravada distingue uma programação antiga de uma em que os pódios foram desmarcados.
-    if 'playlist' in saved_tv and saved_tv.get('playlist_version') != TV_PLAYLIST_VERSION and saved_tv.get('playlist_version') != 2:
+    if 'playlist' in saved_tv and saved_tv.get('playlist_version') not in (2, 3, TV_PLAYLIST_VERSION):
         playlist = normalized['tv']['playlist']
         anchor = 'overview' if 'overview' in playlist else next((key for key in playlist if key in TV_CURVE_SECTIONS), None)
         if anchor:

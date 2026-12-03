@@ -2,6 +2,7 @@
    planejado em azul, realizado em verde; âmbar e vermelho só para a situação frente ao planejado, sempre com texto. */
 import {formatMoney,shortMoney} from '/physical-chart.js';
 import {esc} from './util.js';
+import {budgetComparison} from './financial-model.js';
 
 const percent=new Intl.NumberFormat('pt-BR',{maximumFractionDigits:1});
 export const percentText=value=>value==null||!Number.isFinite(value)?'—':percent.format(value)+'%';
@@ -21,22 +22,29 @@ const equipmentRows=snapshot=>snapshot.fleets.filter(row=>row.real>0)
 const equipmentLabel=row=>row.equipment&&row.equipment!==row.fleet?`${row.fleet} · ${row.equipment}`:row.fleet;
 const deviationLabel=row=>row.hasPlan&&row.deviation!=null?signedMoney(row.deviation):'—';
 
-function tvCostTable(title,columns,rows,empty){
+function tvCostTable(key,title,columns,rows,empty){
  const headings=columns.map(label=>`<th scope="col">${esc(label)}</th>`).join('');
- const body=rows.map(([label,...cells])=>`<tr><th scope="row">${esc(label)}</th>${cells.map(value=>`<td>${esc(value)}</td>`).join('')}</tr>`).join('');
- return `<section class="panel"><div class="panel-head"><h2>${esc(title)}</h2></div>${body?
-  `<div class="table-wrap"><table><thead><tr>${headings}</tr></thead><tbody data-tv-report-rows>${body}</tbody></table></div>`:
+ const cell=value=>{
+  const [amount,detail]=Array.isArray(value)?value:[value,''];
+  return `<td>${esc(amount)}${detail?` <small class="cost-tv-percent">(${esc(detail)})</small>`:''}</td>`;
+ };
+ const body=rows.map(([label,...cells])=>`<tr><th scope="row">${esc(label)}</th>${cells.map(cell).join('')}</tr>`).join('');
+ return `<section class="panel cost-tv-report" data-tv-report="${key}"><h2 id="${key}-title">${esc(title)}</h2>${body?
+  `<div class="table-wrap" role="region" aria-labelledby="${key}-title" tabindex="0"><table><thead><tr>${headings}</tr></thead><tbody data-tv-report-rows>${body}</tbody></table></div>`:
   `<p class="empty">${esc(empty)}</p>`}</section>`;
 }
 
 export function tvCostGroups(snapshot){
- const rows=groupRows(snapshot).map(group=>[group.label,formatMoney(group.real),deviationLabel(group)]);
- return tvCostTable('Grupos e desvios',['Grupo','Realizado datado','Desvio orçado'],rows,'Sem custos ou orçamento aprovado por grupo no recorte.');
+ const groups=groupRows(snapshot).map(group=>({label:group.label,...budgetComparison(group,group.hasPlan)}));
+ groups.sort((a,b)=>Number(b.planned!==null)-Number(a.planned!==null)||(b.deviation??0)-(a.deviation??0)||a.label.localeCompare(b.label,'pt-BR'));
+ const rows=groups.map(group=>[group.label,group.planned===null?'—':formatMoney(group.planned),formatMoney(group.realized),
+  group.deviation===null?'—':[signedMoney(group.deviation),group.deviationPercent===null?'':(group.deviationPercent>0?'+':'')+percentText(group.deviationPercent)]]);
+ return tvCostTable('costs-groups','Grupos e desvios',['Grupo','Planejado','Realizado','Desvio'],rows,'Sem custos ou orçamento aprovado por grupo no recorte.');
 }
 
 export function tvCostEquipment(snapshot){
  const rows=equipmentRows(snapshot).map(row=>[equipmentLabel(row),formatMoney(row.real)]);
- return tvCostTable('Equipamentos mais caros',['Equipamento','Realizado datado'],rows,'Sem equipamentos com custo realizado no recorte.');
+ return tvCostTable('costs-equipment','Equipamentos mais caros',['Equipamento','Realizado'],rows,'Sem equipamentos com custo realizado no recorte.');
 }
 
 const OVERVIEW_ROWS=4;

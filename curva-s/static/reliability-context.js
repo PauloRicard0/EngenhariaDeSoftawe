@@ -5,14 +5,8 @@ export const RELIABILITY_PRESETS=[
  ['90','Últimos 90 dias'],['180','Últimos 6 meses'],['365','Últimos 12 meses'],
  ['year','Ano atual'],['custom','Período personalizado']
 ];
-export const RELIABILITY_TV_PAGES={
- reliability:[{key:'reliability'},{key:'rel_availability_monthly',title:'Disponibilidade mês a mês'}],
- rel_groups:[{key:'rel_groups'},{key:'rel_groups_monthly',title:'Disponibilidade mensal por grupo'}],
- rel_times:[{key:'rel_times',title:'MTBF mês a mês'},{key:'rel_mttr',title:'MTTR mês a mês'}],
- rel_story_investigate:[{key:'rel_story_investigate',title:'Sistemas com mais falhas'},{key:'rel_story_fleets',title:'Frotas para investigação'}]
-};
 export function defaultReliabilityTvFilters(){
- return {preset:RELIABILITY_DEFAULT_PRESET,exclude_groups:[],rank:'availability'};
+ return {preset:RELIABILITY_DEFAULT_PRESET,exclude_groups:[]};
 }
 export function reliabilityPeriodLabel(preset){
  return RELIABILITY_PRESETS.find(([key])=>key===preset)?.[1]||'Período informado';

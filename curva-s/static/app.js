@@ -1,14 +1,14 @@
 import {mountFinancialTraceability} from './financial-traceability.js';
 import {mountCostOrderReview} from './cost-order-review.js';
 import {browserPerformance,observeBrowserPerformance} from './browser-performance.js';
-import {financialSnapshot,financialCurve} from './financial-model.js';
+import {financialSnapshot,financialCurve,budgetComparison} from './financial-model.js';
 import {openFinancialApproval} from './financial-approval.js';
 import {sendOperational,showCommitted} from './operation-feedback.js';
 import {historyChanges,historyValue} from './history-view.js';
 import {operationContextHtml,admissionSummary} from './operation-context.js';
 import {effectivePermissionsHtml,bindPermissionPreview} from './effective-permissions.js';
 import {MENUS,HEADINGS} from './page-registry.js';
-import {RELIABILITY_DEFAULT_PRESET,RELIABILITY_TV_PAGES,defaultReliabilityTvFilters} from './reliability-context.js';
+import {RELIABILITY_DEFAULT_PRESET,defaultReliabilityTvFilters} from './reliability-context.js';
 import {equipmentName,missingEquipmentName} from './fleet-identity.js';
 import {reviewOrder} from '/order-review.js';
 import {actualDatePayload,recordHour} from './execution-fields.js';
@@ -63,8 +63,6 @@ import {TV_SECTIONS as BASE_TV_SECTIONS,frameAt,mountTvLayout,tvPageKey} from '/
 import {EXECUTIVE_TV,expandPlaylist,configuredPlaylist,normalizeTv,TV_PROFILES,applyTvProfile,tvFreshness,scheduledPlaylist,cardSettings} from '/tv-preferences.js';
 import {fleetHistory} from '/fleet-history.js';
 const TV_SECTIONS={...BASE_TV_SECTIONS,...EXECUTIVE_TV};
-const COSTS_TV_REPORTS=[['costs-groups','Grupos e desvios',tvCostGroups,'showCostGroups'],
- ['costs-equipment','Equipamentos mais caros',tvCostEquipment,'showCostEquipment']];
 import {formatMoney,mountPhysicalChart,physicalTableRows} from '/physical-chart.js';
 import {csvCell} from './csv.js';
 import {WINDOW_SOURCES,costStatus,parseMoney,summarize} from '/costs.js';
@@ -792,7 +790,7 @@ function fitTables(){
  }
  for(const wrap of document.querySelectorAll('.table-wrap')){
   wrap.classList.remove('is-stacked');
-  if(wrap.closest('.operational-week-grid,.tv-mode :is(.rel-model-ranking,.rel-model-groups)'))continue;
+  if(wrap.closest('.operational-week-grid,.tv-mode :is(.rel-model-ranking,.rel-model-groups,.cost-tv-report)'))continue;
   if(phone||wrap.scrollWidth>wrap.clientWidth+1)wrap.classList.add('is-stacked');
  }
 }
@@ -829,6 +827,7 @@ function tvControls(){
 }
 function nav(){
  const p=page(), label=menus.flatMap(x=>x.slice(1)).find(x=>x[0]===p)[1];
+ const tvLabel=tvMode?.preferences.label||(['costs','reliability'].includes(p)?'':label);
  const [baseTitle,baseSub]=p==='office'&&!tvMode?officeHeading():p==='week'&&!tvMode&&canApproved()&&location.hash==='#cronograma-reforma'?['Cronograma aprovado','Referência do planejamento da reforma.']:headings[p];
  const copy=data.layout?.page_texts?.[p==='week'&&!tvMode&&location.hash==='#cronograma-reforma'&&canApproved()?'cronograma-reforma':p]||{};
  document.title=(copy.title||baseTitle)+' | PCM Maity';
@@ -857,7 +856,7 @@ function nav(){
   <div class="workspace" data-page="${p}">
    <header class="top">
     <div class="top-left">${tvMode?'':`<button type="button" data-action="menu" aria-controls="navigation" aria-expanded="${mobile}" aria-label="Alternar menu">${icon('menu')}</button>`}
-     ${tvMode?`<span class="tv-company">${companyLogo}</span><span class="crumb">${esc(tvMode.preferences.label||label)}</span>`:
+     ${tvMode?`<span class="tv-company">${companyLogo}</span>${tvLabel?`<span class="crumb">${esc(tvLabel)}</span>`:''}`:
      `<a class="top-brand" href="#${homePage()}" aria-label="PCM Maity, ir para a tela inicial">
       <span class="brandmark">${companyLogo}</span><span><strong>PCM Maity</strong><small>Safra ${esc(data.config.season)} · ${projectUnit}</small></span></a>`}</div>
     ${moduleNav}
@@ -932,6 +931,7 @@ function render(officeView){
  const currentLayout=effectiveLayout();
  applyLayout(tvPreview?.layout||(page()==='layout'?(layoutDraft||currentLayout):tvMode?currentLayout:personalLayout(data,currentLayout)));
  resizePhysicalChart=null;
+ resizeTvCostChart?.disconnect();resizeTvCostChart=null;
  endPlanningDrag();
  if(location.hash==='#security'&&!tvMode&&canView('security'))systemMonitorTab='access';
  // Endereços antigos viram o da página atual; as duas abas da Programação mantêm o próprio endereço, porque é ele que
@@ -1021,7 +1021,7 @@ function render(officeView){
   const memory=state.memory;
   void import('/reliability.js').then(m=>{if(host?.isConnected)m.mountReliability(host,{api,can,isAdmin,canPrint:canUse('print'),maintenance:!!reliabilityAdmin,memory});});
  }
- if(page()==='reliability'&&tvMode)void import('/reliability.js').then(m=>m.mountReliabilityTv([...content.querySelectorAll('[data-rel-tv]')],{api,settings:relTvFilter}));
+ if(page()==='reliability'&&tvMode)void import('/reliability-tv.js').then(m=>m.mountReliabilityTv(content.querySelector('[data-rel-tv]'),{api,settings:relTvFilter}));
  if(page()==='finance'&&content.querySelector('#finance-costs-root'))hydrateFinanceCosts(content);
  if(page()==='finance'&&content.querySelector('#finance-cost-order-review'))hydrateCostOrderReview(content);
  if(content.querySelector('#chart, #curve-physical-total, #curve-sector-progress, #curve-group-ranking, #curve-podium-group, #curve-podium-team, #executive-physical, [data-group-physical], #pcm-forecast-data')){
@@ -1066,9 +1066,8 @@ function render(officeView){
 }
 function reliabilityPage(){
  if(!tvMode)return '<div class="stack rel-root" id="reliability-root" aria-busy="true"><p class="empty">Calculando os indicadores…</p></div>';
- return tvRun(tvMode.section).flatMap(id=>(RELIABILITY_TV_PAGES[id]||[{key:id}]).map(page=>
-  tvSection(id,`<div class="stack rel-root" data-rel-tv="${page.key}" aria-busy="true"><p class="empty">Calculando os indicadores…</p></div>`,'tv-reliability-slide',page)
- )).join('');
+ return tvSection('reliability','<div class="rel-tv-summary" data-rel-tv="reliability" aria-busy="true"><p class="empty">Calculando os indicadores…</p></div>',
+  'tv-summary-single tv-reliability-slide');
 }
 /* O modo TV avança entre páginas compostas por linhas inteiras de cartões. */
 let tvFrames=[], stopTvLayout;
@@ -1122,8 +1121,10 @@ function prepareTvDeck(content,title,restore){
  // Mouse, roda, foco e toque passivo não renovam o período manual.
  content.addEventListener('keydown',event=>{
   if(!['PageUp','PageDown'].includes(event.key))return;
-  event.preventDefault();
   tvHold();
+  const panel=event.target.closest('.tv-summary-single [tabindex="0"]');
+  if(panel&&panel.scrollHeight>panel.clientHeight+1&&['auto','scroll'].includes(getComputedStyle(panel).overflowY))return;
+  event.preventDefault();
   tvAdvance(event.key==='PageDown'?1:-1);
  });
  let painting=false;
@@ -1347,7 +1348,7 @@ const searchKey=value=>String(value??'').normalize('NFD').replace(/\p{M}/gu,'').
 const TV_FILTER_KEYS=['group','class','sector','fleet','search'];
 let tvFilter={};
 let relTvFilter=defaultReliabilityTvFilters();
-const tvFilterCount=()=>page()==='reliability'?(relTvFilter.exclude_groups.length+(relTvFilter.preset!==RELIABILITY_DEFAULT_PRESET?1:0)+(relTvFilter.rank!=='availability'?1:0)):TV_FILTER_KEYS.filter(key=>tvFilter[key]).length;
+const tvFilterCount=()=>page()==='reliability'?(relTvFilter.exclude_groups.length+(relTvFilter.preset!==RELIABILITY_DEFAULT_PRESET?1:0)):TV_FILTER_KEYS.filter(key=>tvFilter[key]).length;
 const tvFilterLabels={group:'Grupo',class:'Classe',sector:'Setor',fleet:'Frota',search:'Busca'};
 function tvFilterNote(route){
  if(!tvMode||!tvFilterCount()||route==='reliability')return '';
@@ -1359,9 +1360,9 @@ function openTvFilters(){
  if(page()==='reliability'){
   tvHold();
   const groups=unique((data.config.equipment||[]).map(x=>x.group||'Sem grupo'));
-  const fields=select('Período','rel_preset',[['7','Últimos 7 dias'],['15','Últimos 15 dias'],['30','Últimos 30 dias'],['90','Últimos 90 dias'],['180','Últimos 6 meses'],['365','Últimos 12 meses']],relTvFilter.preset)+select('Ordem dos equipamentos','rel_rank',[['availability','Maior para menor'],['ascending','Menor para maior']],relTvFilter.rank);
-  modal('Filtros de confiabilidade · Modo TV',`<p class="panel-copy">Exclusões afetam todos os indicadores, grupos, distribuição e ranking desta tela. Permanecem durante a rotação e as atualizações desta sessão de TV.</p><div class="fields">${fields}</div><fieldset><legend>Excluir grupos de equipamentos</legend><div class="rel-exclude-list">${groups.map((g,i)=>`<label><input type="checkbox" name="rel_ex_${i}" value="1"${relTvFilter.exclude_groups.includes(g)?' checked':''}> ${esc(g)}</label>`).join('')}</div></fieldset><div class="actions">${btn('Limpar filtros','tv-filters-clear','clear','secondary')}</div>`,'Aplicar filtros',async form=>{
-   relTvFilter={preset:form.rel_preset||RELIABILITY_DEFAULT_PRESET,rank:form.rel_rank||'availability',exclude_groups:groups.filter((g,i)=>form['rel_ex_'+i]==='1')};applyTvFilters();
+  const period=select('Período','rel_preset',[['7','Últimos 7 dias'],['15','Últimos 15 dias'],['30','Últimos 30 dias'],['90','Últimos 90 dias'],['180','Últimos 6 meses'],['365','Últimos 12 meses']],relTvFilter.preset);
+  modal('Filtros de confiabilidade · Modo TV',`<div class="fields">${period}</div><fieldset><legend>Excluir grupos de equipamentos</legend><div class="rel-exclude-list">${groups.map((g,i)=>`<label><input type="checkbox" name="rel_ex_${i}" value="1"${relTvFilter.exclude_groups.includes(g)?' checked':''}> ${esc(g)}</label>`).join('')}</div></fieldset><div class="actions">${btn('Limpar filtros','tv-filters-clear','clear','secondary')}</div>`,'Aplicar filtros',async form=>{
+   relTvFilter={preset:form.rel_preset||RELIABILITY_DEFAULT_PRESET,exclude_groups:groups.filter((g,i)=>form['rel_ex_'+i]==='1')};applyTvFilters();
   });return;
  }
  const rows=scopeRows();
@@ -2420,7 +2421,7 @@ function openGroupDelay(group){
 }
 function inRange(key){return key>=filters().from&&key<=filters().to;}
 const physicalToToday=series=>sum(Object.entries(series).filter(([day])=>day<=data.today).map(([,hours])=>hours));
-let resizePhysicalChart, physicalFrame=0;
+let resizePhysicalChart, resizeTvCostChart, physicalFrame=0;
 window.addEventListener('resize',()=>{
  cancelAnimationFrame(physicalFrame);
  physicalFrame=requestAnimationFrame(()=>resizePhysicalChart?.());
@@ -6050,9 +6051,7 @@ document.addEventListener('click',event=>{
 });
 function costsPage(){
  const placeholder='<div class="stack cost-dashboard" id="costs-root" aria-busy="true"><p class="empty">Carregando os custos…</p></div>';
- if(tvMode)return tvSection('costs',placeholder,'tv-financial-curve',{title:'Curva S financeira'})+COSTS_TV_REPORTS.filter(([, , ,option])=>tvLayout()?.[option]!==false).map(([key,title])=>
-  tvSection('costs',`<div data-tv-report="${key}" aria-busy="true"><p class="empty">Carregando os custos…</p></div>`,'',{key,title})
- ).join('');
+ if(tvMode)return tvSection('costs',placeholder,'tv-summary-single tv-financial-curve');
  return costFilters()+placeholder;
 }
 async function hydrateCosts(content){
@@ -6063,10 +6062,8 @@ async function hydrateCosts(content){
   paintCosts(host,payload);
  }catch(error){
   if(id!==chartRequest||!host.isConnected)return;
-  for(const target of content.querySelectorAll('#costs-root,[data-tv-report]')){
-   target.removeAttribute('aria-busy');
-   target.innerHTML='<section class="panel" role="alert"><p class="notice">'+esc(error.message)+'</p><div class="actions">'+btn('Tentar de novo','reload-data','restore','secondary')+'</div></section>';
-  }
+  host.removeAttribute('aria-busy');
+  host.innerHTML='<section class="panel" role="alert"><p class="notice">'+esc(error.message)+'</p><div class="actions">'+btn('Tentar de novo','reload-data','restore','secondary')+'</div></section>';
  }
 }
 async function refreshCosts(){
@@ -6304,33 +6301,43 @@ async function downloadCostTemplate(){
  setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
 function paintTvCosts(host,payload,fleets,snapshot){
- const deck=host.closest('.tv-deck');
- for(const [key,,render] of COSTS_TV_REPORTS){
-  const report=deck.querySelector(`[data-tv-report="${key}"]`);
-  if(!report)continue;
-  report.removeAttribute('aria-busy');
-  report.innerHTML=`<div class="tv-report">${render(snapshot)}</div>`;
- }
+ resizeTvCostChart?.disconnect();resizeTvCostChart=null;
  const title='Curva S financeira';
  const curve=financialCurve(payload,fleets,{scope:snapshot.hasReference?'comparable':'total',planRows:plan()});
- if(!Object.keys(curve.real).length&&!Object.keys(curve.planned).length){
-  host.innerHTML=panel(title,'<p class="empty">Sem custos datados no recorte.</p>');
-  return;
- }
- host.innerHTML=panel(title,'<div id="cost-curve"></div>','','Corte em '+date(snapshot.cut));
+ const hasReal=Object.keys(curve.real).length>0;
+ const hasCurve=hasReal||Object.keys(curve.planned).length>0;
+ const summary=budgetComparison(snapshot,snapshot.hasReference);
+ const percent=summary.deviationPercent==null?'':` <small>(${summary.deviationPercent>0?'+':''}${fmt(summary.deviationPercent,1)}%)</small>`;
+ const metrics=`<span class="plot-planned">${summary.planned===null?'':'<i aria-hidden="true"></i>'}Planejado total
+   ${summary.planned===null?'<small>Sem orçamento aprovado</small>':`<b>${formatMoney(summary.planned)}</b>`}</span>
+  <span class="plot-real"><i aria-hidden="true"></i>${snapshot.hasReference?'Realizado no escopo orçado':'Realizado total'}
+   <b>${formatMoney(summary.realized)}</b></span>
+  <span class="cost-overview-deviation">Desvio <b${summary.deviation>0?' class="red"':''}>${summary.deviation===null?'—':signedMoney(summary.deviation)}</b>${percent}</span>`;
+ const layout=tvLayout();
+ const reports=(layout?.showCostGroups!==false?tvCostGroups(snapshot):'')+
+  (layout?.showCostEquipment!==false?tvCostEquipment(snapshot):'');
+ host.classList.add('cost-tv-dashboard');
+ host.tabIndex=0;
+ host.setAttribute('role','region');
+ host.setAttribute('aria-label','Painel de custos');
+ host.innerHTML=`<section class="panel cost-tv-curve"><header class="cost-tv-curve-head">
+   <h2>${title}</h2><p>Período geral</p></header>
+  <div class="cost-curve-metrics cost-tv-curve-metrics">${metrics}</div>
+  ${hasCurve?'<div id="cost-curve"></div>':'<p class="empty">Sem custos datados no recorte.</p>'}</section>
+  ${reports?`<div class="cost-tv-reports">${reports}</div>`:''}`;
  const plot=host.querySelector('#cost-curve');
+ if(!plot)return;
  let plottedSize='';
  resizePhysicalChart=()=>{
-  if(!plot.isConnected)return;
+  if(!plot.isConnected||!plot.clientWidth||!plot.clientHeight)return;
   const size=plot.clientWidth+'x'+plot.clientHeight;
   if(size===plottedSize)return;
   plottedSize=size;
-  const options={today:snapshot.cut,mode:'weekly',television:true,money:true,completePlan:curve.comparable,title};
-  const chartHeight=Math.max(150,plot.clientHeight-52);
-  mountPhysicalChart(plot,curve,{...options,chartHeight});
-  const height=Math.max(150,plot.querySelector('svg').clientHeight);
-  if(height!==chartHeight)mountPhysicalChart(plot,curve,{...options,chartHeight:height});
+  mountPhysicalChart(plot,curve,{today:snapshot.cut,mode:'weekly',television:true,money:true,
+   completePlan:curve.comparable,title,chartHeight:Math.max(110,plot.clientHeight)});
  };
+ resizeTvCostChart=new ResizeObserver(resizePhysicalChart);
+ resizeTvCostChart.observe(plot);
  resizePhysicalChart();
 }
 function routineCostSummary(payload){

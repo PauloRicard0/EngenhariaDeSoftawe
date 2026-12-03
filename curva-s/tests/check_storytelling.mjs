@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {groupDeviationChart} from '../static/group-performance.js';
-import {mountReliability, mountReliabilityTv} from '../static/reliability.js';
+import {mountReliability} from '../static/reliability.js';
 import {agendaKpis} from '../static/agenda-workspace.js';
 const groups=[{name:'Colhedoras',startGap:-2,endGap:0},{name:'Reboques',startGap:4,endGap:null}];
 const bars=groupDeviationChart(groups);

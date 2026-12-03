@@ -1,5 +1,10 @@
 # Histórico de versões
 
+## 16.4.2 — Custos e Confiabilidade no Modo TV
+
+- O Painel de custos mostra a Curva S financeira, Grupos e desvios e Equipamentos mais caros no mesmo quadro. A comparação usa o orçamento aprovado do período geral. As opções de visibilidade valem dentro do quadro.
+- Confiabilidade reúne Disponibilidade, MTBF e MTTR em um quadro. As programações existentes convergem para uma única entrada de Confiabilidade, com preservação da posição na sequência e dos horários especiais.
+
 ## 16.4.1 — Controle do PCM Server e fila lateral
 
 - PCM Server e PCM_Parar reconhecem a instância vinculada à inicialização agendada do Windows. A parada cooperativa aguarda a cópia de encerramento e confirma a saída do supervisor.

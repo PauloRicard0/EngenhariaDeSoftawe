@@ -127,12 +127,13 @@ async function seedDatedCost() {
 }
 
 async function assertTvCosts(screen) {
-  await screen.waitForSelector('#cost-curve svg');
-  const groups = '[data-tv-report="costs-groups"]';
-  const equipment = '[data-tv-report="costs-equipment"]';
+  const frame = '.tv-deck > .tv-summary-single[data-tv-page="costs"]';
+  await screen.waitForSelector(`${frame} #cost-curve svg`);
+  const groups = `${frame} [data-tv-report="costs-groups"]`;
+  const equipment = `${frame} [data-tv-report="costs-equipment"]`;
   await screen.waitForSelector(`${groups} [data-tv-report-rows] tr`);
   await screen.waitForSelector(`${equipment} [data-tv-report-rows] tr`);
-  assert.match(await screen.$eval(groups, node => node.textContent), /Desvio orçado/);
+  assert.match(await screen.$eval(groups, node => node.textContent), /PlanejadoRealizadoDesvio/);
   const ranking = await screen.$eval(equipment, node => node.textContent);
   assert.match(ranking, /R100/);
   assert.match(ranking, /1\.500,00/);

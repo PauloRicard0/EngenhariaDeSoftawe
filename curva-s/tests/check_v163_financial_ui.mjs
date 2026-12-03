@@ -3,21 +3,21 @@ import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
 import {esc,fmt,dateKey,monday} from '../static/util.js';
 import {mountPhysicalChart,formatMoney,shortMoney} from '../static/physical-chart.js';
-import {financialCurve,financialSnapshot} from '../static/financial-model.js';
+import {budgetComparison,financialCurve,financialSnapshot} from '../static/financial-model.js';
 import {summarize,costStatus} from '../static/costs.js';
 import {searchLimitsText} from '../static/suggestion-context.js';
 
 const source=name=>readFileSync(new URL('../static/'+name,import.meta.url),'utf8');
 const app=source('app.js');
 // Isolate the pure HTML renderer while retaining its real imported formatters.
-const views=new Function('formatMoney','shortMoney','esc',source('cost-views.js').replace(/^import .*;$/gm,'').replace(/export /g,'')+'\nreturn {compareBars,percentText,costOverview,tvCostGroups,tvCostEquipment};')(formatMoney,shortMoney,esc);
+const views=new Function('formatMoney','shortMoney','esc','budgetComparison',source('cost-views.js').replace(/^import .*;$/gm,'').replace(/export /g,'')+'\nreturn {compareBars,percentText,costOverview,tvCostGroups,tvCostEquipment};')(formatMoney,shortMoney,esc,budgetComparison);
 assert.equal(views.percentText(null),'—');assert.equal(views.percentText(0),'0%');
 const zeroBars=views.compareBars([{fleet:'Zero',planned:0,real:25,share:null,status:'over'}]);
 assert.match(zeroBars,/Sem base percentual/);assert.ok(zeroBars.includes(formatMoney(25)));assert.match(zeroBars,/Acima do planejado/);assert.doesNotMatch(zeroBars,/>0%<|· 0%/);
 assert.equal(costStatus(25,0),'over');assert.equal(costStatus(0,0),'ok');assert.equal(costStatus(25,null),'none');
 assert.equal(summarize({plan:{},lines:[['1','OS','Sistema','I','Item',1,25,0,'2026-12-02']]},new Map([['1',{}]])).totals.status,'none');
 
-const tvSnapshot=financialSnapshot({today:'2026-12-02',plan:{1:100,3:50,4:0},planned_days:{1:{'2026-12-02':100},3:{'2026-12-02':50}},
+const tvSnapshot=financialSnapshot({today:'2026-12-02',plan:{1:100,3:50,4:0},planned_days:{1:{'2026-12-02':100},3:{'2026-12-02':15,'2026-12-10':35}},
  real_days:{1:{'2026-12-02':[120,0]},2:{'2026-12-02':[50,0]},3:{'2026-12-02':[10,0]},6:{'2026-12-02':[-15,0]},
   7:{'2026-12-02':[30,0]},8:{'2026-12-02':[-30,0]}}},new Map([
  ['1',{group:'Misto <grupo>'}],['2',{group:'Misto <grupo>'}],['3',{group:'Abaixo'}],['4',{group:'Aprovado a zero'}],
@@ -25,12 +25,15 @@ const tvSnapshot=financialSnapshot({today:'2026-12-02',plan:{1:100,3:50,4:0},pla
 const tvGroups=views.tvCostGroups(tvSnapshot);
 assert.match(tvGroups,/<tbody data-tv-report-rows>/);
 const tvGroupRow=label=>tvGroups.split('<tr>').find(row=>row.includes('>'+label+'</th>'));
-assert.ok(tvGroupRow('Misto &lt;grupo&gt;').includes(formatMoney(170)));
+assert.ok(tvGroupRow('Misto &lt;grupo&gt;').includes(formatMoney(120)));
 assert.ok(tvGroupRow('Misto &lt;grupo&gt;').includes('+'+formatMoney(20)));
 assert.ok(tvGroupRow('Abaixo').includes('−'+formatMoney(40)));
 assert.ok(tvGroupRow('Aprovado a zero').includes(formatMoney(0)));
 assert.ok(tvGroupRow('Só estorno').includes('>—</td>'));
 assert.ok(tvGroupRow('Compensado').includes(formatMoney(0)));
+assert.deepEqual(budgetComparison(tvSnapshot,true),{planned:150,realized:130,deviation:-20,deviationPercent:-13.33});
+assert.deepEqual(budgetComparison({budget:0,comparableReal:22,real:100},true),{planned:0,realized:22,deviation:22,deviationPercent:null});
+assert.deepEqual(budgetComparison({budget:100,comparableReal:22,real:100},false),{planned:null,realized:100,deviation:null,deviationPercent:null});
 assert.doesNotMatch(tvGroups,/Vazio|<details|<article|<footer/);
 const tvEquipment=views.tvCostEquipment({fleets:Array.from({length:12},(_,i)=>({fleet:'EQ'+i,equipment:'Equipamento <'+i+'>',real:i+1}))});
 assert.equal((tvEquipment.match(/<th scope="row">/g)||[]).length,10);
@@ -43,7 +46,7 @@ for(const html of [views.tvCostGroups({groups:[],fleets:[]}),views.tvCostEquipme
 }
 const overview=views.costOverview(tvSnapshot);
 assert.match(overview,/Grupos e desvios/);
-assert.ok(overview.includes(formatMoney(170))&&overview.includes('+'+formatMoney(20)));
+assert.ok(overview.includes(formatMoney(170))&&overview.includes('+'+formatMoney(20))&&overview.includes('−'+formatMoney(5)));
 assert.match(overview,/aria-expanded="false">Ver todos</);
 assert.match(overview,/data-cost-more hidden/);
 assert.doesNotMatch(views.costOverview(tvSnapshot,{groups:true}),/data-cost-more hidden/);

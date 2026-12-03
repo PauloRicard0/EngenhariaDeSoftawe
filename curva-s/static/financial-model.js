@@ -32,6 +32,14 @@ export function financialCurve(payload,fleets,{scope='comparable',planRows=[]}={
   scope:comparable?'comparable':'total',left:round(excludedReal),excludedReal:round(excludedReal)};
 }
 
+// A apresentação compara o orçamento integral e o realizado apropriado no mesmo escopo.
+export function budgetComparison(snapshot,hasBudget){
+ const planned=hasBudget?snapshot.budget:null;
+ const realized=hasBudget?snapshot.comparableReal:snapshot.real;
+ const deviation=hasBudget?round(realized-planned):null;
+ return {planned,realized,deviation,deviationPercent:planned>0?round(deviation/planned*100):null};
+}
+
 export function financialSnapshot(payload,fleets,cut=payload.today){
  const groups=new Map(),fleetRows=[];let planned=0,real=0,budget=0,unplannedReal=0,comparableReal=0;
  const hasReference=Object.keys(payload.plan||{}).some(fleet=>fleets.has(fleet));
